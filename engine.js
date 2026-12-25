@@ -20,7 +20,7 @@ class Engine {
     if (m.dir20) o.pts = upright(o.pts, ...m.dir20);
     else {
       const n = readNumbers(img.data, w, h, o.pts);
-      o.sure = n.margin > 0.05 && n.score > 0.35;
+      o.sure = n.margin > 0.08 && n.score > 0.55;
       o.pts = o.sure ? turn36(o.pts, n.k) : upright(o.pts);
     }
     return o;
@@ -63,11 +63,18 @@ class Engine {
     const r = T.feed(img.data, img.w, img.h),
       fresh = !r.sent;
     r.sent = true;
-    const o = { ...r, fresh, darts: T.darts, pre: T.pre, gen: this.gen };
+    const o = { ...r, fresh, darts: T.darts, pre: T.pre, gen: this.gen, dbg: [T.level, T.tol, T.noise, T.area] };
     if (r.type === "dart" && fresh) o.shot = this.cut(r.img);
     // nytt läge och tom tavla: börja om med färsk bild för den nya vinkeln
     if (this.pending && (r.type === "cleared" || r.type === "ready") && !T.darts) this.aim(this.pts, this.lens, ...this.dim);
     return o;
+  }
+  // Det motorn jämför: tom tavla, senaste jämförelsebild och kamerabilden nu. Till kameratestet.
+  dump() {
+    const T = this.tr;
+    if (!T?.empty) return null;
+    const b = T.buf[T.buf.length - 1] || T.ref;
+    return { w: T.E[0], h: T.E[1], empty: T.empty.slice(), ref: T.ref.slice(), cur: b.slice(), pts: this.pts, lens: this.lens };
   }
   // Bild på pilen och samma plats innan den satt där
   cut([x0, y0, x1, y1]) {
@@ -94,7 +101,7 @@ class Engine {
     if (!c || c.used < 450) return null;
     let pts = c.pts;
     const n = readNumbers(img.data, w, h, pts);
-    if (n.margin > 0.05 && n.score > 0.35) pts = turn36(pts, n.k);
+    if (n.margin > 0.08 && n.score > 0.55) pts = turn36(pts, n.k);
     else {
       const H = homography(CAL, this.pts),
         a = app(H, 0, 0),

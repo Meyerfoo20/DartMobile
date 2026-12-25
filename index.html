@@ -30,6 +30,7 @@
   </svg>
   <p>Bakkameran mot tavlan, i vilken vinkel du vill, stående, liggande eller upp och ner. Mobilen ska stå stadigt och hela tavlan synas i bra ljus. Undvik bara att ställa den nästan platt längs väggen.</p></details>
   <div class="acts"><button class="go" id="cam">Starta med kamera</button><button id="nocam">Utan kamera</button><button id="fresh" hidden></button></div>
+  <p id="ver"></p>
   </div>
 </main>
 
@@ -51,7 +52,7 @@
 <section id="play" hidden>
   <div id="top"><div id="stat" role="status">Utan kamera</div><button class="ic" id="snd" aria-label="Ljud"><svg><use href="#i-sp"/></svg></button><button class="ic" id="recal" aria-label="Rikta in kameran"><svg><use href="#i-ca"/></svg></button><button class="ic" id="quit" aria-label="Avsluta till startsidan"><svg><use href="#i-x"/></svg></button></div>
   <div id="mid">
-    <div id="now"><div id="fmt"></div><div id="who"></div><div id="rem"></div><table id="cricket" hidden></table><div id="tip"></div><canvas id="thumb" width="260" height="260" hidden></canvas></div>
+    <div id="now"><div id="fmt"></div><div id="who"></div><div id="rem"></div><table id="cricket" hidden></table><div id="tip"></div><canvas id="thumb" width="260" height="260" role="button" tabindex="0" aria-label="Visa kameran" hidden></canvas></div>
     <div id="side">
       <div id="quick" hidden></div>
       <div id="darts"></div>
@@ -66,6 +67,12 @@
   <p id="phs">Välj rätt poäng, eller dra krysset till pilens spets.</p>
   <button id="phuse" hidden></button>
   <div class="seg" id="mult"></div><div id="nums"></div><button id="eddel">Ta bort pilen</button></dialog>
+<dialog id="cams"><header><h2>Kameran</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
+  <canvas id="camv" width="700" height="700"></canvas>
+  <p id="camt" role="status"></p>
+  <table id="camr"></table>
+  <div class="two"><button class="go" id="camre">Rikta in igen</button><button id="camtest">Spara kameratest</button></div>
+  <p id="camh">Missas pilar? Låt pilen sitta kvar och tryck på Spara kameratest. Filen visar vad kameran såg, så att felet går att hitta.</p></dialog>
 <dialog id="hist"><header><h2>Alla kast</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="hl"></div></dialog>
 <dialog id="sp"><header><h2>Ljud</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
   <h3>Speaker</h3>

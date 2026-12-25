@@ -763,7 +763,50 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
+const VERSION = "2026-12-25";
 const Vision = {
+  errs: [],
+  fault(e) {
+    console.warn(e);
+    this.errs.push(new Date().toISOString() + " " + String((e && e.stack) || e));
+    if (this.errs.length > 20) this.errs.shift();
+  },
+  // En del mobiler ger fel utsnitt när bilden klipps direkt ur videon. Jämför med det vanliga sättet innan vi litar på det.
+  async trust() {
+    if (!this.worker || !this.bitmaps) return;
+    const c = document.createElement("canvas"),
+      W = vw(),
+      H = vh(),
+      a = [Math.round(W * 0.2), Math.round(H * 0.3), Math.round(W * 0.5), Math.round(H * 0.4)];
+    c.width = c.height = 24;
+    const x = c.getContext("2d", { willReadFrequently: true }),
+      px = () => x.getImageData(0, 0, 24, 24).data;
+    try {
+      vid.pause();
+      const b = await createImageBitmap(vid, ...a, { resizeWidth: 240, resizeHeight: 240, resizeQuality: "medium" });
+      x.drawImage(b, 0, 0, 24, 24);
+      const p = px();
+      x.drawImage(vid, ...a, 0, 0, 24, 24);
+      const q = px();
+      let s = 0,
+        t = 0,
+        m = 0;
+      for (let i = 0; i < p.length; i++) if (i % 4 < 3) m += q[i] / 1728;
+      for (let i = 0; i < p.length; i++)
+        if (i % 4 < 3) {
+          s += Math.abs(p[i] - q[i]);
+          t += Math.abs(q[i] - m);
+        }
+      if (s > t * 0.5 + 1728 * 6) {
+        this.bitmaps = false;
+        this.fault("Direktklippning ur videon stämmer inte, använder canvas");
+      }
+    } catch (e) {
+      this.bitmaps = false;
+      this.fault(e);
+    }
+    vid.play().catch(() => {});
+  },
   jobs: new Map(),
   id: 0,
   bitmaps: "OffscreenCanvas" in window && "createImageBitmap" in window,
@@ -784,7 +827,7 @@ const Vision = {
         const w = (this.worker = new Worker("worker.js"));
         w.onerror = direct;
         w.onmessage = ({ data: { id, r, err } }) => {
-          if (err) console.warn(err);
+          if (err) this.fault(err);
           if (r === "ok") {
             clearTimeout(t);
             return ok();
@@ -825,7 +868,7 @@ const Vision = {
       try {
         return this.local.handle(m, img);
       } catch (e) {
-        console.warn(e);
+        this.fault(e);
         return null;
       }
     }
@@ -905,6 +948,9 @@ $("cam").onclick = async () => {
   try {
     await vid.play();
   } catch {}
+  await Vision.init();
+  if (vw()) await Vision.trust();
+  if (!stream) return;
   const cap = track.getCapabilities?.() || {};
   $("torch").hidden = !cap.torch;
   $("zoomw").hidden = !cap.zoom;
@@ -975,7 +1021,7 @@ function verdict() {
   const g = geom().G;
   msg(
     !sure
-      ? "Tavlan hittad, men siffrorna går inte att läsa. Tryck på siffran 20 i bilden."
+      ? "Tavlan hittad. Sitter 20 rätt? Annars: tryck på siffran 20 i bilden. Ta sedan bort alla pilar."
       : g.s < 1
         ? "Tavlan hittad, men den är liten i bild. Flytta närmare eller zooma in."
         : g.tilt > 76
@@ -1135,6 +1181,9 @@ $("caldone").onclick = async () => {
   if (r) ({ pts, lens } = r);
   aim(r?.gen);
   skip = false;
+  silent = 0;
+  since = Date.now();
+  camNote = "";
   begin();
   status("Håll tavlan tom …", "");
   $("thumb").hidden = false;
@@ -1258,17 +1307,182 @@ async function loop() {
       crop.h,
     ]);
     if (id !== run) return;
-    if (r) {
+    if (!r || r.type === "none") {
+      if (++silent === 8) status("Bildtolkningen stannade. Tryck här", "warn");
+    } else {
+      silent = 0;
       const old = cam.gen;
       cam = { darts: r.darts, pre: r.pre, gen: old };
       await react(r);
       if (id !== run) return;
       if (r.gen !== old) aim(r.gen);
       if (++tick % 4 === 0 || r.type === "dart") thumb();
+      note(r, c.lock);
+      if ($("cams").open) drawCam(r);
     }
   }
   timer = setTimeout(loop, Math.max(20, 110 - (performance.now() - t0)));
 }
+// ---------- Kamerafönstret ----------
+let silent = 0,
+  since = 0,
+  camNote = "",
+  camLog = [];
+// Skriv ner vad motorn svarar, och säg till om bilden aldrig blir stilla
+function note(r, locked) {
+  const [lv, tol, nz, area] = r.dbg || [],
+    f = (v) => +(v ?? 0).toFixed(2);
+  if (r.type === "dart" ? r.fresh : r.type !== camNote) {
+    camLog.push([
+      new Date().toISOString().slice(11, 22),
+      r.type,
+      f(lv),
+      f(tol),
+      f(nz),
+      f(area),
+      ...(r.type === "dart" ? [f(r.x), f(r.y), f(r.conf)] : []),
+    ]);
+    if (camLog.length > 300) camLog.shift();
+    camNote = r.type;
+    since = Date.now();
+  }
+  if (r.type === "move" && !locked && Date.now() - since > 6000)
+    status(lv > crop.w * crop.h * 0.0003 ? "Något rör sig framför tavlan" : "Bilden skakar. Ställ mobilen stadigt", "warn");
+}
+const SAYS = {
+  move: "Väntar på att bilden ska bli stilla",
+  ready: "Bilden är stilla. Redo för nästa pil",
+  dart: "Såg pilen",
+  wait: "Rundan är klar. Väntar på att pilarna hämtas",
+  pull: "Pilar hämtas",
+  cleared: "Tavlan är tom",
+  blocked: "Något skymmer tavlan",
+  moved: "Tavlan har flyttat sig i bilden",
+};
+function drawCam(r) {
+  const o = $("camv"),
+    x = o.getContext("2d", { willReadFrequently: true }),
+    k = 700 / Math.max(crop.w, crop.h);
+  if (o.width !== Math.round(crop.w * k) || o.height !== Math.round(crop.h * k)) {
+    o.width = Math.round(crop.w * k);
+    o.height = Math.round(crop.h * k);
+  }
+  x.drawImage(vid, crop.x0, crop.y0, crop.cw, crop.ch, 0, 0, o.width, o.height);
+  if (tick % 5 === 0 || !drawCam.light) {
+    const d = x.getImageData(0, 0, o.width, o.height).data,
+      l = [];
+    for (let i = 0; i < d.length; i += 4 * 97) l.push(d[i + 1]);
+    drawCam.light = l.sort((a, b) => a - b)[Math.floor(l.length * 0.9)];
+  }
+  x.strokeStyle = "#ffd23f";
+  x.lineWidth = 1.5;
+  x.beginPath();
+  for (const q of [170, 162, 107, 99, 15.9])
+    for (let i = 0; i <= 72; i++) {
+      const [u, v] = app(crop.G.H, (q / RMM) * Math.cos(i / 11.459), (q / RMM) * Math.sin(i / 11.459));
+      x[i ? "lineTo" : "moveTo"](u * k, v * k);
+    }
+  x.stroke();
+  x.lineWidth = 3;
+  for (let s of shots) {
+    if (cam.pre) s = app(cam.pre, s[0], s[1]);
+    x.beginPath();
+    x.arc(s[0] * k, s[1] * k, 9, 0, 7);
+    x.stroke();
+  }
+  $("camt").textContent = SAYS[r.type] || "";
+  const [lv = 0, tol = 0] = r.dbg || [],
+    li = drawCam.light,
+    row = (t, v, bad) => `<tr><th>${t}</th><td class="${bad ? "bad" : ""}">${v}</td></tr>`;
+  $("camr").innerHTML =
+    row("Ljus", li < 70 ? "Svagt, tänd mer" : "Bra", li < 70) +
+    row("Tavlans storlek i bild", crop.G.s < 1 ? "Liten, flytta närmare" : "Bra", crop.G.s < 1) +
+    row("Vinkel", crop.G.tilt > 76 ? "För snett" : "Bra", crop.G.tilt > 76) +
+    row("Rörelse i bild", lv <= tol ? "Stilla" : lv > crop.w * crop.h * 0.0003 ? "Mycket" : "Lite skak", lv > tol);
+}
+const openCam = () => {
+  if (!stream || !crop) return;
+  drawCam.light = 0;
+  $("camt").textContent = "";
+  $("cams").showModal();
+};
+$("thumb").onclick = $("stat").onclick = openCam;
+$("thumb").onkeydown = (e) => {
+  if (e.key === "Enter" || e.key === " ") openCam();
+};
+$("camre").onclick = () => {
+  $("cams").close();
+  $("recal").onclick();
+};
+// Allt som behövs för att se varför en pil missades: hela bilden, det motorn jämför och vad den svarat
+$("camtest").onclick = async () => {
+  const b = $("camtest");
+  if (!crop || b.disabled) return;
+  b.disabled = true;
+  b.textContent = "Sparar …";
+  try {
+    const F = [],
+      blob = (c, t, q) => new Promise((ok) => c.toBlob(ok, t, q)),
+      cv = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+    const full = cv(vw(), vh());
+    full.getContext("2d").drawImage(vid, 0, 0);
+    F.push(["hela.jpg", await blob(full, "image/jpeg", 0.95)]);
+    for (let i = 0; i < 6; i++) {
+      const c = cv(crop.w, crop.h);
+      c.getContext("2d").drawImage(vid, crop.x0, crop.y0, crop.cw, crop.ch, 0, 0, crop.w, crop.h);
+      F.push([`bild-${i + 1}.jpg`, await blob(c, "image/jpeg", 0.92)]);
+      await new Promise((ok) => setTimeout(ok, 110));
+    }
+    const d = await Vision.ask({ t: "dump" });
+    if (d)
+      for (const [n, k] of [
+        ["tom", "empty"],
+        ["fore", "ref"],
+        ["nu", "cur"],
+      ]) {
+        const c = cv(d.w, d.h),
+          im = new ImageData(d.w, d.h);
+        if (d[k].length !== im.data.length) continue;
+        im.data.set(d[k]);
+        for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255;
+        c.getContext("2d").putImageData(im, 0, 0);
+        F.push([n + ".png", await blob(c, "image/png")]);
+      }
+    const { G, ...area } = crop;
+    F.push([
+      "kamera.json",
+      JSON.stringify(
+        {
+          version: VERSION,
+          mobil: navigator.userAgent,
+          video: { ...track?.getSettings?.(), deviceId: undefined, groupId: undefined },
+          bakgrund: !!Vision.worker,
+          direkt: Vision.bitmaps,
+          pts,
+          lens,
+          fine,
+          area,
+          s: G.s,
+          tilt: G.tilt,
+          fel: Vision.errs,
+          logg: camLog,
+          kast: S.match?.turns.slice(-4),
+        },
+        null,
+        1,
+      ),
+    ]);
+    await saveFile("pilraknaren-kameratest.zip", await makeZip(F));
+    b.textContent = "Sparat";
+  } catch (e) {
+    Vision.fault(e);
+    b.textContent = "Gick inte att spara";
+  }
+  setTimeout(() => {
+    b.textContent = "Spara kameratest";
+    b.disabled = false;
+  }, 2500);
+};
 async function react(r) {
   if (r.type === "dart" && r.fresh) {
     shots.push(r.img);
@@ -1335,5 +1549,6 @@ function boardArt(quiet) {
   $("poster").innerHTML =
     `<defs><radialGradient id="lit" cx="38%" cy="24%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></radialGradient></defs><ellipse cx="218" cy="292" rx="230" ry="230" fill="#8d1019"/><g transform="translate(232 268)">${boardArt()}${dart(8, -101, -36, 0.92)}${dart(-8, -104, -98, 0.9)}${dart(1, -104, -64, 0.95)}</g>`;
 }
+$("ver").textContent = "Version " + VERSION;
 setup();
 Vision.init();

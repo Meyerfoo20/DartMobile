@@ -759,6 +759,45 @@ dialog h2 {
   flex: 1;
   font-size: 32px;
 }
+#cams canvas {
+  display: block;
+  width: 100%;
+  max-height: 46dvh;
+  object-fit: contain;
+  background: #000;
+  border-radius: 6px;
+}
+#camt {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 10px 0 4px;
+  min-height: 1.3em;
+}
+#camr {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 12px;
+}
+#camr th,
+#camr td {
+  text-align: left;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+}
+#camr td {
+  font-weight: 700;
+  text-align: right;
+}
+#camr td.bad {
+  color: var(--yel);
+}
+#camh,
+#ver {
+  color: var(--dim);
+  font-size: 15px;
+  margin: 10px 0 0;
+}
 #fix {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 116px;
@@ -1200,4 +1239,7 @@ dialog h2 {
   #winner {
     width: min(96vw, 720px);
   }
+}
+#cams .two {
+  grid-template-columns: 1fr 1fr;
 }
