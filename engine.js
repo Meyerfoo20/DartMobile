@@ -1,0 +1,160 @@
+// ===== Kamerans beräkningar =====
+// Körs i bakgrunden via worker.js. Går det inte (t.ex. när filen öppnas direkt från disk) körs samma kod på sidan.
+class Engine {
+  constructor() {
+    this.full = [];
+    this.gen = 0;
+    this.tr = null;
+  }
+  handle(m, img) {
+    return this[m.t](m, img);
+  }
+  // Hitta tavlan i en hel kamerabild och rikta in linjerna
+  find(m, img) {
+    const { w, h } = img,
+      p = this.locate(img);
+    this.keep(img);
+    if (!p) return null;
+    const c = calibrate([img.data], w, h, p),
+      o = { pts: c ? c.pts : p, lens: c ? c.lens : null, fine: !!c, sure: true };
+    if (m.dir20) o.pts = upright(o.pts, ...m.dir20);
+    else {
+      const n = readNumbers(img.data, w, h, o.pts);
+      o.sure = n.margin > 0.05 && n.score > 0.35;
+      o.pts = o.sure ? turn36(o.pts, n.k) : upright(o.pts);
+    }
+    return o;
+  }
+  // Dra fyra ungefärliga punkter till trådarna
+  refine(m, img) {
+    this.keep(img);
+    const c = calibrate([img.data], img.w, img.h, m.pts);
+    return c && { pts: c.pts, lens: c.lens };
+  }
+  // Börja följa tavlan
+  start(m) {
+    let { pts, lens } = m;
+    if (this.full.length > 1) {
+      const c = calibrate(
+        this.full.map((f) => f.data),
+        m.w,
+        m.h,
+        pts,
+      );
+      if (c) ({ pts, lens } = c);
+    }
+    this.full = [];
+    this.aim(pts, lens, m.w, m.h);
+    return { pts, lens, gen: this.gen };
+  }
+  aim(pts, lens, w, h) {
+    this.pts = pts;
+    this.lens = lens;
+    this.crop = cropFor(pts, lens, w, h, 1000);
+    this.tr = new Tracker(this.crop.G);
+    this.pending = false;
+    this.gen++;
+  }
+  frame(m, img) {
+    const T = this.tr;
+    if (!T) return { type: "none" };
+    T.wait = m.wait;
+    T.adj = m.adj;
+    const r = T.feed(img.data, img.w, img.h),
+      fresh = !r.sent;
+    r.sent = true;
+    const o = { ...r, fresh, darts: T.darts, pre: T.pre, gen: this.gen };
+    if (r.type === "dart" && fresh) o.shot = this.cut(r.img);
+    // nytt läge och tom tavla: börja om med färsk bild för den nya vinkeln
+    if (this.pending && (r.type === "cleared" || r.type === "ready") && !T.darts) this.aim(this.pts, this.lens, ...this.dim);
+    return o;
+  }
+  // Bild på pilen och samma plats innan den satt där
+  cut([x0, y0, x1, y1]) {
+    const P = this.tr.pair,
+      m = 46 * this.tr.G.s,
+      a = Math.max(0, Math.floor(Math.min(x0, x1) - m)),
+      b = Math.max(0, Math.floor(Math.min(y0, y1) - m)),
+      w = Math.min(P.w, Math.ceil(Math.max(x0, x1) + m)) - a,
+      h = Math.min(P.h, Math.ceil(Math.max(y0, y1) + m)) - b;
+    const cut = (f) => {
+      const o = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) o.set(f.subarray(((y + b) * P.w + a) * 4, ((y + b) * P.w + a + w) * 4), y * w * 4);
+      for (let i = 3; i < o.length; i += 4) o[i] = 255;
+      return o;
+    };
+    return { x: a, y: b, w, h, cur: cut(P.cur), ref: cut(P.ref) };
+  }
+  // Mobilen har knuffats eller vridits: hitta tavlan igen utan att glömma pilarna
+  reaim(m, img) {
+    const { w, h } = img,
+      p = this.locate(img);
+    this.full = [];
+    const c = p && calibrate([img.data], w, h, p);
+    if (!c || c.used < 450) return null;
+    let pts = c.pts;
+    const n = readNumbers(img.data, w, h, pts);
+    if (n.margin > 0.05 && n.score > 0.35) pts = turn36(pts, n.k);
+    else {
+      const H = homography(CAL, this.pts),
+        a = app(H, 0, 0),
+        b = app(H, 0, -1);
+      pts = upright(pts, b[0] - a[0], b[1] - a[1]);
+    }
+    if (this.tr.darts) {
+      this.pts = pts;
+      this.lens = c.lens;
+      this.dim = [w, h];
+      this.crop = cropFor(pts, c.lens, w, h, 1000);
+      this.tr.relocate(this.crop.G);
+      this.pending = true;
+    } else this.aim(pts, c.lens, w, h);
+    return { pts, lens: c.lens, gen: this.gen };
+  }
+  keep(img) {
+    if (this.full.length && this.full[0].data.length !== img.data.length) this.full = [];
+    this.full.push(img);
+    if (this.full.length > 3) this.full.shift();
+  }
+  // Sök först i en förminskad bild, sedan i full upplösning om tavlan är liten eller mycket sned
+  locate(img) {
+    const k = 960 / Math.max(img.w, img.h);
+    if (k < 1) {
+      const s = this.shrink(img, Math.round(img.w * k), Math.round(img.h * k)),
+        b = findBoard(s.data, s.w, s.h);
+      if (b) return b.pts.map((p) => [p[0] / k, p[1] / k]);
+    }
+    const b = findBoard(img.data, img.w, img.h);
+    return b && b.pts;
+  }
+  shrink({ data, w, h }, W, H) {
+    const o = new Uint8ClampedArray(W * H * 4),
+      kx = w / W,
+      ky = h / H;
+    for (let y = 0, i = 0; y < H; y++) {
+      const y0 = Math.floor(y * ky),
+        y1 = Math.max(y0 + 1, Math.min(h, Math.round((y + 1) * ky)));
+      for (let x = 0; x < W; x++, i += 4) {
+        const x0 = Math.floor(x * kx),
+          x1 = Math.max(x0 + 1, Math.min(w, Math.round((x + 1) * kx)));
+        let r = 0,
+          g = 0,
+          b = 0,
+          n = 0;
+        for (let v = y0; v < y1; v++)
+          for (let u = x0; u < x1; u++) {
+            const k = (v * w + u) * 4;
+            r += data[k];
+            g += data[k + 1];
+            b += data[k + 2];
+            n++;
+          }
+        o[i] = r / n;
+        o[i + 1] = g / n;
+        o[i + 2] = b / n;
+        o[i + 3] = 255;
+      }
+    }
+    return { data: o, w: W, h: H };
+  }
+}

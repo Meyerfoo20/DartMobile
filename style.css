@@ -238,6 +238,46 @@ details p {
   }
 }
 
+.ttl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ttl h1 {
+  flex: 1;
+}
+#more {
+  width: 100%;
+  margin-top: 4px;
+}
+#len > div {
+  display: grid;
+  grid-template-columns: 1fr 52px 48px 52px;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+#len span {
+  font-weight: 600;
+  line-height: 1.25;
+}
+#len small {
+  display: block;
+  font-weight: 500;
+  color: var(--dim);
+}
+#len b {
+  font: 900 34px/1 var(--num);
+  text-align: center;
+}
+#len button {
+  font-size: 24px;
+  padding: 0;
+}
+#fresh {
+  grid-column: 1/-1;
+}
+
 /* ===== Rikta in kameran ===== */
 #calib,
 #play {
@@ -867,4 +907,297 @@ dialog h2 {
 #winner .acts button + button {
   background: var(--pd);
   color: var(--pi);
+}
+
+#fmt {
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--ps);
+  margin-bottom: 2px;
+  min-height: 1.45em;
+}
+.cr #fmt {
+  align-self: flex-start;
+  padding-left: 6px;
+}
+#sp h3,
+#stb h3 {
+  font: 800 24px/1 var(--num);
+  margin: 22px 0 10px;
+}
+#sp h3:first-of-type {
+  margin-top: 4px;
+}
+#sp #listen2 {
+  width: 100%;
+  margin-top: 6px;
+}
+#sp input:disabled {
+  opacity: 0.4;
+}
+#songs > div {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+#songs span {
+  flex: 1;
+  font-weight: 600;
+  line-height: 1.25;
+}
+#songs small {
+  display: block;
+  font-weight: 500;
+  color: var(--dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#sp .btn {
+  position: relative;
+  background: var(--line);
+  border-radius: 4px;
+  padding: 8px 14px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+#sp .btn input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+#sp .btn:focus-within {
+  outline: 3px solid var(--yel);
+}
+#winner {
+  max-height: 96dvh;
+}
+#winner #ws {
+  margin: 8px 0 12px;
+}
+.cmp {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+.cmp th,
+.cmp td {
+  padding: 6px 4px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.cmp th:first-child {
+  text-align: left;
+}
+.cmp td {
+  font: 800 24px/1 var(--num);
+}
+
+/* ===== Statistiken ===== */
+#stats {
+  width: 100%;
+  max-width: 620px;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: auto;
+  border-radius: 0;
+  background: var(--blk);
+  padding-top: 0;
+}
+#stats header {
+  position: sticky;
+  top: 0;
+  background: var(--blk);
+  z-index: 1;
+  padding: 10px 0;
+  margin: 0;
+}
+#stats h2 {
+  font-size: 40px;
+}
+.chips {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin: 0 -14px 4px;
+  padding: 3px 14px;
+}
+.chips button {
+  flex: none;
+}
+.chips button[aria-pressed="true"] {
+  background: var(--sis);
+  color: var(--blk);
+}
+.hero {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  background: var(--red);
+  margin: 12px -14px 0;
+  padding: 16px 14px 12px;
+}
+.hero b {
+  font: 900 96px/0.8 var(--num);
+  padding-bottom: 6px;
+}
+.hero span {
+  font-weight: 700;
+  line-height: 1.25;
+}
+.hero small {
+  font-weight: 500;
+  color: #ffd9cf;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  margin: 0 -14px;
+}
+.cards div {
+  box-shadow: 0 0 0 0.5px var(--line);
+  padding: 12px 14px;
+}
+.cards b {
+  display: block;
+  font: 900 34px/1.05 var(--num);
+}
+.cards small {
+  color: var(--dim);
+  display: block;
+  line-height: 1.3;
+}
+.ch,
+.map {
+  display: block;
+  width: 100%;
+}
+.ch text {
+  fill: var(--dim);
+  font:
+    500 12px Barlow,
+    sans-serif;
+}
+.ch .lb {
+  fill: var(--ink);
+  font: 800 18px var(--num);
+}
+.ch .gr {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.ch .ln {
+  fill: none;
+  stroke: var(--sis);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.ch .pt {
+  fill: var(--sis);
+  stroke: var(--blk);
+  stroke-width: 2;
+}
+.map {
+  max-width: 400px;
+  margin: auto;
+}
+.map circle:not(.nb) {
+  fill: var(--yel);
+  fill-opacity: 0.75;
+  stroke: var(--blk);
+  stroke-width: 1;
+}
+.tipr {
+  color: var(--dim);
+  margin: 4px 0 0;
+}
+.bars {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 6px 10px;
+  align-items: center;
+  font-weight: 600;
+}
+.bars i {
+  display: block;
+  height: 18px;
+}
+.bars u {
+  display: block;
+  height: 100%;
+  background: var(--sis);
+  border-radius: 0 4px 4px 0;
+  min-width: 2px;
+}
+.bars b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ml div {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.ml [data-open] {
+  flex: 1;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  background: var(--blk2);
+}
+.ml b {
+  font: 900 30px/1 var(--num);
+  min-width: 52px;
+}
+.ml small {
+  display: block;
+  font-weight: 500;
+  color: var(--dim);
+}
+.none,
+.cam {
+  color: var(--dim);
+  margin: 14px 0;
+}
+.cam b {
+  color: var(--ink);
+  font: 900 30px/1 var(--num);
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #fmt {
+    font-size: 15px;
+    margin: 0;
+    min-height: 0;
+  }
+}
+
+#winner .acts {
+  grid-template-columns: 1fr 1fr;
+}
+#again,
+#wfix,
+#wstat[hidden] + #wend {
+  grid-column: 1/-1;
+}
+@media (max-height: 760px) {
+  .cmp th,
+  .cmp td {
+    padding: 3px 4px;
+  }
+  #winner h2 {
+    font-size: 46px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #winner {
+    width: min(96vw, 720px);
+  }
 }

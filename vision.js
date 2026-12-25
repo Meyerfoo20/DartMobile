@@ -47,8 +47,7 @@ function homography(src, dst) {
   const h = solve(A, b);
   return h && [...h, 1];
 }
-const mul = (A, B) =>
-  [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]));
+const mul = (A, B) => [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]));
 function inv3(m) {
   const [a, b, c, d, e, f, g, h, i] = m,
     D = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
@@ -188,8 +187,7 @@ function findBoard(d, w, h) {
       }
       q = solve(M, b);
       if (!q) break;
-      const e = (p) =>
-        Math.abs(q[0] * p[0] * p[0] + q[1] * p[0] * p[1] + q[2] * p[1] * p[1] + q[3] * p[0] + q[4] * p[1] - 1);
+      const e = (p) => Math.abs(q[0] * p[0] * p[0] + q[1] * p[0] * p[1] + q[2] * p[1] * p[1] + q[3] * p[0] + q[4] * p[1] - 1);
       const es = pts.map(e).sort((a, b) => a - b),
         lim = Math.max(0.03, es[Math.floor(es.length * 0.5)] * 3);
       const nx = pts.filter((p) => e(p) < lim);
@@ -287,9 +285,7 @@ function findBoard(d, w, h) {
       ])
         moves.push(P.map((p) => [p[0] + v[0] * step, p[1] + v[1] * step]));
       for (const z of [1, -1])
-        moves.push(
-          P.map((p) => [p[0] + ((p[0] - ctr[0]) * z * step) / S0(P), p[1] + ((p[1] - ctr[1]) * z * step) / S0(P)]),
-        );
+        moves.push(P.map((p) => [p[0] + ((p[0] - ctr[0]) * z * step) / S0(P), p[1] + ((p[1] - ctr[1]) * z * step) / S0(P)]));
       for (const Q of moves) {
         const H = homography(CAL, Q);
         if (!H) continue;
@@ -480,17 +476,7 @@ function makeGeom(H, imgW, imgH, cx, cy, lens) {
       return Math.sqrt(Math.abs((a[0] - p[0]) * (b[1] - p[1]) - (a[1] - p[1]) * (b[0] - p[0]))) / e / RMM;
     };
   const L = Math.max(imgW, imgH),
-    h = [
-      H[0] - cx * H[6],
-      H[1] - cx * H[7],
-      H[2] - cx * H[8],
-      H[3] - cy * H[6],
-      H[4] - cy * H[7],
-      H[5] - cy * H[8],
-      H[6],
-      H[7],
-      H[8],
-    ];
+    h = [H[0] - cx * H[6], H[1] - cx * H[7], H[2] - cx * H[8], H[3] - cy * H[6], H[4] - cy * H[7], H[5] - cy * H[8], H[6], H[7], H[8]];
   // brännvidd: ekrarnas vinkelräthet och lika skala i båda riktningar ger två ekvationer för 1/f²
   const hn = h[0] * h[0] + h[3] * h[3] + h[1] * h[1] + h[4] * h[4],
     wL = 1 / (0.8 * L) ** 2,
@@ -550,9 +536,7 @@ function makeGeom(H, imgW, imgH, cx, cy, lens) {
     proj,
     unproj,
     toBoard,
-    tilt:
-      (Math.acos(Math.min(1, Math.abs(n[0] * t[0] + n[1] * t[1] + n[2] * t[2]) / l / Math.hypot(...t))) * 180) /
-      Math.PI,
+    tilt: (Math.acos(Math.min(1, Math.abs(n[0] * t[0] + n[1] * t[1] + n[2] * t[2]) / l / Math.hypot(...t))) * 180) / Math.PI,
   };
 }
 
@@ -595,14 +579,7 @@ function cropFor(P, lens, W, H, max) {
     w,
     h,
     k,
-    G: makeGeom(
-      mul([k, 0, -x0 * k, 0, k, -y0 * k, 0, 0, 1], Hm),
-      W * k,
-      H * k,
-      (W / 2 - x0) * k,
-      (H / 2 - y0) * k,
-      lens && { ...lens, k },
-    ),
+    G: makeGeom(mul([k, 0, -x0 * k, 0, k, -y0 * k, 0, 0, 1], Hm), W * k, H * k, (W / 2 - x0) * k, (H / 2 - y0) * k, lens && { ...lens, k }),
   };
 }
 
@@ -622,10 +599,7 @@ function calibrate(frames, w, h, P) {
     if (X < 0 || Y < 0 || X >= w - 1 || Y >= h - 1) return NaN;
     const p = x - X,
       q = y - Y;
-    return (
-      (px(X, Y, c) * (1 - p) + px(X + 1, Y, c) * p) * (1 - q) +
-      (px(X, Y + 1, c) * (1 - p) + px(X + 1, Y + 1, c) * p) * q
-    );
+    return (px(X, Y, c) * (1 - p) + px(X + 1, Y, c) * p) * (1 - q) + (px(X, Y + 1, c) * (1 - p) + px(X + 1, Y + 1, c) * p) * q;
   };
   const cx = w / 2,
     cy = h / 2,
@@ -813,8 +787,7 @@ function rewarp(B, w, h, P, W, H) {
         k = (v * w + u) * 4,
         D = w * 4;
       for (let q = 0; q < 3; q++)
-        o[i + q] =
-          (B[k + q] * (1 - a) + B[k + 4 + q] * a) * (1 - c) + (B[k + D + q] * (1 - a) + B[k + D + 4 + q] * a) * c + 0.5;
+        o[i + q] = (B[k + q] * (1 - a) + B[k + 4 + q] * a) * (1 - c) + (B[k + D + q] * (1 - a) + B[k + D + 4 + q] * a) * c + 0.5;
       o[i + 3] = 255;
     }
   return o;
@@ -896,10 +869,7 @@ function align(A, B, w, h) {
         const a = U - u,
           c = V - v,
           k = (v * w + u) * 4 + 1,
-          r =
-            (B[k] * (1 - a) + B[k + 4] * a) * (1 - c) +
-            (B[k + w * 4] * (1 - a) + B[k + w * 4 + 4] * a) * c -
-            A[i] * g[1];
+          r = (B[k] * (1 - a) + B[k + 4] * a) * (1 - c) + (B[k + w * 4] * (1 - a) + B[k + w * 4 + 4] * a) * c - A[i] * g[1];
         const W = 1 / (1 + (r / 14) ** 2) ** 2,
           q = [gx, gx * X, gx * Y, gy, gy * X, gy * Y];
         for (let m = 0; m < 6; m++) {
@@ -939,8 +909,7 @@ function rectify(A, B, w, h) {
         a2 = (1 - a) * c,
         a3 = a * c,
         D = w * 4;
-      for (let q = 0; q < 3; q++)
-        o[i + q] = (B[k + q] * a0 + B[k + 4 + q] * a1 + B[k + D + q] * a2 + B[k + D + 4 + q] * a3) / g[q] + 0.5;
+      for (let q = 0; q < 3; q++) o[i + q] = (B[k + q] * a0 + B[k + 4 + q] * a1 + B[k + D + q] * a2 + B[k + D + 4 + q] * a3) / g[q] + 0.5;
       if (B[k + 3] && B[k + 7] && B[k + D + 3] && B[k + D + 7]) o[i + 3] = 255;
       else {
         o[i] = A[i];
@@ -976,8 +945,7 @@ function smooth(I, c, w, h, out) {
   const t = smooth.t && smooth.t.length === w * h ? smooth.t : (smooth.t = new Int32Array(w * h));
   for (let y = 0; y < h; y++)
     for (let x = 1, i = y * w + 1; x < w - 1; x++, i++) t[i] = I[i * 4 - 4 + c] + 2 * I[i * 4 + c] + I[i * 4 + 4 + c];
-  for (let y = 1; y < h - 1; y++)
-    for (let x = 1, i = y * w + 1; x < w - 1; x++, i++) out[i] = (t[i - w] + 2 * t[i] + t[i + w]) / 16;
+  for (let y = 1; y < h - 1; y++) for (let x = 1, i = y * w + 1; x < w - 1; x++, i++) out[i] = (t[i - w] + 2 * t[i] + t[i + w]) / 16;
   return out;
 }
 const soft = (I, w, h) => [0, 1, 2].map((c) => smooth(I, c, w, h, new Float32Array(w * h)));
@@ -1134,8 +1102,7 @@ function fitDart(dm, M, occ, w, h, G, box, dim) {
         N = Math.ceil(len / st) + 1,
         K = Math.ceil(R0 / st);
       for (let i = 0; i <= N; i++)
-        for (let k = -K; k <= K; k++)
-          S += cell(p[0] + (vx * i) / N + (nx * R0 * k) / K, p[1] + (vy * i) / N + (ny * R0 * k) / K, 2.2);
+        for (let k = -K; k <= K; k++) S += cell(p[0] + (vx * i) / N + (nx * R0 * k) / K, p[1] + (vy * i) / N + (ny * R0 * k) / K, 2.2);
     }
     // vingen: fyra blad
     for (let k = 0; k < 4; k++) {
@@ -1188,11 +1155,7 @@ function fitDart(dm, M, occ, w, h, G, box, dim) {
   for (const c of C) {
     if (top.length >= 9) break;
     if (
-      top.every(
-        (t) =>
-          Math.hypot(t[1][2] - c[1][2], t[1][3] - c[1][3]) > 0.1 ||
-          Math.hypot(t[1][0] - c[1][0], t[1][1] - c[1][1]) > 8 * s,
-      )
+      top.every((t) => Math.hypot(t[1][2] - c[1][2], t[1][3] - c[1][3]) > 0.1 || Math.hypot(t[1][0] - c[1][0], t[1][1] - c[1][1]) > 8 * s)
     )
       top.push(c);
   }
@@ -1383,22 +1346,12 @@ function locateDart(dm, M, w, h, G, occ, dim) {
       const e = [cx + X[j], cy + Y[j]];
       if (ext.every((o) => Math.hypot(o[0] - e[0], o[1] - e[1]) > 5 * s)) ext.push(e);
     }
-    fit = fitDart(
-      dm,
-      M,
-      occ,
-      w,
-      h,
-      G,
-      { n, ext, c: [[cx, cy], [cx + near[0] / near[2], cy + near[1] / near[2]], all] },
-      dim,
-    );
+    fit = fitDart(dm, M, occ, w, h, G, { n, ext, c: [[cx, cy], [cx + near[0] / near[2], cy + near[1] / near[2]], all] }, dim);
     let vx = fit.tail[0] - fit.tip[0],
       vy = fit.tail[1] - fit.tip[1],
       l = Math.hypot(vx, vy);
     conf = Math.max(0.1, Math.min(1, fit.fit * 1.6)) * (fit.amb > 0.93 ? 0.45 : fit.amb > 0.86 ? 0.7 : 1);
-    if (l < NEEDLE * s)
-      return { x: fit.tip[0], y: fit.tip[1], fx: fit.tail[0], fy: fit.tail[1], conf: conf * 0.9, area: n, fit };
+    if (l < NEEDLE * s) return { x: fit.tip[0], y: fit.tip[1], fx: fit.tail[0], fy: fit.tail[1], conf: conf * 0.9, area: n, fit };
     ux = vx / l;
     uy = vy / l;
     m = -(fit.tip[0] - cx) * uy + (fit.tip[1] - cy) * ux;
@@ -1676,8 +1629,7 @@ class Tracker {
             n++;
             if (Math.abs(s / B.length - q[k] - q[k + 4]) > 28) c++;
           }
-        if (c < n * 0.0006)
-          return this.last.type === "cleared" || this.last.type === "dart" ? { type: "ready" } : this.last;
+        if (c < n * 0.0006) return this.last.type === "cleared" || this.last.type === "dart" ? { type: "ready" } : this.last;
       }
     }
     this.chk = average(this.buf);
@@ -1751,6 +1703,7 @@ class Tracker {
       ad = this.adj || 0;
     bx += ax * ad;
     by += ay * ad;
+    this.pair = { cur: f, ref: this.ref, w, h }; // bilden efter och före pilen, till närfoto och felrapport
     this.ref = f;
     this.darts++;
     this.odd = 0;
@@ -1764,7 +1717,6 @@ class Tracker {
       ay,
       img: [q.x, q.y, q.fx, q.fy],
       area: cr.area / s2,
-      dbg: dr,
     };
   }
 }
