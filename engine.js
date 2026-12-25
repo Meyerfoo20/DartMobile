@@ -19,14 +19,21 @@ class Engine {
       o = { pts: c ? c.pts : p, lens: c ? c.lens : null, fine: !!c };
     return Object.assign(o, this.orient(m, img, o.pts));
   }
-  // Var sitter 20? Säkrast först: där spelaren tryckt, tryckta siffror som går att läsa, mobilens lutningssensor.
-  // Annars en gissning att bilden är rättvänd. how: tap, digits, up eller guess
+  // Var sitter 20? Säkrast först: där spelaren tryckt, sedan siffrorna på själva tavlan, sedan mobilens lutningssensor.
+  // how: tap, digits, up eller guess. ask: siffrorna och sensorn säger olika, så spelaren behöver titta.
   orient(m, { data, w, h }, pts) {
     if (m.dir20) return { pts: upright(pts, ...m.dir20), how: "tap" };
-    const n = readNumbers(data, w, h, pts);
-    if (n.margin > 0.08 && n.score > 0.55) return { pts: turn36(pts, n.k), how: "digits" };
-    const u = m.up && upAt(m.up, app(homography(CAL, pts), 0, 0), w, h);
-    return u ? { pts: upright(pts, ...u), how: "up" } : { pts: upright(pts), how: "guess" };
+    const ring = readRing(data, w, h, pts),
+      thick = readNumbers(data, w, h, pts),
+      u = m.up && upAt(m.up, app(homography(CAL, pts), 0, 0), w, h),
+      byUp = upright(pts, ...(u || [0, -1])),
+      same = (k) => Math.hypot(turn36(pts, k)[0][0] - byUp[0][0], turn36(pts, k)[0][1] - byUp[0][1]) < 0.2 * S0(pts);
+    // läsbara siffror avgör. Håller sensorn med räcker det med att de är ganska läsbara.
+    if (ring && ring.score > 0.55 && ring.margin > (u && same(ring.k) ? 0.08 : 0.28)) return { pts: turn36(pts, ring.k), how: "digits" };
+    if (thick.margin > 0.08 && thick.score > 0.55) return { pts: turn36(pts, thick.k), how: "digits" };
+    if (u) return { pts: byUp, how: "up", ask: !!ring && ring.margin > 0.15 && !same(ring.k) };
+    // varken siffror eller sensor: siffrornas bästa förslag slår en ren gissning
+    return { pts: ring && ring.margin > 0.12 ? turn36(pts, ring.k) : byUp, how: "guess" };
   }
   // Dra fyra ungefärliga punkter till trådarna
   refine(m, img) {
@@ -81,11 +88,17 @@ class Engine {
     const r = T.feed(img.data, img.w, img.h, m.now),
       fresh = !r.sent;
     r.sent = true;
-    const o = { ...r, fresh, darts: T.darts, pre: T.pre, gen: this.gen, dbg: [T.level, T.tol, T.noise, T.area] };
+    const o = { ...r, fresh, darts: T.darts, pre: T.pre, gen: this.gen, hand: T.hand, dbg: [T.level, T.tol, T.noise, T.area] };
     if (r.type === "dart" && fresh) o.shot = this.cut(r.img);
     // nytt läge och tom tavla: börja om med färsk bild för den nya vinkeln
-    if (this.pending && (r.type === "cleared" || r.type === "ready") && !T.darts) this.aim(this.pts, this.lens, ...this.dim);
+    if (this.pending && (r.type === "cleared" || r.type === "ready") && !T.darts && !r.rest) this.aim(this.pts, this.lens, ...this.dim);
     return o;
+  }
+  // Spelaren säger att tavlan är tom: börja om med bilden som den ser ut nu
+  bare() {
+    if (!this.tr) return null;
+    this.aim(this.pts, this.lens, ...this.size);
+    return { gen: this.gen };
   }
   // Det motorn jämför: tom tavla, senaste jämförelsebild och kamerabilden nu. Till kameratestet.
   dump() {

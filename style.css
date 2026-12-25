@@ -489,6 +489,18 @@ details p {
   min-height: 40px;
   margin-top: 6px;
 }
+#got {
+  background: var(--pi);
+  color: var(--pc);
+  font-size: inherit;
+  padding: 8px 20px;
+  border-radius: 6px;
+}
+#got small {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
 #tip b {
   background: var(--pi);
   color: var(--pc);
@@ -504,6 +516,21 @@ details p {
   height: 88px;
   border-radius: 50%;
   background: #000;
+  transition:
+    width 0.2s,
+    height 0.2s;
+}
+#thumb.near {
+  width: 118px;
+  height: 118px;
+  z-index: 2;
+}
+/* närbilden visas: flytta undan namnet */
+#now:has(#thumb.near) #fmt,
+#now:has(#thumb.near) #who {
+  align-self: flex-start;
+  text-align: left;
+  max-width: calc(100% - 130px);
 }
 #cricket {
   font: 800 24px/1.15 var(--num);

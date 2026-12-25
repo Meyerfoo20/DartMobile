@@ -634,8 +634,329 @@ function readNumbers(d, w, h, P) {
   R.sort((a, b) => b[0] - a[0]);
   return { k: R[0][1], score: R[0][0], margin: R[0][0] - R[1][0] };
 }
+// Sifferstreck, egna ritningar: x 0-1 åt höger, y 0-1 nedåt
+const STROKES = [
+  [
+    [
+      [0.5, 0],
+      [0.2, 0.08],
+      [0.03, 0.3],
+      [0, 0.5],
+      [0.03, 0.7],
+      [0.2, 0.92],
+      [0.5, 1],
+      [0.8, 0.92],
+      [0.97, 0.7],
+      [1, 0.5],
+      [0.97, 0.3],
+      [0.8, 0.08],
+      [0.5, 0],
+    ],
+  ],
+  [
+    [
+      [0, 0.2],
+      [1, 0],
+      [1, 1],
+    ],
+  ],
+  [
+    [
+      [0, 0.22],
+      [0.15, 0.06],
+      [0.5, 0],
+      [0.85, 0.07],
+      [1, 0.27],
+      [0.85, 0.5],
+      [0.4, 0.76],
+      [0, 1],
+      [1, 1],
+    ],
+  ],
+  [
+    [
+      [0, 0.1],
+      [0.5, 0],
+      [0.9, 0.1],
+      [0.95, 0.3],
+      [0.5, 0.47],
+      [0.95, 0.6],
+      [1, 0.8],
+      [0.6, 1],
+      [0.2, 0.98],
+      [0, 0.85],
+    ],
+  ],
+  [
+    [
+      [0.6, 0],
+      [0, 0.67],
+      [1, 0.67],
+    ],
+    [
+      [0.72, 0.3],
+      [0.72, 1],
+    ],
+  ],
+  [
+    [
+      [0.95, 0],
+      [0.12, 0],
+      [0.05, 0.43],
+      [0.5, 0.36],
+      [0.92, 0.5],
+      [1, 0.72],
+      [0.8, 0.94],
+      [0.4, 1],
+      [0, 0.9],
+    ],
+  ],
+  [
+    [
+      [0.8, 0],
+      [0.35, 0.2],
+      [0.06, 0.5],
+      [0, 0.73],
+      [0.2, 0.95],
+      [0.5, 1],
+      [0.85, 0.93],
+      [1, 0.72],
+      [0.82, 0.5],
+      [0.5, 0.44],
+      [0.12, 0.56],
+    ],
+  ],
+  [
+    [
+      [0, 0],
+      [1, 0],
+      [0.35, 1],
+    ],
+  ],
+  [
+    [
+      [0.5, 0],
+      [0.12, 0.08],
+      [0.08, 0.32],
+      [0.5, 0.47],
+      [0.95, 0.65],
+      [0.95, 0.9],
+      [0.5, 1],
+      [0.05, 0.9],
+      [0.05, 0.65],
+      [0.5, 0.47],
+      [0.92, 0.32],
+      [0.88, 0.08],
+      [0.5, 0],
+    ],
+  ],
+  [
+    [
+      [0.2, 1],
+      [0.65, 0.8],
+      [0.94, 0.5],
+      [1, 0.27],
+      [0.8, 0.05],
+      [0.5, 0],
+      [0.15, 0.07],
+      [0, 0.28],
+      [0.18, 0.5],
+      [0.5, 0.56],
+      [0.88, 0.44],
+    ],
+  ],
+];
+const RC = 1.6,
+  RW = 27,
+  RH = 19,
+  RM = 4; // mm per ruta, mallens storlek, förskjutning som provas
+let RT = null;
+function ringTemplates() {
+  if (RT) return RT;
+  return (RT = ORDER.map((n) => {
+    const o = new Float32Array(RW * RH),
+      D = String(n).split("").map(Number),
+      wd = D.map((d) => (d === 1 ? 5 : 13.5)),
+      W = wd.reduce((a, b) => a + b, 0) + 4 * (D.length - 1),
+      h = 23,
+      sg = 2.1;
+    let x0 = -W / 2;
+    D.forEach((d, q) => {
+      for (const L of STROKES[d])
+        for (let i = 1; i < L.length; i++) {
+          const a = L[i - 1].map((v, k) => (k ? v * h - h / 2 : x0 + v * wd[q])),
+            b = L[i].map((v, k) => (k ? v * h - h / 2 : x0 + v * wd[q])),
+            l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+            N = Math.max(1, Math.round(l / 1));
+          for (let t = 0; t < N; t++) {
+            const X = a[0] + ((b[0] - a[0]) * (t + 0.5)) / N,
+              Y = a[1] + ((b[1] - a[1]) * (t + 0.5)) / N;
+            for (let y = 0; y < RH; y++)
+              for (let x = 0; x < RW; x++) {
+                const e = ((x - (RW - 1) / 2) * RC - X) ** 2 + ((y - (RH - 1) / 2) * RC - Y) ** 2;
+                const v = Math.exp(-e / 2 / sg / sg);
+                if (v > o[y * RW + x]) o[y * RW + x] = v;
+              }
+          }
+        }
+      x0 += wd[q] + 4;
+    });
+    return zero(o);
+  }));
+}
+// Medelvärde 0 och längd 1, så att två rutor kan jämföras oavsett ljus
+function zero(o) {
+  let m = 0;
+  for (const v of o) m += v / o.length;
+  let s = 0;
+  for (let i = 0; i < o.length; i++) {
+    o[i] -= m;
+    s += o[i] * o[i];
+  }
+  s = Math.sqrt(s) || 1;
+  for (let i = 0; i < o.length; i++) o[i] /= s;
+  return o;
+}
+// Läs siffrorna på ringen, även när de är böjda av ståltråd. Räta ut ringen till 20 rutor, plocka fram ljusa streck
+// och se vilken av de tio möjliga vridningarna som passar bäst. På tavlor står 10 till 16 upp och ner sett inifrån.
+function readRing(d, w, h, P) {
+  const H = homography(CAL, P),
+    W = RW + 2 * RM,
+    Hh = RH + 2 * RM + 6,
+    T = ringTemplates(); // några rutor extra inåt och utåt
+  const px = (x, y) => {
+    const u = Math.floor(x),
+      v = Math.floor(y);
+    if (u < 0 || v < 0 || u >= w - 1 || v >= h - 1) return NaN;
+    const a = x - u,
+      b = y - v,
+      k = (v * w + u) * 4,
+      g = (k) => Math.max(d[k], d[k + 1], d[k + 2]);
+    return (g(k) * (1 - a) + g(k + 4) * a) * (1 - b) + (g(k + w * 4) * (1 - a) + g(k + w * 4 + 4) * a) * b;
+  };
+  // varje plats: rutnät med mitten på r = 200 mm, "uppåt" = utåt
+  const R0 = [];
+  for (let i = 0; i < 20; i++) {
+    const a = (i * 18) / 57.29578,
+      c = Math.cos(a),
+      s = Math.sin(a),
+      o = new Float32Array(W * Hh);
+    let bad = 0;
+    for (let y = 0; y < Hh; y++)
+      for (let x = 0; x < W; x++) {
+        let v = 0;
+        const X = (x - (W - 1) / 2) * RC,
+          Y = (y - (Hh - 1) / 2) * RC;
+        for (const [e, f] of [
+          [-0.4, -0.4],
+          [0.4, -0.4],
+          [-0.4, 0.4],
+          [0.4, 0.4],
+        ]) {
+          const q = app(H, (200 * s + (X + e) * c - (Y + f) * s) / RMM, (-200 * c + (X + e) * s + (Y + f) * c) / RMM);
+          v += px(q[0], q[1]) / 4;
+        }
+        if (isNaN(v)) {
+          bad++;
+          v = -1;
+        }
+        o[y * W + x] = v;
+      }
+    R0.push(bad > W * Hh * 0.25 ? null : o);
+  }
+  // ljusa smala streck: skillnad mot omgivningen, i förhållande till lokal styrka
+  const S = R0.map((o) => {
+    if (!o) return null;
+    const q = new Float32Array(o.length),
+      B = 4;
+    for (let y = 0; y < Hh; y++)
+      for (let x = 0; x < W; x++) {
+        if (o[y * W + x] < 0) continue;
+        let s = 0,
+          n = 0;
+        for (let j = Math.max(0, y - B); j <= Math.min(Hh - 1, y + B); j++)
+          for (let i = Math.max(0, x - B); i <= Math.min(W - 1, x + B); i++)
+            if (o[j * W + i] >= 0) {
+              s += o[j * W + i];
+              n++;
+            }
+        q[y * W + x] = Math.max(0, o[y * W + x] - s / n);
+      }
+    const z = [...q].sort((a, b) => a - b)[Math.floor(q.length * 0.93)] + 4;
+    for (let i = 0; i < q.length; i++) q[i] = Math.min(1, q[i] / z);
+    return q;
+  });
+  if (S.filter(Boolean).length < 8) return null;
+  // själva trådringen finns överallt: dra bort det som är gemensamt
+  const mean = new Float32Array(W * Hh),
+    G = S.filter(Boolean);
+  for (let i = 0; i < mean.length; i++) mean[i] = [...G.map((s) => s[i])].sort((a, b) => a - b)[G.length >> 1];
+  for (const s of G) for (let i = 0; i < s.length; i++) s[i] = Math.max(0, s[i] - mean[i]);
+  const memo = new Map();
+  const match = (i, j, flip) => {
+    if (!S[i]) return null;
+    const id = i * 100 + j * 2 + (flip ? 1 : 0);
+    if (memo.has(id)) return memo.get(id);
+    const s = S[i],
+      t = T[j];
+    let best = 0;
+    for (let oy = 0; oy <= 2 * RM + 6; oy++)
+      for (let ox = 0; ox <= 2 * RM; ox++) {
+        let a = 0,
+          b = 0,
+          c = 0;
+        for (let y = 0; y < RH; y++)
+          for (let x = 0, k = (y + oy) * W + ox; x < RW; x++, k++) {
+            const v = s[k];
+            a += v;
+            b += v * v;
+            c += v * (flip ? t[t.length - 1 - y * RW - x] : t[y * RW + x]);
+          }
+        const sd = Math.sqrt(b - (a * a) / t.length);
+        const r = sd > 0.8 ? c / sd : 0;
+        if (r > best) best = r;
+      }
+    memo.set(id, best);
+    return best;
+  };
+  // hur mycket bättre passar just den siffran än de andra på samma plats, åt båda hållen?
+  const base = S.map((o, i) => {
+    if (!o) return null;
+    const L = [];
+    for (let j = 0; j < 20; j++) L.push(match(i, j, false), match(i, j, true));
+    const m = L.reduce((a, b) => a + b, 0) / 40,
+      sd = Math.sqrt(L.reduce((a, b) => a + (b - m) ** 2, 0) / 40);
+    return [m, Math.max(0.035, sd)];
+  });
+  const res = [];
+  for (let k = 0; k < 10; k++) {
+    let top = -9,
+      tc = 0;
+    for (let conv = 0; conv < 3; conv++) {
+      let a = 0,
+        n = 0;
+      for (let j = 0; j < 20; j++) {
+        const i = (j + 2 * k) % 20;
+        if (!S[i]) continue;
+        const flip = conv === 0 ? j > 5 && j < 14 : conv === 1 ? j > 4 && j < 16 : false;
+        a += Math.max(-1.5, Math.min(3, (match(i, j, flip) - base[i][0]) / base[i][1]));
+        n++;
+      }
+      const v = n > 7 ? (a / n) * Math.sqrt(n / 20) - (conv ? 0.12 : 0) : -9;
+      if (v > top) {
+        top = v;
+        tc = conv;
+      }
+    }
+    res.push([top, k, tc]);
+  }
+  res.sort((a, b) => b[0] - a[0]);
+  return { k: res[0][1], score: res[0][0], margin: res[0][0] - res[1][0], conv: res[0][2] };
+}
 const S0 = (P) => Math.hypot(P[0][0] - P[2][0], P[0][1] - P[2][1]) / 2;
 
+const FW = 22, // hur långt bort trådarna räknas (mm)
+  FL = 3; // hur försiktigt
 // --- Geometri: skala och åt vilket håll en pil sticker ut i bilden ---
 function makeGeom(H, imgW, imgH, cx, cy, lens) {
   // H: tavla->bild (px), cx,cy: bildens optiska mitt, lens: {k1,L,k}
@@ -700,6 +1021,32 @@ function makeGeom(H, imgW, imgH, cx, cy, lens) {
       q = 1 + kk * (a * a + b * b);
     return app(Hi, cx + a * q, cy + b * q);
   };
+  // Som toBoard, men rättad efter var trådarna närmast punkten verkligen går i bilden
+  const fine = (x, y) => {
+    if (!lens?.field?.length) return toBoard(x, y);
+    const X = x / lens.k + lens.x0,
+      Y = y / lens.k + lens.y0,
+      S = (FW * s) / lens.k;
+    let a = 0,
+      b = 0,
+      c = 0,
+      e = 0,
+      g = 0;
+    for (const [u, v, nx, ny, d] of lens.field) {
+      const z = ((u - X) ** 2 + (v - Y) ** 2) / S / S;
+      if (z > 9) continue;
+      const w = Math.exp(-z / 2);
+      a += w * nx * nx;
+      b += w * nx * ny;
+      c += w * ny * ny;
+      e += w * nx * d;
+      g += w * ny * d;
+    }
+    a += FL;
+    c += FL;
+    const D = a * c - b * b;
+    return toBoard(x - ((e * c - g * b) / D) * lens.k, y - ((g * a - e * b) / D) * lens.k);
+  };
   return {
     H,
     Hi,
@@ -708,6 +1055,7 @@ function makeGeom(H, imgW, imgH, cx, cy, lens) {
     proj,
     unproj,
     toBoard,
+    fine,
     tilt: (Math.acos(Math.min(1, Math.abs(n[0] * t[0] + n[1] * t[1] + n[2] * t[2]) / l / Math.hypot(...t))) * 180) / Math.PI,
   };
 }
@@ -753,7 +1101,14 @@ function cropFor(P, lens, W, H, max, same) {
     w,
     h,
     k,
-    G: makeGeom(mul([k, 0, -x0 * k, 0, k, -y0 * k, 0, 0, 1], Hm), W * k, H * k, (W / 2 - x0) * k, (H / 2 - y0) * k, lens && { ...lens, k }),
+    G: makeGeom(
+      mul([k, 0, -x0 * k, 0, k, -y0 * k, 0, 0, 1], Hm),
+      W * k,
+      H * k,
+      (W / 2 - x0) * k,
+      (H / 2 - y0) * k,
+      lens && { ...lens, k, x0, y0 },
+    ),
   };
 }
 
@@ -823,6 +1178,7 @@ function calibrate(frames, w, h, P) {
   };
   // off: tråden är ljus, så gränsen ser ut att ligga lite åt den mörka sidan. Mäts per färgpar.
   let used = 0,
+    rest = [],
     rms = 9,
     off = [0, 0, 0, 0, 0];
   const s = S0(P) / RMM;
@@ -936,11 +1292,20 @@ function calibrate(frames, w, h, P) {
       if (!dl || dl.some((x) => !isFinite(x))) return null;
       v = v.map((x, i) => x + dl[i]);
       off = off.map((x, i) => x + dl[i + 9]);
+      // vad som skiljer sedan den här justeringen gjorts
+      const Hn = homography(CAL, pts(v));
+      rest = rows.map(([x, y, ux, uy, d, p, gr, sm]) => {
+        const q = proj(Hn, v[8], x, y);
+        return [q[0], q[1], ux, uy, d - (q[0] - p[0]) * ux - (q[1] - p[1]) * uy - dl[gr + 9] * sm];
+      });
     }
   const Q = pts(v),
     mv = Math.max(...Q.map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])));
   if (mv > S0(P) * 0.12 || used < 150 || Math.abs(v[8]) > 0.2) return null;
-  return { pts: Q, lens: { k1: v[8], L }, used, rms, mm: rms / s };
+  // Det som är kvar när hela tavlan passats in: böjda trådar och lins som inte är perfekt. Sparas som små pilar
+  // [x, y, riktning x, y, avvikelse] i bildpunkter, så att varje träff kan rättas efter trådarna närmast.
+  const field = rest.filter((q) => Math.abs(q[4]) < Math.max(3 * rms, 1.2));
+  return { pts: Q, lens: { k1: v[8], L, field }, used, rms, mm: rms / s };
 }
 
 // --- Lägg en ny bild exakt ovanpå den tomma tavlan ---
@@ -1156,7 +1521,104 @@ function rectify(A, B, w, h) {
     if (e1 > e0 * 0.82) continue;
     for (let i = c; i < o.length; i += 4) if (o[i | 3]) o[i] = L[o[i]];
   }
+  evenLight(A, o, w, h);
   o.shift_ = shift;
+  o.pose_ = p;
+  return o;
+}
+// Mobiler ljusar upp delar av bilden olika mycket, och en skugga faller aldrig jämnt. Mät hur mycket ljuset ändrats
+// i 6 x 6 rutor och lägg en mjuk yta genom dem. Rutor med en pil eller hand i avviker från ytan och får ingen vikt.
+function evenLight(A, o, w, h) {
+  const m = 6,
+    B = 8;
+  for (let c = 0; c < 3; c++) {
+    const Q = []; // [ytans sex termer, ljusfaktor]
+    const terms = (x, y) => [1, x, y, x * x, x * y, y * y];
+    for (let ty = 0; ty < m; ty++)
+      for (let tx = 0; tx < m; tx++) {
+        const R = [];
+        for (let y = Math.floor((ty * h) / m) + 2; y < Math.floor(((ty + 1) * h) / m) - 2; y += 4)
+          for (let x = Math.floor((tx * w) / m) + 2; x < Math.floor(((tx + 1) * w) / m) - 2; x += 4) {
+            const i = (y * w + x) * 4 + c;
+            if (!o[i | 3] || Math.abs(A[i + 4] - A[i - 4]) + Math.abs(A[i + w * 4] - A[i - w * 4]) > 20) continue;
+            if (A[i] > 24 && A[i] < 236 && o[i] < 246) R.push((o[i] + 4) / (A[i] + 4));
+          }
+        if (R.length > 40) Q.push([terms(((tx + 0.5) / m) * 2 - 1, ((ty + 0.5) / m) * 2 - 1), median(R), 1]);
+      }
+    if (Q.length < 14) continue;
+    let k = null;
+    for (let it = 0; it < 6; it++) {
+      const M = Array.from({ length: 6 }, () => Array(6).fill(0)),
+        b = Array(6).fill(0);
+      for (const [t, r, z] of Q)
+        for (let i = 0; i < 6; i++) {
+          b[i] += z * t[i] * r;
+          for (let j = 0; j < 6; j++) M[i][j] += z * t[i] * t[j];
+        }
+      for (let i = 1; i < 6; i++) M[i][i] += 0.02;
+      k = solve(M, b);
+      if (!k) break;
+      for (const q of Q) q[2] = 1 / (1 + ((q[1] - q[0].reduce((s, t, i) => s + t * k[i], 0)) / 0.03) ** 2) ** 2;
+    }
+    if (!k) continue;
+    const at = (x, y) =>
+      Math.max(
+        0.55,
+        Math.min(
+          1.8,
+          terms((x / w) * 2 - 1, (y / h) * 2 - 1).reduce((s, t, i) => s + t * k[i], 0),
+        ),
+      );
+    // liten skillnad, eller blir bilderna inte mer lika av det: låt bli
+    let far = 0,
+      e0 = 0,
+      e1 = 0,
+      n0 = 0,
+      n1 = 0;
+    for (let y = 5; y < h; y += 11)
+      for (let x = 5; x < w; x += 11) {
+        const i = (y * w + x) * 4 + c;
+        if (!o[i | 3]) continue;
+        const r = at(x, y),
+          a = Math.abs(o[i] - A[i]),
+          b = Math.abs(Math.min(255, o[i] / r) - A[i]);
+        far = Math.max(far, Math.abs(r - 1));
+        e0 += Math.min(24, a);
+        e1 += Math.min(24, b);
+        n0 += a > 12;
+        n1 += b > 12;
+      }
+    if (far < 0.05 || e1 > e0 * 0.85 || n1 > n0) continue;
+    for (let y = 0; y < h; y += B)
+      for (let x = 0; x < w; x += B) {
+        const r = 1 / at(x + B / 2, y + B / 2);
+        for (let j = y; j < Math.min(h, y + B); j++)
+          for (let i = x, q = (j * w + x) * 4 + c; i < Math.min(w, x + B); i++, q += 4)
+            if (o[q | 3] && (o[q] < 252 || r > 1)) o[q] = o[q] * r + 0.5;
+      }
+  }
+}
+// Bilden B flyttad som i rectify men med sitt eget ljus kvar. Det som ligger utanför bilden tas från f.
+function asIs(B, f, w, h) {
+  const p = f.pose_,
+    o = new Uint8ClampedArray(f),
+    S = Math.max(w, h) / 2;
+  for (let y = 0, i = 0; y < h; y++)
+    for (let x = 0; x < w; x++, i += 4) {
+      if (!f[i + 3]) continue;
+      const X = (x - w / 2) / S,
+        Y = (y - h / 2) / S,
+        U = Math.max(0, Math.min(w - 1.001, x + p[0] + p[1] * X + p[2] * Y)),
+        V = Math.max(0, Math.min(h - 1.001, y + p[3] + p[4] * X + p[5] * Y)),
+        u = U | 0,
+        t = V | 0,
+        a = U - u,
+        c = V - t,
+        k = (t * w + u) * 4,
+        D = w * 4;
+      for (let q = 0; q < 3; q++)
+        o[i + q] = (B[k + q] * (1 - a) + B[k + 4 + q] * a) * (1 - c) + (B[k + D + q] * (1 - a) + B[k + D + 4 + q] * a) * c + 0.5;
+    }
   return o;
 }
 // Binomialfilter 3x3 på en kanal med tecken kvar: bruset försvinner men tunna spetsar syns
@@ -1255,7 +1717,7 @@ function clean(D, T, w, h, s = 1.5) {
   // full: antal rutor om 8 mm som är i stort sett helt fyllda. En hand ger många, ljusändringar inga.
   let full = 0;
   for (const n of B) if (n > q * q * 0.6) full++;
-  return { M, C, area, core, full };
+  return { M, C, area, core, full, B, W, q };
 }
 // Ta bort ändrade punkter som ligger längre än R från närmaste tjocka parti
 function near(c, w, h, R) {
@@ -1996,7 +2458,9 @@ class Tracker {
     this.reset();
   }
   reset() {
-    this.occ = this.occC = null;
+    this.occ = null;
+    this.each = []; // de tjocka partierna för varje pil som sitter i
+    this.hand = false; // har något stort rört sig framför tavlan sedan senaste pilen?
     this.dim = { L: 1, W: 0.95, sL: 0.06, sW: 0.15 };
     this.pre = null;
     this.empty = this.ref = this.prev = null;
@@ -2032,6 +2496,7 @@ class Tracker {
       this.noise += (Math.min(6, Math.max(0.3, a.med)) - this.noise) * 0.2;
       this.level = c;
     }
+    if (c > g.v.length * 0.04) this.hand = true;
     const first = !this.prev;
     this.prev = g;
     if (first || c > this.tol) {
@@ -2076,9 +2541,10 @@ class Tracker {
         return this.last.type === "cleared" || this.last.type === "dart" ? { type: "ready" } : this.last;
     }
     this.chk = meanOf(this.blk);
-    this.last = this.check(this.calmest(), w, h);
-    this.last.w = this.wait;
-    return this.last;
+    const res = this.check(this.calmest(), w, h);
+    res.w = this.wait;
+    this.last = res.rest ? null : res;
+    return res;
   }
   // Medelbild av de senaste bilderna som ligger på samma ställe som den allra senaste
   calmest() {
@@ -2110,21 +2576,30 @@ class Tracker {
     const f = rectify(this.empty, raw, w, h),
       de = diffMap(this.empty, f, w, h),
       ce = clean(de.D, de.T, w, h, this.G.s);
-    // Tom igen: nästan inget skiljer, eller så är det tomt där pilarna satt och resten är bara ändrat ljus
-    let left = 1;
-    if (this.ref !== this.empty && this.occC) {
-      let n = 0,
-        k = 0;
-      for (let i = 0; i < w * h; i++) if (this.occC[i]) (n++, ce.C[i] && k++);
-      left = n > 20 * s2 ? k / n : 1;
-    }
+    // Tom igen? Antingen skiljer nästan inget, eller så är platsen tom för varje pil som kastats.
+    const P = this.ref === this.empty ? [] : this.each.map((C) => this.trace(f, C, w, h)).filter(Boolean),
+      off = P.some((p) => p.base > 17.5), // allt skiljer runt omkring: mobilen har rubbats
+      bare = P.length > 0 && !off && P.every((p) => p.v < 2);
     this.area = ce.area / s2;
-    if (this.ref !== this.empty && (ce.area < (this.pre ? 300 : 100) * s2 || (left < 0.15 && ce.full < 5))) {
-      this.ref = this.empty = f;
-      this.occ = this.occC = null;
+    if (this.ref !== this.empty && (ce.area < (this.pre ? 300 : 100) * s2 || bare)) {
+      // något nytt i bild redan, till exempel nästa pil: ha kvar den gamla tomma bilden och titta igen direkt
+      const rest = ce.full > 4 && this.thing(f, ce, w, h, this.empty) > 2.6;
+      if (!rest) this.empty = asIs(raw, f, w, h);
+      this.ref = this.empty;
+      this.occ = null;
+      this.each = [];
       this.darts = 0;
       this.odd = 0;
-      return { type: "cleared" };
+      this.hand = false;
+      return { type: "cleared", rest };
+    }
+    // en hand har varit framme och mobilen rubbats: be om en helt ny inriktning
+    if (off && this.hand) return idle("moved");
+    // nästan allt har ändrats men inget föremål syns: någon tände eller släckte en lampa
+    if (this.ref === this.empty && ce.area > 3000 * s2 && ce.full > 4 && this.thing(f, ce, w, h, this.empty) < 3) {
+      this.ref = this.empty = asIs(raw, f, w, h);
+      this.odd = 0;
+      return idle("ready");
     }
     if (ce.area > w * h * 0.3) {
       if (++this.odd > 3) return idle("moved");
@@ -2145,8 +2620,8 @@ class Tracker {
       else if (this.pre) this.calm = 0;
       else if (++this.calm > 2) {
         this.calm = 0;
-        if (same) this.empty = f;
         this.ref = f;
+        if (same) this.ref = this.empty = asIs(raw, f, w, h);
       }
       return idle("ready");
     }
@@ -2161,15 +2636,21 @@ class Tracker {
     }
     // En pil som satt i redan från början har dragits ut: då ser tavlan mer ut som en tom tavla än förut
     if (!again && this.gone(this.ref, f, cr.C, w, h)) {
-      if (same) this.empty = f;
-      else {
+      if (!same) {
         near(cr, w, h, Math.round(8 * this.G.s));
         for (let i = 0; i < w * h; i++) if (cr.M[i]) for (let c = 0; c < 3; c++) this.empty[i * 4 + c] = f[i * 4 + c];
       }
-      this.ref = f;
+      this.ref = same ? (this.empty = asIs(raw, f, w, h)) : f;
       this.odd = 0;
       // togs alla pilar på en gång är tavlan tom nu
       return same ? idle("ready") : this.check(...input, true);
+    }
+    // stort parti men inget föremål: ljuset har ändrats
+    if (cr.full > 4 && this.thing(f, cr, w, h, this.ref) < 2.6) {
+      this.ref = f;
+      if (same) this.ref = this.empty = asIs(raw, f, w, h);
+      this.odd = 0;
+      return idle("ready");
     }
     // ljuset ändrades samtidigt: behåll bara det som hänger ihop med något tjockt
     if (cr.core < 0.35 * cr.area) near(cr, w, h, Math.round(5 * this.G.s));
@@ -2179,19 +2660,127 @@ class Tracker {
       // något ändrades, men det var ingen pil: en ljusfläck, en skugga eller något bakom tavlan
       if (++this.calm > 1) {
         this.calm = 0;
-        if (same) this.empty = f;
         this.ref = f;
+        if (same) this.ref = this.empty = asIs(raw, f, w, h);
       }
       return idle("ready");
     }
     this.occ = ce.M;
-    this.occC = ce.C;
+    if (cr.C.some(Boolean)) this.each.push(cr.C);
+    this.hand = false;
     this.pair = { cur: f, ref: this.ref, w, h }; // bilden efter och före pilen, till närfoto och felrapport
     this.ref = f;
     this.odd = 0;
     const out = Q.map((q) => this.hit(q, cr.area / s2));
     this.queue = out.slice(1);
     return out[0];
+  }
+  // Finns det något föremål bland ändringarna, eller är det bara ljuset som är annorlunda?
+  // Dela upp i sammanhängande klumpar och jämför var och en med det som ligger strax intill.
+  thing(f, c, w, h, E) {
+    const { B, W, q } = c,
+      seen = new Uint8Array(B.length),
+      L = [];
+    for (let i = 0; i < B.length; i++) {
+      if (seen[i] || B[i] < q * q * 0.3) continue;
+      const S = [i],
+        G = [];
+      seen[i] = 1;
+      while (S.length) {
+        const k = S.pop();
+        G.push(k);
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+          [1, 1],
+          [-1, -1],
+          [1, -1],
+          [-1, 1],
+        ]) {
+          const x = (k % W) + dx,
+            n = k + dx + dy * W;
+          if (x < 0 || x >= W || n < 0 || n >= B.length || seen[n] || B[n] < q * q * 0.3) continue;
+          seen[n] = 1;
+          S.push(n);
+        }
+      }
+      if (G.length > 3) L.push(G);
+    }
+    L.sort((a, b) => b.length - a.length);
+    let top = 0;
+    for (const G of L.slice(0, 6)) {
+      const m = new Uint8Array(w * h);
+      for (const k of G)
+        for (let y = ((k / W) | 0) * q; y < Math.min(h, (((k / W) | 0) + 1) * q); y++)
+          for (let x = (k % W) * q; x < Math.min(w, ((k % W) + 1) * q); x++) m[y * w + x] = c.C[y * w + x];
+      top = Math.max(top, this.trace(f, m, w, h, E)?.v || 0);
+    }
+    return top;
+  }
+  // Är partiet C tomt igen? Jämför skillnaden mot den tomma tavlan där med skillnaden strax intill,
+  // så att nytt ljus, brus och liten oskärpa räknas bort. Ger 1 för "som intill" och högre om något sitter kvar.
+  trace(f, C, w, h, E = this.empty) {
+    const s = this.G.s,
+      m = Math.round(26 * s);
+    let x0 = w,
+      x1 = 0,
+      y0 = h,
+      y1 = 0;
+    for (let y = 0, i = 0; y < h; y++)
+      for (let x = 0; x < w; x++, i++)
+        if (C[i]) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+    if (x1 <= x0) return null;
+    x0 = Math.max(1, x0 - m);
+    y0 = Math.max(1, y0 - m);
+    x1 = Math.min(w - 2, x1 + m);
+    y1 = Math.min(h - 2, y1 + m);
+    // hur ljusa olika toner blivit just här omkring
+    const T = [0, 1, 2].map(() => Array.from({ length: 8 }, () => []));
+    for (let y = y0; y < y1; y += 3)
+      for (let x = x0; x < x1; x += 3) {
+        const i = y * w + x;
+        if (C[i] || !f[i * 4 + 3]) continue;
+        for (let c = 0; c < 3; c++) T[c][E[i * 4 + c] >> 5].push(f[i * 4 + c]);
+      }
+    const L = T.map((t) => t.map((l, k) => (l.length > 30 ? median(l) - (k * 32 + 16) : null)));
+    let a = 0,
+      n = 0,
+      b = 0,
+      q = 0;
+    for (let y = y0; y < y1; y += 2)
+      for (let x = x0; x < x1; x += 2) {
+        const i = y * w + x;
+        if (!f[i * 4 + 3]) continue;
+        let e = 0;
+        for (let c = 0; c < 3; c++) {
+          const t = E[i * 4 + c],
+            k = t >> 5,
+            // mitt emellan två tonsteg
+            d0 = L[c][k],
+            j = (t & 31) < 16 ? k - 1 : k + 1,
+            d1 = L[c][j] ?? d0,
+            z = Math.abs((t & 31) - 16) / 32;
+          if (d0 === null) continue;
+          e = Math.max(e, Math.abs(f[i * 4 + c] - t - (d0 * (1 - z) + d1 * z)));
+        }
+        if (e > 60) e = 60;
+        if (C[i]) {
+          a += e;
+          n++;
+        } else {
+          b += e;
+          q++;
+        }
+      }
+    if (n < 12 || q < 30) return null;
+    return { v: (a / n + 3) / (b / q + 3), base: b / q };
   }
   // Jämför det ändrade partiet C i bilderna A (före) och B (efter) med hur tavlans fält ska se ut
   gone(A, B, C, w, h) {
@@ -2277,10 +2866,10 @@ class Tracker {
     return Q;
   }
   hit(q, area) {
-    let [bx, by] = this.G.toBoard(q.x, q.y);
+    let [bx, by] = this.G.fine(q.x, q.y);
     // riktning på tavlan bort från vingen, och inlärd justering längs pilen (mm)
     const l = Math.hypot(q.x - q.fx, q.y - q.fy) || 1,
-      b2 = this.G.toBoard(q.x + ((q.x - q.fx) / l) * 3, q.y + ((q.y - q.fy) / l) * 3),
+      b2 = this.G.fine(q.x + ((q.x - q.fx) / l) * 3, q.y + ((q.y - q.fy) / l) * 3),
       m = Math.hypot(b2[0] - bx, b2[1] - by) || 1,
       ax = (b2[0] - bx) / m / RMM,
       ay = (b2[1] - by) / m / RMM,

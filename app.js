@@ -79,11 +79,25 @@ function after(d) {
   if (c.lock) Caller.visit(c, c.X);
   if (d?.q) Sound.say(["check"], "Check that dart, please.", c.lock || S.say.dart);
 }
-function next(auto) {
+// Kameran märker själv när pilarna är borta, men knappen fungerar alltid
+const fetchText = () => (stream ? '<button id="got">Hämta pilarna<small>Klart? Tryck här</small></button>' : "Hämta pilarna");
+$("tip").onclick = (e) => {
+  if (e.target.closest("#got")) next(false, true);
+};
+// Tavlan är tom: låt kameran börja om med hur den ser ut nu
+async function clearBoard() {
+  const r = await Vision.ask({ t: "bare" });
+  if (r && crop) aim(r.gen);
+}
+function next(auto, empty) {
   const M = S.match,
     t = turn();
   if (calc(M).win >= 0) return;
-  if (!auto && cam.darts > 0) skip = true;
+  if (!auto && cam.darts > 0) {
+    // har en hand varit framme är pilarna hämtade, annars väntar kameran tills de är det
+    if (empty || cam.hand) clearBoard();
+    else skip = true;
+  }
   mark();
   M.turns.push({ p: (t.p + 1) % M.names.length, d: [] });
   save();
@@ -142,7 +156,8 @@ function goOn() {
   won = false;
   hist = [];
   photos.clear();
-  skip = cam.darts > 0;
+  if (cam.darts > 0 && cam.hand) clearBoard();
+  else skip = cam.darts > 0;
   if (o.match) S.match = newMatch({ ...M, start: (M.start + 1) % M.names.length });
   save();
   render();
@@ -208,11 +223,9 @@ function render() {
     }
     const co = !c.lock && p.rem <= 170 ? checkout(p.rem, 3 - t.d.length, M.out === "double") : null;
     $("tip").innerHTML = c.bust
-      ? "Tjock! Hämta pilarna"
+      ? "Tjock! " + fetchText()
       : c.lock
-        ? c.sum === 180
-          ? "180! Hämta pilarna"
-          : "Hämta pilarna"
+        ? (c.sum === 180 ? "180! " : "") + fetchText()
         : co
           ? co.map((d) => `<b>${lab(d)}</b>`).join("")
           : "";
@@ -229,7 +242,7 @@ function render() {
       `<tr><th></th>${M.names.map((n, i) => `<th class="${i === c.p ? "cur" : ""}">${esc(n)}</th>`).join("")}</tr>` +
       CN.map((n) => row(n === 25 ? "Bull" : n, (q) => mk(q.mk[n]))).join("") +
       row("Poäng", (q) => q.pts);
-    $("tip").textContent = c.lock ? "Hämta pilarna" : "";
+    $("tip").innerHTML = c.lock ? fetchText() : "";
   }
   $("darts").innerHTML = [0, 1, 2].map((i) => tile(t.d[i], T, i, true)).join("") + `<div id="sum">${c.sum}<small>rundan</small></div>`;
   // osäker pil: rätta med ett enda tryck
@@ -807,7 +820,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-25 kväll";
+const VERSION = "2026-12-25 natt";
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
   v: null,
@@ -975,6 +988,7 @@ let stream = null,
   lens = null,
   fine = false,
   how = "guess", // hur vi vet var 20 sitter: tap, digits, up (lutningssensorn) eller guess
+  ask20 = false, // siffrorna och sensorn säger olika
   dir20 = null,
   touched = false,
   tries = 0,
@@ -1085,6 +1099,7 @@ async function seek() {
     } else if (f) {
       tries = 0;
       ({ pts, lens, fine, how } = f);
+      ask20 = f.ask;
       verdict();
     } else if (!pts || ++tries > 3) {
       pts = null;
@@ -1104,9 +1119,11 @@ function verdict() {
         ? "Kameran ser tavlan nästan från kanten. Flytta den lite mer framför."
         : !fine
           ? "Tavlan hittad, men trådarna syns dåligt. Tänd mer ljus för säkrare poäng."
-          : how === "guess"
+          : how === "guess" || ask20
             ? "Stämmer de gula siffrorna med tavlans? Annars: tryck på 20 på tavlan. Ta sedan bort alla pilar."
-            : "Tavlan hittad. Ta bort alla pilar. Stämmer inte de gula siffrorna? Tryck på 20 på tavlan.",
+            : how === "digits"
+              ? "Tavlan hittad och siffrorna lästa. Ta bort alla pilar. Stämmer inte de gula siffrorna? Tryck på 20 på tavlan."
+              : "Tavlan hittad. Ta bort alla pilar. Stämmer inte de gula siffrorna? Tryck på 20 på tavlan.",
   );
 }
 let drag = null,
@@ -1304,7 +1321,7 @@ function aim(gen) {
 // Mobilen har knuffats eller vridits: hitta tavlan igen utan att störa spelet
 let reTry = 0;
 async function reAim() {
-  if (Date.now() - reTry < 1500) return false;
+  if (Date.now() - reTry < 1500) return null; // nyss försökt
   reTry = Date.now();
   const id = run,
     r = await Vision.ask({ t: "reaim", up: Tilt.up(), how }, wholeFrame());
@@ -1321,7 +1338,56 @@ function status(t, c) {
   if (s.textContent !== t) s.textContent = t;
   s.className = c;
 }
+// Närbild av senaste pilen: spetsen, trådarna runt om och vad den räknades som
+let closeup = null;
+function drawCloseup() {
+  const p = photos.get(closeup.k),
+    d = turn().d.find((q) => q.k === closeup.k) || S.match.turns.at(-2)?.d.find((q) => q.k === closeup.k);
+  if (!p || !d) return false;
+  const x = $("thumb").getContext("2d"),
+    mm = 27, // så många mm åt varje håll
+    s = 130 / (mm * G0.s);
+  x.fillStyle = "#000";
+  x.fillRect(0, 0, 260, 260);
+  const q = p.w / 480;
+  x.drawImage(p.cv, 240 - 130 / s / q, 240 - 130 / s / q, 260 / s / q, 260 / s / q, 0, 0, 260, 260);
+  const to = (u, v) => {
+    const [a, b] = app(G0.H, u / RMM, v / RMM);
+    return [130 + (a - p.cx) * s, 130 + (b - p.cy) * s];
+  };
+  x.strokeStyle = "#ffd23f";
+  x.lineWidth = 2;
+  x.beginPath();
+  for (const q of [170, 162, 107, 99, 15.9, 6.35])
+    for (let i = 0; i <= 120; i++) x[i ? "lineTo" : "moveTo"](...to(q * Math.sin(i / 19.0986), -q * Math.cos(i / 19.0986)));
+  for (let i = 0; i < 20; i++) {
+    const g = (i * 18 + 9) / 57.29578;
+    x.moveTo(...to(15.9 * Math.sin(g), -15.9 * Math.cos(g)));
+    x.lineTo(...to(170 * Math.sin(g), -170 * Math.cos(g)));
+  }
+  x.stroke();
+  x.lineWidth = 5;
+  x.strokeStyle = "#000";
+  x.beginPath();
+  x.arc(130, 130, 13, 0, 7);
+  x.stroke();
+  x.lineWidth = 3;
+  x.strokeStyle = "#fff";
+  x.stroke();
+  x.font = "800 56px sans-serif";
+  x.textAlign = "center";
+  x.lineWidth = 9;
+  x.strokeStyle = "#000";
+  x.fillStyle = "#fff";
+  x.strokeText(lab(d), 130, 232);
+  x.fillText(lab(d), 130, 232);
+  return true;
+}
 function thumb() {
+  const near = !!closeup && Date.now() < closeup.till && drawCloseup();
+  $("thumb").classList.toggle("near", near);
+  if (near) return;
+  closeup = null;
   const x = $("thumb").getContext("2d"),
     k = (260 / Math.min(crop.w, crop.h)) * 0.98,
     ox = (260 - crop.w * k) / 2,
@@ -1411,7 +1477,7 @@ async function loop() {
     } else {
       silent = 0;
       const old = cam.gen;
-      cam = { darts: r.darts, pre: r.pre, gen: old };
+      cam = { darts: r.darts, pre: r.pre, gen: old, hand: r.hand };
       await react(r);
       if (id !== run) return;
       if (r.gen !== old) aim(r.gen);
@@ -1607,6 +1673,7 @@ async function react(r) {
       d.c = [r.x, r.y, r.ax, r.ay];
       d.r = [D.n, D.m];
       snap(d.k, r);
+      closeup = { k: d.k, till: Date.now() + 4500 };
       after(d);
     }
     status(q ? "Osäker pil" : "Redo för nästa pil", q ? "warn" : "on");
@@ -1623,8 +1690,9 @@ async function react(r) {
   else if (r.type === "pull") status("Hämta alla pilar", "");
   else if (r.type === "blocked") status("Något skymmer tavlan", "warn");
   else if (r.type === "moved") {
-    if (await reAim()) status("Riktar in kameran igen …", "");
-    else {
+    const ok = await reAim();
+    if (ok) status("Riktar in kameran igen …", "");
+    else if (ok === false) {
       status("Ser inte tavlan. Tryck på kameran", "warn");
       if (Date.now() - lostSaid > 30000) {
         lostSaid = Date.now();
