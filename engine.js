@@ -16,14 +16,17 @@ class Engine {
     this.keep(img);
     if (!p) return null;
     const c = calibrate([img.data], w, h, p),
-      o = { pts: c ? c.pts : p, lens: c ? c.lens : null, fine: !!c, sure: true };
-    if (m.dir20) o.pts = upright(o.pts, ...m.dir20);
-    else {
-      const n = readNumbers(img.data, w, h, o.pts);
-      o.sure = n.margin > 0.08 && n.score > 0.55;
-      o.pts = o.sure ? turn36(o.pts, n.k) : upright(o.pts);
-    }
-    return o;
+      o = { pts: c ? c.pts : p, lens: c ? c.lens : null, fine: !!c };
+    return Object.assign(o, this.orient(m, img, o.pts));
+  }
+  // Var sitter 20? Säkrast först: där spelaren tryckt, tryckta siffror som går att läsa, mobilens lutningssensor.
+  // Annars en gissning att bilden är rättvänd. how: tap, digits, up eller guess
+  orient(m, { data, w, h }, pts) {
+    if (m.dir20) return { pts: upright(pts, ...m.dir20), how: "tap" };
+    const n = readNumbers(data, w, h, pts);
+    if (n.margin > 0.08 && n.score > 0.55) return { pts: turn36(pts, n.k), how: "digits" };
+    const u = m.up && upAt(m.up, app(homography(CAL, pts), 0, 0), w, h);
+    return u ? { pts: upright(pts, ...u), how: "up" } : { pts: upright(pts), how: "guess" };
   }
   // Dra fyra ungefärliga punkter till trådarna
   refine(m, img) {
@@ -50,17 +53,32 @@ class Engine {
   aim(pts, lens, w, h) {
     this.pts = pts;
     this.lens = lens;
+    this.size = [w, h];
     this.crop = cropFor(pts, lens, w, h, 1000);
     this.tr = new Tracker(this.crop.G);
+    this.base = { pts, lens, size: this.size, crop: this.crop };
     this.pending = false;
     this.gen++;
+  }
+  // Siffrorna satt fel: vrid tavlan k steg om 36 grader utan att glömma pilarna som sitter i
+  turn(m) {
+    if (!this.tr) return null;
+    const G = (o) => cropFor(o.pts, o.lens, ...o.size, 1000, o.crop).G,
+      B = this.base;
+    this.pts = turn36(this.pts, m.k);
+    this.crop.G = G(this);
+    // pilarna räknas i det läge mobilen hade när tavlan var tom
+    B.pts = turn36(B.pts, m.k);
+    this.tr.G = G(B);
+    const { x0, y0, cw, ch } = B.crop;
+    return { pts: this.pts, lens: this.lens, base: { pts: B.pts, lens: B.lens, size: B.size, crop: { x0, y0, cw, ch } } };
   }
   frame(m, img) {
     const T = this.tr;
     if (!T) return { type: "none" };
     T.wait = m.wait;
     T.adj = m.adj;
-    const r = T.feed(img.data, img.w, img.h),
+    const r = T.feed(img.data, img.w, img.h, m.now),
       fresh = !r.sent;
     r.sent = true;
     const o = { ...r, fresh, darts: T.darts, pre: T.pre, gen: this.gen, dbg: [T.level, T.tol, T.noise, T.area] };
@@ -99,19 +117,16 @@ class Engine {
     this.full = [];
     const c = p && calibrate([img.data], w, h, p);
     if (!c || c.used < 450) return null;
-    let pts = c.pts;
-    const n = readNumbers(img.data, w, h, pts);
-    if (n.margin > 0.08 && n.score > 0.55) pts = turn36(pts, n.k);
-    else {
-      const H = homography(CAL, this.pts),
-        a = app(H, 0, 0),
-        b = app(H, 0, -1);
-      pts = upright(pts, b[0] - a[0], b[1] - a[1]);
-    }
+    // samma håll som förut, om inte siffrorna eller sensorn (när den gällde från början) säger något säkrare
+    const H = homography(CAL, this.pts),
+      a = app(H, 0, 0),
+      b = app(H, 0, -1),
+      r = this.orient({ up: m.how === "up" ? m.up : null }, img, c.pts),
+      pts = r.how === "guess" ? upright(c.pts, b[0] - a[0], b[1] - a[1]) : r.pts;
     if (this.tr.darts) {
       this.pts = pts;
       this.lens = c.lens;
-      this.dim = [w, h];
+      this.dim = this.size = [w, h];
       this.crop = cropFor(pts, c.lens, w, h, 1000);
       this.tr.relocate(this.crop.G);
       this.pending = true;

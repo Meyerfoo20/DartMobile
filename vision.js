@@ -75,7 +75,33 @@ function chroma(d, k) {
     b = d[k + 2];
   return (r - g) / (r + g + b + 30);
 }
-function boardScore(d, w, h, H) {
+// Rött (+) och grönt (-) jämfört med omgivningen. Lampans färgton och kamerans vitbalans försvinner då,
+// eftersom de påverkar hela trakten lika mycket, men de smala fälten på tavlan står kvar.
+function colorMap(d, w, h) {
+  const N = w * h,
+    c = new Float32Array(N),
+    W = w + 1,
+    I = new Float64Array(W * (h + 1)),
+    R = Math.max(6, Math.round(Math.max(w, h) * 0.03));
+  for (let i = 0; i < N; i++) c[i] = Math.max(-0.4, Math.min(0.4, chroma(d, i * 4)));
+  for (let y = 0; y < h; y++)
+    for (let x = 0, s = 0; x < w; x++) {
+      s += c[y * w + x];
+      I[(y + 1) * W + x + 1] = I[y * W + x + 1] + s;
+    }
+  const o = new Float32Array(N);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - R),
+      y1 = Math.min(h, y + R + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - R),
+        x1 = Math.min(w, x + R + 1);
+      o[y * w + x] = c[y * w + x] - (I[y1 * W + x1] - I[y0 * W + x1] - I[y1 * W + x0] + I[y0 * W + x0]) / ((x1 - x0) * (y1 - y0));
+    }
+  }
+  return o;
+}
+function boardScore(C, w, h, H) {
   let s = 0,
     n = 0;
   const at = (r, a) => {
@@ -83,7 +109,7 @@ function boardScore(d, w, h, H) {
       X = Math.round(x),
       Y = Math.round(y);
     if (X < 0 || Y < 0 || X >= w || Y >= h) return 0;
-    return Math.max(-0.12, Math.min(0.12, chroma(d, (Y * w + X) * 4))) / 0.12;
+    return Math.max(-0.12, Math.min(0.12, C[Y * w + X])) / 0.12;
   };
   for (let i = 0; i < 20; i++)
     for (const o of [-7.6, -4, 0, 4, 7.6]) {
@@ -135,16 +161,13 @@ function conicMap(q) {
   if (s2 / s1 > 6) return null;
   return [s1 * cs * cs + s2 * sn * sn, (s1 - s2) * cs * sn, ex, (s1 - s2) * cs * sn, s1 * sn * sn + s2 * cs * cs, ey, 0, 0, 1];
 }
-// Gröna fläckar i bilden: på en darttavla är de tio dubbelfälten, tio trippelfälten och 25-ringen
-function greenBlobs(d, w, h, thr) {
+// Färgade fläckar i bilden (sg 1 röda, -1 gröna): på en tavla är de dubbelfälten, trippelfälten och bullen
+function colorBlobs(d, C, w, h, sg, thr) {
   const N = w * h,
     m = new Uint8Array(N),
     st = new Int32Array(N),
     out = [];
-  for (let i = 0; i < N; i++) {
-    const k = i * 4;
-    if (d[k + 1] - d[k] > 12 && d[k + 1] > 28 && chroma(d, k) < -thr) m[i] = 1;
-  }
+  for (let i = 0; i < N; i++) if (C[i] * sg > thr && Math.max(d[i * 4], d[i * 4 + 1]) > 28) m[i] = 1;
   const min = Math.max(5, N * 8e-6),
     max = N * 0.03;
   for (let i = 0; i < N; i++) {
@@ -186,7 +209,7 @@ function greenBlobs(d, w, h, thr) {
     if (n / area < 0.45) continue;
     out.push({ x, y, n, ux: Math.cos(t), uy: Math.sin(t), el: Math.sqrt(((a + c) / 2 + q) / Math.max(0.05, (a + c) / 2 - q)) });
   }
-  return out.sort((p, q) => q.n - p.n).slice(0, 48);
+  return out.sort((p, q) => q.n - p.n).slice(0, 60);
 }
 // Ellipser som går genom många gröna fläckar som dessutom ligger längs med den
 function blobEllipses(B, w, h) {
@@ -196,6 +219,12 @@ function blobEllipses(B, w, h) {
   if (P.length < 6) return res;
   let seed = 7;
   const rnd = (n) => ((seed = (seed * 48271) % 2147483647), seed % n);
+  const along = (q, i) => {
+    const [x, y] = P[i],
+      gx = 2 * q[0] * x + q[1] * y + q[3],
+      gy = q[1] * x + 2 * q[2] * y + q[4];
+    return Math.abs(B[i].ux * gx + B[i].uy * gy) < 0.5 * Math.hypot(gx, gy);
+  };
   const inliers = (q) => {
     const I = [];
     for (let i = 0; i < P.length; i++) {
@@ -211,12 +240,18 @@ function blobEllipses(B, w, h) {
     }
     return I;
   };
-  const tries = Math.min(5000, 400 * P.length);
-  for (let t = 0; t < tries; t++) {
-    const s = new Set();
-    while (s.size < 5) s.add(rnd(P.length));
-    let q = fitConic([...s].map((i) => P[i]));
+  // dra fem fläckar av ungefär samma storlek i taget (listan är sorterad efter storlek)
+  const span = 26;
+  for (let t = 0; t < 7000; t++) {
+    const s = new Set(),
+      o = rnd(Math.max(1, P.length - span / 2)),
+      m = Math.min(span, P.length - o);
+    if (m < 5) continue;
+    while (s.size < 5) s.add(o + rnd(m));
+    const S5 = [...s];
+    let q = fitConic(S5.map((i) => P[i]));
     if (!q || q.some((v) => !isFinite(v)) || !conicMap(q)) continue;
+    if (S5.some((i) => B[i].el > 1.6 && !along(q, i))) continue;
     let I = inliers(q);
     if (I.length < 6) continue;
     const q2 = fitConic(I.map((i) => P[i])),
@@ -240,7 +275,7 @@ function blobEllipses(B, w, h) {
 }
 // Andra sättet, för mycket sneda vyer där fälten är smala streck: ta hela den rödgröna ringen som en
 // sammanhängande form och lägg en ellips längs dess ytterkant
-function ringEllipses(d, w, h) {
+function ringEllipses(d, C, w, h) {
   const N = w * h,
     m = new Uint8Array(N),
     dil = new Uint8Array(N),
@@ -250,9 +285,8 @@ function ringEllipses(d, w, h) {
     min = Math.min(w, h) * 0.18,
     out = [];
   for (let i = 0; i < N; i++) {
-    const k = i * 4,
-      c = chroma(d, k);
-    if (Math.max(d[k], d[k + 1], d[k + 2]) > 28 && (c > 0.11 || c < -0.055)) m[i] = 1;
+    const k = i * 4;
+    if (Math.max(d[k], d[k + 1], d[k + 2]) > 28 && (C[i] > 0.1 || C[i] < -0.055)) m[i] = 1;
   }
   for (let y = R; y < h - R; y++)
     for (let x = R; x < w - R; x++)
@@ -337,17 +371,28 @@ function ringEllipses(d, w, h) {
   return res;
 }
 function findBoard(d, w, h) {
-  const cand = [];
+  const cand = [],
+    seen = [],
+    C = colorMap(d, w, h);
   // Prova en ellips som dubbelringens ytterkant, med och utan bullen som ledtråd till perspektivet
-  const test = (Af, B) => {
-    const Ai = inv3(Af),
-      vs = [[0, 0]];
-    for (const b of B) {
-      const [u, v] = app(Ai, b.x, b.y);
-      if (Math.hypot(u, v) < 0.35 && b.el < 6) vs.push([u, v]);
+  const test = (Af, B, grid) => {
+    let vs = [];
+    if (grid) {
+      for (const q of [0.12, 0.24]) for (let a = 0; a < 6.2; a += Math.PI / 5) vs.push([q * Math.cos(a), q * Math.sin(a)]);
+    } else {
+      // samma ellips en gång till?
+      const z = 0.02 * Math.hypot(Af[0], Af[3]) + 0.5;
+      if (seen.some((s) => s.every((q, i) => Math.abs(q - Af[i]) < z))) return;
+      seen.push(Af);
+      const Ai = inv3(Af);
+      for (const b of B) {
+        const [u, v] = app(Ai, b.x, b.y);
+        if (Math.hypot(u, v) < 0.35 && b.el < 6) vs.push([u, v]);
+      }
+      vs = [[0, 0], ...vs.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)).slice(0, 6)];
     }
     let best = null;
-    for (const [vx, vy] of vs.slice(0, 5)) {
+    for (const [vx, vy] of vs) {
       const v2 = vx * vx + vy * vy,
         G = 1 / Math.sqrt(1 - v2),
         k = v2 > 1e-9 ? (G - 1) / v2 : 0;
@@ -356,41 +401,45 @@ function findBoard(d, w, h) {
       for (let t = 0; t < 36; t += 1.5) {
         const r = (t * Math.PI) / 180,
           H = mul(AB, [Math.cos(r), -Math.sin(r), 0, Math.sin(r), Math.cos(r), 0, 0, 0, 1]),
-          sc = boardScore(d, w, h, H);
+          sc = boardScore(C, w, h, H);
         if (!best || sc > best.sc) best = { sc, H };
       }
     }
-    if (best) cand.push(best);
+    if (best) cand.push({ ...best, Af });
   };
-  for (const thr of [0.16, 0.1, 0.06]) {
-    const B = greenBlobs(d, w, h, thr);
-    for (const M of blobEllipses(B, w, h))
-      for (const k of [170 / 166, 170 / 103]) {
-        const A = [...M];
-        for (const i of [0, 1, 3, 4]) A[i] *= k;
-        if (Math.hypot(A[0], A[3]) < Math.max(w, h) * 1.2) test(A, B);
-      }
+  for (const thr of [0.12, 0.07, 0.04]) {
+    const G = colorBlobs(d, C, w, h, -1, thr),
+      R = colorBlobs(d, C, w, h, 1, thr);
+    for (const B of [G, R])
+      for (const M of blobEllipses(B, w, h))
+        for (const k of [170 / 166, 170 / 103]) {
+          const A = [...M];
+          for (const i of [0, 1, 3, 4]) A[i] *= k;
+          if (Math.hypot(A[0], A[3]) < Math.max(w, h) * 1.2) test(A, [...G, ...R]);
+        }
     if (cand.some((c) => c.sc > 0.45)) break;
   }
+  // syns inte bullen: prova olika perspektiv för de mest lovande ellipserna
+  if (!cand.some((c) => c.sc > 0.3)) for (const c of [...cand].sort((a, b) => b.sc - a.sc).slice(0, 10)) test(c.Af, null, true);
   let win = null;
   const climbAll = () => {
     cand.sort((a, b) => b.sc - a.sc);
     for (const c of cand.splice(0).slice(0, 4)) {
       if (c.sc < 0.08) break;
-      const r = climb(d, w, h, c.H, c.sc);
+      const r = climb(C, w, h, c.H, c.sc);
       if (!win || r.score > win.score) win = r;
       if (win.score > 0.6) break;
     }
   };
   climbAll();
   if (!win || win.score < 0.4) {
-    for (const { A, bull } of ringEllipses(d, w, h)) test(A, bull);
+    for (const { A, bull } of ringEllipses(d, C, w, h)) test(A, bull);
     climbAll();
   }
   return win && win.score > 0.36 ? { pts: upright(win.pts), score: win.score } : null;
 }
 // Finjustera de fyra punkterna mot färgerna
-function climb(d, w, h, H0, sc) {
+function climb(C, w, h, H0, sc) {
   let P = CAL.map(([x, y]) => app(H0, x, y));
   const cross = [
     [1, 0],
@@ -414,7 +463,7 @@ function climb(d, w, h, H0, sc) {
       for (const Q of moves) {
         const H = homography(CAL, Q);
         if (!H) continue;
-        const s = boardScore(d, w, h, H);
+        const s = boardScore(C, w, h, H);
         if (s > sc + 1e-5) {
           sc = s;
           P = Q;
@@ -433,23 +482,22 @@ function turn36(P, k) {
     s = Math.sin(a);
   return CAL.map(([x, y]) => app(H, x * c - y * s, x * s + y * c));
 }
-// Välj vridningen där 20 hamnar närmast en viss riktning i bilden (standard: uppåt)
+// Välj vridningen där 20 hamnar närmast en viss riktning i bilden (standard: uppåt).
+// Riktningen räknas om till tavlans plan först, för i en sned vy är vinklarna i bilden förvrängda.
 function upright(P, dx = 0, dy = -1) {
-  let b = null,
-    v = -9;
-  for (let k = 0; k < 10; k++) {
-    const Q = turn36(P, k),
-      H = homography(CAL, Q),
-      c = app(H, 0, 0),
-      t = app(H, 0, -1),
-      l = Math.hypot(t[0] - c[0], t[1] - c[1]),
-      q = ((t[0] - c[0]) * dx + (t[1] - c[1]) * dy) / l / Math.hypot(dx, dy);
-    if (q > v) {
-      v = q;
-      b = Q;
-    }
-  }
-  return b;
+  const H = homography(CAL, P),
+    c = app(H, 0, 0),
+    e = (0.02 * S0(P)) / Math.hypot(dx, dy),
+    [x, y] = app(inv3(H), c[0] + dx * e, c[1] + dy * e);
+  return turn36(P, Math.round((Math.atan2(x, -y) * 5) / Math.PI));
+}
+// Riktningen i bilden för "uppåt" i rummet, mätt vid punkten c.
+// up: vektorn uppåt i kamerans system (x höger, y ner, z in i bilden) från mobilens lutningssensor
+function upAt(up, c, w, h) {
+  const f = 0.8 * Math.max(w, h),
+    dx = up[0] - (up[2] * (c[0] - w / 2)) / f,
+    dy = up[1] - (up[2] * (c[1] - h / 2)) / f;
+  return Math.hypot(dx, dy) > 0.25 * Math.hypot(...up) ? [dx, dy] : null;
 }
 
 // --- Läs siffrorna runt tavlan för att veta var 20 sitter ---
@@ -665,7 +713,7 @@ function makeGeom(H, imgW, imgH, cx, cy, lens) {
 }
 
 // Vilken del av kamerabilden som behövs: tavlan plus pilarna som sticker ut mot kameran
-function cropFor(P, lens, W, H, max) {
+function cropFor(P, lens, W, H, max, same) {
   const Hm = homography(CAL, P),
     G = makeGeom(Hm, W, H, W / 2, H / 2);
   let x0 = 1e9,
@@ -692,6 +740,8 @@ function cropFor(P, lens, W, H, max) {
   y0 = Math.max(0, Math.floor(y0 - m));
   x1 = Math.min(W, Math.ceil(x1 + m));
   y1 = Math.min(H, Math.ceil(y1 + m));
+  // same: behåll exakt samma utsnitt som förut
+  if (same) ((x0 = same.x0), (y0 = same.y0), (x1 = x0 + same.cw), (y1 = y0 + same.ch));
   const k = Math.min(1, max / Math.max(x1 - x0, y1 - y0)),
     w = Math.round((x1 - x0) * k),
     h = Math.round((y1 - y0) * k);
@@ -1042,24 +1092,69 @@ function rectify(A, B, w, h) {
       }
     }
   } // utanför bild: räknas inte
-  // finjustera ljuset när bilderna ligger rätt
-  const f = [0, 1, 2].map((c) => {
-    const r = [];
-    for (let i = c; i < w * h * 4; i += 4 * 53) if (A[i] > 30 && A[i] < 240 && o[i] < 250) r.push(o[i] / A[i]);
-    r.sort((x, y) => x - y);
-    return r.length > 50 ? r[r.length >> 1] : 1;
-  });
-  if (Math.max(...f.map((v) => Math.abs(v - 1))) > 0.004) {
-    const t = f.map((v) => {
-      const q = new Uint8ClampedArray(256);
-      for (let i = 0; i < 256; i++) q[i] = i / v + 0.5;
-      return q;
-    });
-    for (let i = 0; i < o.length; i += 4) {
-      o[i] = t[0][o[i]];
-      o[i + 1] = t[1][o[i + 1]];
-      o[i + 2] = t[2][o[i + 2]];
+  // Kameran ställer om exponering och vitbalans hela tiden, och det ändrar mörkt och ljust olika mycket.
+  // Lär in ljuskurvan per färg från alla jämna ytor (medianen, så att pilar och händer inte stör) och räkna om bilden.
+  const smoothAt = (i) => Math.abs(A[i + 4] - A[i - 4]) + Math.abs(A[i + w * 4] - A[i - w * 4]) < 22;
+  for (let c = 0; c < 3; c++) {
+    const J = new Uint16Array(64 * 256),
+      cnt = new Uint32Array(64);
+    for (let y = 2; y < h - 2; y += 2)
+      for (let x = 2 + ((y >> 1) & 1); x < w - 2; x += 3) {
+        const i = (y * w + x) * 4 + c;
+        if (!o[i | 3] || !smoothAt(i)) continue;
+        const q = o[i] >> 2;
+        if (J[q * 256 + A[i]] < 65535) J[q * 256 + A[i]]++;
+        cnt[q]++;
+      }
+    const tot = cnt.reduce((p, n) => p + n, 0),
+      K = []; // [ljus i nya bilden, ljus i den tomma, antal punkter]
+    for (let q = 0; q < 64; q++) {
+      if (cnt[q] < Math.max(60, tot * 0.0015)) continue;
+      let s = 0,
+        k = 0;
+      while ((s += J[q * 256 + k]) < cnt[q] / 2) k++;
+      const x = q * 4 + 1.5;
+      if (Math.abs(k - x) < 45) K.push([x, k, cnt[q]]);
     }
+    if (K.length < 4) continue;
+    // ljusare ska aldrig bli mörkare: slå ihop grannar som ligger i fel ordning, efter vikt
+    const P = [];
+    for (const [, k, n] of K) {
+      P.push({ k, n, m: 1 });
+      while (P.length > 1 && P[P.length - 2].k > P[P.length - 1].k) {
+        const z = P.pop(),
+          y = P[P.length - 1];
+        y.k = (y.k * y.n + z.k * z.n) / (y.n + z.n);
+        y.n += z.n;
+        y.m += z.m;
+      }
+    }
+    const Y = P.flatMap((p) => Array(p.m).fill(p.k)),
+      N = K.reduce((s, p) => s + p[2], 0);
+    // stämmer det redan med vanlig ljusjustering? Rör det då inte.
+    if (K.reduce((s, p, i) => s + p[2] * Math.abs(Y[i] - p[0]), 0) / N < 2.2) continue;
+    // mjuk kurva: avvikelsen vägs ihop över närliggande toner så att små nyanser finns kvar
+    const L = new Uint8ClampedArray(256);
+    for (let q = 0; q < 256; q++) {
+      let s = 0,
+        n = 0;
+      for (let i = 0; i < K.length; i++) {
+        const e = Math.sqrt(K[i][2]) / (1 + ((q - K[i][0]) / 9) ** 4);
+        s += e * (Y[i] - K[i][0]);
+        n += e;
+      }
+      L[q] = q + s / n + 0.5;
+    }
+    // använd kurvan bara om bilderna verkligen blir mer lika av den
+    let e0 = 0,
+      e1 = 0;
+    for (let i = c; i < o.length; i += 4 * 31)
+      if (o[i | 3]) {
+        e0 += Math.min(24, Math.abs(o[i] - A[i]));
+        e1 += Math.min(24, Math.abs(L[o[i]] - A[i]));
+      }
+    if (e1 > e0 * 0.82) continue;
+    for (let i = c; i < o.length; i += 4) if (o[i | 3]) o[i] = L[o[i]];
   }
   o.shift_ = shift;
   return o;
@@ -1122,9 +1217,12 @@ function diffMap(A, B, w, h) {
   while ((s += hist[k]) < N * 0.8) k++;
   return { D, R: Rw, a, b, T: Math.min(36, Math.max(12, k * 3.2)) };
 }
-function clean(D, T, w, h) {
+// M: ändrade punkter, area: antal, core: antal i partier som är minst ett par millimeter tjocka.
+// Kanter som ser lite annorlunda ut i nytt ljus blir tunna streck och syns bara i area. C: de tjocka partierna.
+function clean(D, T, w, h, s = 1.5) {
   const M = new Uint8Array(w * h);
-  let area = 0;
+  let area = 0,
+    core = 0;
   for (let y = 6; y < h - 6; y++)
     for (let x = 6; x < w - 6; x++) {
       const p = y * w + x;
@@ -1136,7 +1234,49 @@ function clean(D, T, w, h) {
         area++;
       }
     }
-  return { M, area };
+  const C = new Uint8Array(w * h),
+    q = Math.max(6, Math.round(8 * s)),
+    W = Math.ceil(w / q),
+    B = new Uint16Array(W * Math.ceil(h / q)),
+    R = s > 2.4 ? 3 : s > 1.1 ? 2 : 1,
+    need = Math.ceil((2 * R + 1) ** 2 * 0.84);
+  for (let y = 6; y < h - 6; y++)
+    for (let x = 6; x < w - 6; x++) {
+      const p = y * w + x;
+      if (!M[p]) continue;
+      let c = 0;
+      for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) c += M[p + j * w + i];
+      if (c >= need) {
+        core++;
+        C[p] = 1;
+        B[((y / q) | 0) * W + ((x / q) | 0)]++;
+      }
+    }
+  // full: antal rutor om 8 mm som är i stort sett helt fyllda. En hand ger många, ljusändringar inga.
+  let full = 0;
+  for (const n of B) if (n > q * q * 0.6) full++;
+  return { M, C, area, core, full };
+}
+// Ta bort ändrade punkter som ligger längre än R från närmaste tjocka parti
+function near(c, w, h, R) {
+  const N = w * h,
+    t = new Int32Array(N);
+  const run = (I, n, m, a, b) => {
+    for (let j = 0; j < m; j++) {
+      let s = 0;
+      for (let i = -R; i < n; i++) {
+        if (i + R < n) s += I[j * b + (i + R) * a] ? 1 : 0;
+        if (i - R - 1 >= 0) s -= I[j * b + (i - R - 1) * a] ? 1 : 0;
+        if (i >= 0) t[j * b + i * a] = s;
+      }
+    }
+  };
+  run(c.C, w, h, 1, w);
+  const u = Uint8Array.from(t, (v) => (v ? 1 : 0));
+  run(u, h, w, w, 1);
+  let area = 0;
+  for (let i = 0; i < N; i++) if (c.M[i] && !(c.M[i] = t[i] ? 1 : 0) === false) area++;
+  c.area = area;
 }
 // --- Passa in en 3D-modell av en pil ---
 // Behövs när kameran står nästan framför tavlan: då syns vingen mer än spetsen.
@@ -1856,7 +1996,7 @@ class Tracker {
     this.reset();
   }
   reset() {
-    this.occ = null;
+    this.occ = this.occC = null;
     this.dim = { L: 1, W: 0.95, sL: 0.06, sW: 0.15 };
     this.pre = null;
     this.empty = this.ref = this.prev = null;
@@ -1872,9 +2012,13 @@ class Tracker {
     this.level = 0;
     this.calm = 0;
     this.area = 0;
+    this.since = 0;
+    this.queue = [];
   }
   // En ny kamerabild. Mäter först när bilden är stilla, annars svarar den "move".
-  feed(f, w, h) {
+  feed(f, w, h, now = 0) {
+    // fler pilar hittades i förra mätningen: lämna dem en i taget
+    if (this.queue.length) return (this.last = this.queue.shift());
     const g = blocks(f, w, h),
       B = this.buf;
     let c = 0;
@@ -1910,7 +2054,9 @@ class Tracker {
       B.shift();
       this.blk.shift();
     }
-    if (++this.still < 4) return { type: "move" };
+    if (++this.still === 1) this.since = now;
+    // långsam mobil: då räcker färre bilder så länge det varit stilla tillräckligt länge
+    if (this.still < 4 && !(this.still > 1 && now - this.since > 330)) return { type: "move" };
     this.busy = [];
     this.tol = Math.max(3, this.tol * 0.995);
     if (!this.empty) {
@@ -1950,7 +2096,8 @@ class Tracker {
     this.last = null;
     this.odd = 0;
   }
-  check(raw, w, h) {
+  check(raw, w, h, again) {
+    const input = [raw, w, h];
     if (!this.E) this.E = [w, h];
     if (this.pre) {
       raw = rewarp(raw, w, h, this.pre, ...this.E);
@@ -1962,18 +2109,19 @@ class Tracker {
       idle = (t) => ({ type: t });
     const f = rectify(this.empty, raw, w, h),
       de = diffMap(this.empty, f, w, h),
-      ce = clean(de.D, de.T, w, h);
-    // Tom igen: nästan inget skiljer, eller så är alla pilarnas platser tomma även om ljuset ändrats lite på andra ställen
+      ce = clean(de.D, de.T, w, h, this.G.s);
+    // Tom igen: nästan inget skiljer, eller så är det tomt där pilarna satt och resten är bara ändrat ljus
     let left = 1;
-    if (this.ref !== this.empty && this.occ && ce.area < 450 * s2) {
+    if (this.ref !== this.empty && this.occC) {
       let n = 0,
         k = 0;
-      for (let i = 0; i < w * h; i++) if (this.occ[i]) (n++, ce.M[i] && k++);
-      left = n ? k / n : 1;
+      for (let i = 0; i < w * h; i++) if (this.occC[i]) (n++, ce.C[i] && k++);
+      left = n > 20 * s2 ? k / n : 1;
     }
     this.area = ce.area / s2;
-    if (this.ref !== this.empty && (ce.area < (this.pre ? 300 : 100) * s2 || left < 0.12)) {
+    if (this.ref !== this.empty && (ce.area < (this.pre ? 300 : 100) * s2 || (left < 0.15 && ce.full < 5))) {
       this.ref = this.empty = f;
+      this.occ = this.occC = null;
       this.darts = 0;
       this.odd = 0;
       return { type: "cleared" };
@@ -1988,12 +2136,13 @@ class Tracker {
     }
     const same = this.ref === this.empty,
       dr = same ? de : diffMap(this.ref, f, w, h),
-      cr = same ? ce : clean(dr.D, dr.T, w, h);
+      cr = same ? ce : clean(dr.D, dr.T, w, h, this.G.s);
     this.area = cr.area / s2;
-    if (cr.area < MIN) {
+    if (cr.area < MIN || cr.core < 40 * s2 || cr.core < 0.18 * cr.area) {
       this.odd = 0;
-      // ljuset i rummet ändras sakta: låt jämförelsebilden följa med när inget har hänt
-      if (cr.area > MIN * 0.2 || this.pre) this.calm = 0;
+      // ljuset i rummet har ändrats: låt jämförelsebilden följa med när inget annat har hänt
+      if (cr.core > 12 * s2 && cr.core > 0.18 * cr.area) this.calm = 0;
+      else if (this.pre) this.calm = 0;
       else if (++this.calm > 2) {
         this.calm = 0;
         if (same) this.empty = f;
@@ -2010,10 +2159,124 @@ class Tracker {
       for (let i = 0; i < w * h; i++) if (cr.M[i] && !ce.M[i]) back++;
       if (back > cr.area * 0.6) return idle("pull");
     }
+    // En pil som satt i redan från början har dragits ut: då ser tavlan mer ut som en tom tavla än förut
+    if (!again && this.gone(this.ref, f, cr.C, w, h)) {
+      if (same) this.empty = f;
+      else {
+        near(cr, w, h, Math.round(8 * this.G.s));
+        for (let i = 0; i < w * h; i++) if (cr.M[i]) for (let c = 0; c < 3; c++) this.empty[i * 4 + c] = f[i * 4 + c];
+      }
+      this.ref = f;
+      this.odd = 0;
+      // togs alla pilar på en gång är tavlan tom nu
+      return same ? idle("ready") : this.check(...input, true);
+    }
+    // ljuset ändrades samtidigt: behåll bara det som hänger ihop med något tjockt
+    if (cr.core < 0.35 * cr.area) near(cr, w, h, Math.round(5 * this.G.s));
     const occ = same ? null : this.occ;
-    const q = locateDart(dr, cr.M, w, h, this.G, occ, this.dim);
-    if (!q) return idle("ready");
+    const Q = this.split(dr, cr, w, h, occ);
+    if (!Q.length) {
+      // något ändrades, men det var ingen pil: en ljusfläck, en skugga eller något bakom tavlan
+      if (++this.calm > 1) {
+        this.calm = 0;
+        if (same) this.empty = f;
+        this.ref = f;
+      }
+      return idle("ready");
+    }
     this.occ = ce.M;
+    this.occC = ce.C;
+    this.pair = { cur: f, ref: this.ref, w, h }; // bilden efter och före pilen, till närfoto och felrapport
+    this.ref = f;
+    this.odd = 0;
+    const out = Q.map((q) => this.hit(q, cr.area / s2));
+    this.queue = out.slice(1);
+    return out[0];
+  }
+  // Jämför det ändrade partiet C i bilderna A (före) och B (efter) med hur tavlans fält ska se ut
+  gone(A, B, C, w, h) {
+    const G = this.G,
+      kind = (i) => {
+        const [x, y] = G.toBoard(i % w, (i / w) | 0),
+          r = Math.hypot(x, y) * RMM,
+          a = ((Math.atan2(x, -y) * 180) / Math.PI + 369) % 360,
+          e = a % 18;
+        if (r > 167.5 || r < 22 || (Math.min(e, 18 - e) * r) / 57.3 < 2.5) return -1;
+        const z = r > 164.5 || (r > 101.5 && r < 104.5) ? 2 : (r > 110 && r < 159) || r < 96 ? 0 : -1;
+        return z < 0 ? -1 : z + (Math.floor(a / 18) % 2);
+      },
+      med = [0, 1, 2, 3].map(() => [[], [], []]);
+    for (let y = 3; y < h; y += 5)
+      for (let x = 3; x < w; x += 5) {
+        const i = y * w + x;
+        if (C[i]) continue;
+        const k = kind(i);
+        if (k >= 0) for (let c = 0; c < 3; c++) med[k][c].push(B[i * 4 + c]);
+      }
+    const T = med.map((m) => m.map((l) => (l.length > 20 ? median(l) : null)));
+    let a = 0,
+      b = 0,
+      n = 0;
+    for (let i = 0; i < w * h; i += 3) {
+      if (!C[i]) continue;
+      const k = kind(i);
+      if (k < 0 || T[k][0] === null) continue;
+      const e = (I) => Math.min(120, Math.abs(I[i * 4] - T[k][0]) + Math.abs(I[i * 4 + 1] - T[k][1]) + Math.abs(I[i * 4 + 2] - T[k][2]));
+      a += e(A);
+      b += e(B);
+      n++;
+    }
+    return n > 25 * G.s ** 2 && a > b * 1.35 && a - b > 12 * n;
+  }
+  // Oftast en pil, men kommer två tätt inpå varandra syns de först i samma mätning
+  split(dr, cr, w, h, occ) {
+    const s = this.G.s,
+      s2 = s * s,
+      find = (M) => locateDart(dr, M, w, h, this.G, occ, this.dim),
+      // allt utom det som hör till pilen q
+      without = (M, q) => {
+        const o = M.slice(),
+          dx = q.fx - q.x,
+          dy = q.fy - q.y,
+          l = Math.hypot(dx, dy) || 1;
+        let n = 0;
+        for (let y = 0, i = 0; y < h; y++)
+          for (let x = 0; x < w; x++, i++) {
+            if (!o[i]) continue;
+            const t = Math.max(-0.15, Math.min(1.15, ((x - q.x) * dx + (y - q.y) * dy) / l / l)),
+              e = Math.hypot(x - q.x - t * dx, y - q.y - t * dy);
+            if (e < (t > 0.6 || l < 60 * s ? 30 : 12) * s) o[i] = 0;
+            else if (cr.C[i]) n++;
+          }
+        return { M: o, core: n / s2 };
+      },
+      // spetsen ska sitta på tavlan och pilen vara ungefär så lång som den borde se ut just där
+      ok = (q, part) => {
+        const [X, Y] = this.G.toBoard(q.x, q.y),
+          R = Math.hypot(X, Y);
+        if (R > 1.36) return false;
+        const L = Math.hypot(...this.G.out(X, Y, 140));
+        return L < 60 * s || Math.hypot(q.x - q.fx, q.y - q.fy) > L * part;
+      },
+      a = find(cr.M);
+    if (!a || !ok(a, 0.22)) return [];
+    const Q = [a];
+    let rest = without(cr.M, a);
+    for (let k = 0; k < 2 && rest.core > 150 && rest.core * s2 > cr.core * 0.2 && this.darts + Q.length < 3; k++) {
+      const b = find(rest.M);
+      if (!b) break;
+      if (b.conf < 0.5 || !ok(b, 0.5)) break;
+      Q.push(b);
+      rest = without(rest.M, b);
+    }
+    // mät första pilen igen utan den andra i vägen
+    if (Q.length > 1) {
+      const c = find(Q.slice(1).reduce((M, q) => without(M, q).M, cr.M));
+      if (c) Q[0] = c;
+    }
+    return Q;
+  }
+  hit(q, area) {
     let [bx, by] = this.G.toBoard(q.x, q.y);
     // riktning på tavlan bort från vingen, och inlärd justering längs pilen (mm)
     const l = Math.hypot(q.x - q.fx, q.y - q.fy) || 1,
@@ -2024,10 +2287,7 @@ class Tracker {
       ad = this.adj || 0;
     bx += ax * ad;
     by += ay * ad;
-    this.pair = { cur: f, ref: this.ref, w, h }; // bilden efter och före pilen, till närfoto och felrapport
-    this.ref = f;
     this.darts++;
-    this.odd = 0;
     return {
       type: "dart",
       x: bx,
@@ -2037,7 +2297,7 @@ class Tracker {
       ax,
       ay,
       img: [q.x, q.y, q.fx, q.fy],
-      area: cr.area / s2,
+      area,
     };
   }
 }

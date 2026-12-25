@@ -40,7 +40,7 @@
     <p id="calmsg" role="status">Letar efter tavlan …</p>
     <label id="zoomw" hidden>Zoom <input type="range" id="zoom"></label>
     <div class="row"><button id="auto">Leta igen</button><button id="torch" hidden>Lampa</button><button id="calback">Tillbaka</button></div>
-    <button class="go" id="caldone">Linjerna stämmer, spela</button>
+    <button class="go" id="caldone">Siffrorna stämmer, spela</button>
   </div>
 </section>
 
@@ -73,6 +73,9 @@
   <table id="camr"></table>
   <div class="two"><button class="go" id="camre">Rikta in igen</button><button id="camtest">Spara kameratest</button></div>
   <p id="camh">Missas pilar? Låt pilen sitta kvar och tryck på Spara kameratest. Filen visar vad kameran såg, så att felet går att hitta.</p></dialog>
+<dialog id="twist"><header><h2>Fel siffror?</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
+  <p id="tw1"></p>
+  <div class="acts"><button class="go" id="twyes">Vrid rätt alla siffror</button><button data-close>Nej, bara den pilen var fel</button></div></dialog>
 <dialog id="hist"><header><h2>Alla kast</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="hl"></div></dialog>
 <dialog id="sp"><header><h2>Ljud</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
   <h3>Speaker</h3>

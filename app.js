@@ -396,6 +396,49 @@ function learn(d, nw) {
       for (const s of [1, -1]) if (t === null && same(scoreAt(x + ax * k * s, y + ay * k * s), nw)) t = s * (k + 0.5);
   if (t !== null) S.adj = Math.max(-4, Math.min(4, (S.adj || 0) + 0.3 * t));
 }
+// Lästes 13 när det var 12? Då är det inte spetsen som är fel utan var 20 sitter, och alla pilar blir fel.
+let twist = null;
+function askTwist(d, nw, ti) {
+  if (!d?.r || !stream || !crop || nw.n > 20 || !nw.n || d.r[0] > 20 || !d.r[0] || ti !== S.match.turns.length - 1) return;
+  const from = ORDER.indexOf(d.r[0]),
+    to = ORDER.indexOf(nw.n),
+    diff = (from - to + 20) % 20;
+  if (diff % 2 || diff === 0 || nw.m !== d.r[1]) return;
+  twist = { k: diff / 2, skip: d.k };
+  $("tw1").textContent =
+    `Kameran läste ${d.r[0]} men det var ${nw.n}. Då är siffrorna troligen vridna på hela tavlan, och varje pil blir fel.`;
+  setTimeout(() => $("twist").showModal(), 60);
+}
+$("twyes").onclick = async () => {
+  $("twist").close();
+  const t = twist;
+  twist = null;
+  if (!t || !crop) return;
+  const r = await Vision.ask({ t: "turn", k: t.k });
+  if (!r) return;
+  ({ pts, lens } = r);
+  how = "tap";
+  crop.G = cropFor(pts, lens, vw(), vh(), 1000, crop).G;
+  const b = r.base;
+  G0 = cropFor(b.pts, b.lens, ...b.size, 1000, b.crop).G;
+  // räkna om rundans övriga pilar som ingen har rättat
+  const a = (-t.k * Math.PI) / 5,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  for (const d of turn().d) {
+    if (!d.c || d.c[2] == null) continue;
+    const [x, y, u, v] = d.c;
+    d.c = [x * c - y * s, x * s + y * c, u * c - v * s, u * s + v * c];
+    if (d.k === t.skip || !same(d, { n: d.r[0], m: d.r[1] })) continue;
+    const D = scoreAt(d.c[0], d.c[1]);
+    d.n = D.n;
+    d.m = D.m;
+    d.r = [D.n, D.m];
+  }
+  save();
+  render();
+  status("Siffrorna är rättade", "on");
+};
 // Spara felet med bilder. Rättas pilen tillbaka tas det bort igen.
 async function logFail(d, right, at) {
   const p = photos.get(d.k);
@@ -432,6 +475,7 @@ function setDart(nw, ti = et, i = ei) {
   }
   mark();
   learn(old, nw);
+  askTwist(old, nw, ti);
   const d = { n: nw.n, m: nw.m, k: old?.k || ++kid };
   if (old?.r) d.r = old.r;
   if (old?.c) d.c = nw.at ? [nw.at[0], nw.at[1], old.c[2], old.c[3]] : old.c;
@@ -763,7 +807,40 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-25";
+const VERSION = "2026-12-25 kväll";
+// Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
+const Tilt = {
+  v: null,
+  t: 0,
+  async start() {
+    if (this.on || !("DeviceMotionEvent" in window)) return;
+    this.on = true;
+    // iPhone räknar åt andra hållet än alla andra
+    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    addEventListener("devicemotion", (e) => {
+      const g = e.accelerationIncludingGravity;
+      if (g?.x == null || g.y == null || g.z == null) return;
+      const s = ios ? -1 : 1,
+        n = [g.x * s, g.y * s, g.z * s];
+      if (Math.hypot(...n) < 5) return;
+      this.v = this.v ? this.v.map((q, i) => q * 0.85 + n[i] * 0.15) : n;
+      this.t = Date.now();
+    });
+    // en del webbläsare vill att man frågar först
+    try {
+      await DeviceMotionEvent.requestPermission?.();
+    } catch {}
+  },
+  // uppåt i kamerabilden: x åt höger, y nedåt, z in i bilden
+  up() {
+    if (!this.v || Date.now() - this.t > 3000 || track?.getSettings?.().facingMode === "user") return null;
+    const a = ((screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI) / 180,
+      c = Math.cos(a),
+      s = Math.sin(a),
+      [x, y, z] = this.v;
+    return [x * c - y * s, -(x * s + y * c), -z];
+  },
+};
 const Vision = {
   errs: [],
   fault(e) {
@@ -897,7 +974,7 @@ let stream = null,
   pts = null,
   lens = null,
   fine = false,
-  sure = true,
+  how = "guess", // hur vi vet var 20 sitter: tap, digits, up (lutningssensorn) eller guess
   dir20 = null,
   touched = false,
   tries = 0,
@@ -919,6 +996,7 @@ function stopCam() {
 }
 $("cam").onclick = async () => {
   Sound.unlock();
+  Tilt.start();
   $("err").hidden = true;
   save();
   if (!navigator.mediaDevices?.getUserMedia)
@@ -1000,13 +1078,13 @@ async function seek() {
   if ($("calib").hidden) return;
   if (vw() && !drag && !touched) {
     const dim = vw() + "x" + vh(),
-      f = await Vision.ask({ t: "find", dir20 }, wholeFrame());
+      f = await Vision.ask({ t: "find", dir20, up: Tilt.up() }, wholeFrame());
     if (id !== run || $("calib").hidden) return;
     if (drag || touched || dim !== vw() + "x" + vh()) {
       if (!touched) dir20 = null;
     } else if (f) {
       tries = 0;
-      ({ pts, lens, fine, sure } = f);
+      ({ pts, lens, fine, how } = f);
       verdict();
     } else if (!pts || ++tries > 3) {
       pts = null;
@@ -1020,15 +1098,15 @@ const geom = () => cropFor(pts, lens, vw(), vh(), 1000);
 function verdict() {
   const g = geom().G;
   msg(
-    !sure
-      ? "Tavlan hittad. Sitter 20 rätt? Annars: tryck på siffran 20 i bilden. Ta sedan bort alla pilar."
-      : g.s < 1
-        ? "Tavlan hittad, men den är liten i bild. Flytta närmare eller zooma in."
-        : g.tilt > 76
-          ? "Tavlan hittad, men kameran ser den nästan från kanten. Flytta den lite mer framför."
-          : fine
-            ? "Tavlan hittad och 20 på rätt plats. Ta bort alla pilar. Sitter 20 fel? Tryck på siffran 20 i bilden."
-            : "Tavlan hittad, men trådarna syns dåligt. Mer ljus ger säkrare poäng. Kontrollera linjerna och ta bort alla pilar.",
+    g.s < 1
+      ? "Tavlan är liten i bild. Flytta närmare eller zooma in."
+      : g.tilt > 76
+        ? "Kameran ser tavlan nästan från kanten. Flytta den lite mer framför."
+        : !fine
+          ? "Tavlan hittad, men trådarna syns dåligt. Tänd mer ljus för säkrare poäng."
+          : how === "guess"
+            ? "Stämmer de gula siffrorna med tavlans? Annars: tryck på 20 på tavlan. Ta sedan bort alla pilar."
+            : "Tavlan hittad. Ta bort alla pilar. Stämmer inte de gula siffrorna? Tryck på 20 på tavlan.",
   );
 }
 let drag = null,
@@ -1064,9 +1142,17 @@ function draw() {
     d +=
       "M" + app(h, (15.9 / RMM) * Math.sin(a), (-15.9 / RMM) * Math.cos(a)).join(" ") + "L" + app(h, Math.sin(a), -Math.cos(a)).join(" ");
   }
-  const t20 = app(h, 0, -1.45);
+  // alla siffror innanför dubbelringen, så att de går att jämföra med tavlans egna
+  const big = Math.max(11, Math.min(20, (S0(P) / u) * 0.11)) * u;
+  const num = pts
+    ? ORDER.map((n, i) => {
+        const [x, y] = app(h, 0.79 * Math.sin((i * 18) / D), -0.79 * Math.cos((i * 18) / D)),
+          f = n === 20 ? big * 1.35 : big;
+        return `<text x="${x.toFixed(1)}" y="${(y + f * 0.35).toFixed(1)}" style="font-size:${f.toFixed(1)}px;stroke-width:${3.5 * u}px">${n}</text>`;
+      }).join("")
+    : "";
   o.innerHTML =
-    (pts ? `<path d="${d}"/><text x="${t20[0]}" y="${t20[1]}" style="font-size:${20 * u}px;stroke-width:${4 * u}px">20</text>` : "") +
+    (pts ? `<path d="${d}"/>${num}` : "") +
     P.map(
       (p, i) =>
         `<circle cx="${p[0]}" cy="${p[1]}" r="${(drag?.i === i ? 7 : touched || !pts ? 14 : 5) * u}"/>` +
@@ -1095,6 +1181,8 @@ $("ov").onpointerdown = (e) => {
       i = j;
     }
   });
+  // bara ett tag nära en av punkterna får flytta den, annars räcker en stöt för att förstöra inriktningen
+  if (pts && !touched && b * ($("ov").getScreenCTM()?.a || 1) > 40) return;
   touched = true;
   lens = null;
   fine = false;
@@ -1128,19 +1216,29 @@ function move(e) {
 }
 $("ov").onpointermove = move;
 $("ov").onpointerup = $("ov").onpointercancel = async (e) => {
-  if (!drag) return;
+  if (!drag && !tap) return;
+  const held = drag;
   drag = null;
   $("loupe").hidden = true;
   // ett kort tryck betyder "här är 20", ett drag flyttar en punkt
   if (tap?.had && Date.now() - tap.t < 450 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 9) {
     [pts, lens, fine, touched] = tap.old;
-    const c = app(homography(CAL, pts), 0, 0);
-    dir20 = [tap.v[0] - c[0], tap.v[1] - c[1]];
-    pts = upright(pts, ...dir20);
-    sure = true;
-    msg("20 är nu där du tryckte. Kontrollera linjerna och ta bort alla pilar.");
+    const v = tap.v,
+      H = homography(CAL, pts),
+      c = app(H, 0, 0),
+      R = Math.hypot(...app(inv3(H), ...v));
+    tap = null;
+    // bara ute vid siffrorna, så att en stöt mitt på tavlan inte vrider den
+    if (R > 0.72 && R < 1.8) {
+      dir20 = [v[0] - c[0], v[1] - c[1]];
+      pts = upright(pts, ...dir20);
+      how = "tap";
+      msg("20 är nu där du tryckte. Kolla att alla gula siffror stämmer och ta bort alla pilar.");
+    }
     return draw();
   }
+  tap = null;
+  if (!held) return;
   draw();
   const id = run,
     r = await Vision.ask({ t: "refine", pts }, wholeFrame());
@@ -1199,7 +1297,8 @@ function aim(gen) {
   cam = { darts: 0, pre: null, gen };
   shots = [];
   const t = G0.tilt;
-  if (Math.abs(t - (S.adjT ?? t)) > 12) S.adj = 0;
+  if (Math.abs(t - (S.adjT ?? t)) > 12 || S.adjV !== VERSION) S.adj = 0;
+  S.adjV = VERSION;
   S.adjT = t;
 }
 // Mobilen har knuffats eller vridits: hitta tavlan igen utan att störa spelet
@@ -1208,7 +1307,7 @@ async function reAim() {
   if (Date.now() - reTry < 1500) return false;
   reTry = Date.now();
   const id = run,
-    r = await Vision.ask({ t: "reaim" }, wholeFrame());
+    r = await Vision.ask({ t: "reaim", up: Tilt.up(), how }, wholeFrame());
   if (id !== run || !r) return false;
   ({ pts, lens } = r);
   if (r.gen !== cam.gen) aim(r.gen);
@@ -1298,7 +1397,7 @@ async function loop() {
       if (!ok) return (timer = setTimeout(loop, 400));
     }
     const c = calc(S.match);
-    const r = await Vision.ask({ t: "frame", wait: c.lock || c.win >= 0 || skip, adj: S.adj || 0 }, [
+    const r = await Vision.ask({ t: "frame", now: t0, wait: c.lock || c.win >= 0 || skip, adj: S.adj || 0 }, [
       crop.x0,
       crop.y0,
       crop.cw,
@@ -1383,6 +1482,18 @@ function drawCam(r) {
       x[i ? "lineTo" : "moveTo"](u * k, v * k);
     }
   x.stroke();
+  x.textAlign = "center";
+  x.textBaseline = "middle";
+  x.strokeStyle = "#000";
+  x.fillStyle = "#ffd23f";
+  x.lineWidth = 4;
+  ORDER.forEach((n, i) => {
+    const [u, v] = app(crop.G.H, 0.79 * Math.sin(i * 0.314159), -0.79 * Math.cos(i * 0.314159));
+    x.font = `800 ${n === 20 ? 30 : 21}px sans-serif`;
+    x.strokeText(n, u * k, v * k);
+    x.fillText(n, u * k, v * k);
+  });
+  x.strokeStyle = "#ffd23f";
   x.lineWidth = 3;
   for (let s of shots) {
     if (cam.pre) s = app(cam.pre, s[0], s[1]);
@@ -1461,6 +1572,9 @@ $("camtest").onclick = async () => {
           pts,
           lens,
           fine,
+          how,
+          up: Tilt.up(),
+          vriden: screen.orientation?.angle,
           area,
           s: G.s,
           tilt: G.tilt,
