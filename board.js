@@ -68,7 +68,7 @@ function paintBoard(svg, { aim = [], shut = [], darts = [], fresh } = {}) {
   for (const p of svg.querySelectorAll("[data-m]"))
     p.classList.toggle(
       "lit",
-      aim.some((d) => d.n === +p.dataset.n && (d.m ? d.m === +p.dataset.m : true)),
+      aim.some((d) => (d.n ? d.n === +p.dataset.n : d.m) && (d.m ? d.m === +p.dataset.m : true)),
     );
   for (const g of svg.querySelectorAll("[data-w]")) {
     g.classList.toggle("shut", shut.includes(+g.dataset.w));

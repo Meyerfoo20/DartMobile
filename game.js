@@ -4,7 +4,7 @@ const val = (d) => d.n * d.m,
 const same = (a, b) => a && b && a.n === b.n && a.m === b.m;
 const CN = [20, 19, 18, 17, 16, 15, 25];
 
-function newMatch({ game, out, names, needL, needS, start = 0 }) {
+function newMatch({ game, out, names, needL, needS, start = 0, bots, focus, fl, cup }) {
   const zero = names.map(() => 0);
   return {
     v: 2,
@@ -24,6 +24,10 @@ function newMatch({ game, out, names, needL, needS, start = 0 }) {
     cam: 0,
     fix: 0,
     turns: [{ p: start, d: [] }],
+    ...(bots?.some((b) => b) ? { bots: [...bots] } : {}), // datorns nivå per spelare, 0 = människa
+    ...(focus ? { focus } : {}),
+    ...(fl ? { fl: [...fl] } : {}),
+    ...(cup != null ? { cup } : {}), // vilken match i turneringen
   };
 }
 // Vem som börjar växlar varje leg, och varannat set börjar på nästa spelare
@@ -31,6 +35,7 @@ const starter = (M, set = M.setNo, leg = M.legNo) => (M.start + set + leg) % M.n
 
 // Räknar om hela leget från kasten, så att ångra och rättning alltid blir rätt
 function calc(M, turns = M.turns) {
+  if (MODES[M.game]) return MODES[M.game].calc(M, turns);
   const X = M.game !== "cricket",
     st = +M.game,
     dbl = M.out === "double";
@@ -123,6 +128,8 @@ function record(M) {
     w = t.length ? calc(M).win : -1;
   if (t.length) legs.push({ s: M.setNo, l: M.legNo, w, t });
   const won = M.won ?? (w >= 0 && outcome(M, w).match ? w : -1);
+  const mode = MODES[M.game],
+    score = mode && (t.length || legs.length) ? calc(M, t.length ? M.turns : unpack(legs.at(-1).t)).P.map((q) => q.score) : null;
   const setsWon = w >= 0 && M.won == null ? outcome(M, w).sets : M.sets;
   return {
     id: M.id,
@@ -137,6 +144,9 @@ function record(M) {
     cam: M.cam,
     fix: M.fix,
     legs,
+    ...(M.bots ? { bots: M.bots } : {}),
+    ...(M.focus ? { focus: M.focus } : {}),
+    ...(score ? { score } : {}),
   };
 }
 
@@ -231,6 +241,7 @@ function addLeg(a, R, leg, i) {
     darts += r.used;
     for (const d of t.d) if (d.c) a.xy.push(d.c);
     if (!X) {
+      if (R.game !== "cricket") continue;
       a.marks += r.marks;
       a.rounds++;
       continue;
@@ -265,7 +276,7 @@ function addLeg(a, R, leg, i) {
     if (c.win === i && r === c.rows.at(-1)) a.hiOut = Math.max(a.hiOut, r.sum);
   }
   if (!visits) return;
-  if (leg.w >= 0) {
+  if (leg.w >= 0 && !(MODES[R.game] && (isTraining(R.game) || R.names.length < 2))) {
     a.legs++;
     if (leg.w === i) {
       a.won++;

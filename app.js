@@ -14,6 +14,10 @@ let S = {
   crowd: true,
   music: true,
   match: null,
+  bots: [], // datorns nivå per spelare, 0 = människa
+  modeL: 1, // leg i de andra spelen
+  focus: 20, // numret i Skarpskytt
+  cup: null, // pågående turnering
   adj: [0, 0], // justering längs pilen i mm: vanlig avläsning, avläsning med skugga
 };
 try {
@@ -22,13 +26,15 @@ try {
 if (S.v !== 2) Object.assign(S, { v: 2, voice: S.voice !== false, say: { dart: false, left: true, route: false } });
 if (S.match?.v !== 2) S.match = null;
 if (!Array.isArray(S.fl) || new Set(S.fl).size < 4) S.fl = [0, 1, 2, 3];
+S.bots = S.names.map((_, i) => (BOT_NAMES[S.bots?.[i]] ? S.bots[i] : 0));
+if (!MODES[S.game] && !CLASSIC[S.game]) S.game = "501";
 const save = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
   } catch {}
 };
 const show = (id) => ["setup", "calib", "play"].forEach((s) => ($(s).hidden = s !== id));
-const fl = (i) => S.fl[i] ?? i % FLIGHTS.length;
+const fl = (i) => S.match?.fl?.[i] ?? S.fl[i] ?? i % FLIGHTS.length;
 // Mobilens egen list får samma färg som skärmen
 const tint = (el) => (document.querySelector('meta[name="theme-color"]').content = el ? getComputedStyle(el).backgroundColor : "#000000");
 const segs = (opts, now) =>
@@ -38,6 +44,9 @@ const HAND = "Tryck där pilen sitter"; // utan kamera
 
 // ---------- Spelet ----------
 const turn = () => S.match.turns.at(-1);
+// Är det datorn som kastar? Då är svaret dess nivå.
+const isBot = (M = S.match, p = M?.turns.at(-1).p) => M?.bots?.[p] || 0;
+const minus = (v) => String(v).replace("-", "−");
 let skip = false,
   won = false,
   kid = Date.now(),
@@ -67,7 +76,9 @@ function keepScore() {
     t = M.won == null ? tally(M.turns) : { cam: 0, fix: 0 };
   R.cam += t.cam;
   R.fix += t.fix;
-  if (R.legs.reduce((s, l) => s + l.t.length, 0) >= 2) Store.put("matches", R);
+  if (R.legs.reduce((s, l) => s + l.t.length, 0) < 2) return;
+  Store.put("matches", R);
+  past = past.filter((r) => r.id !== R.id).concat(R);
 }
 function addDart(d, q) {
   const c = calc(S.match);
@@ -79,13 +90,14 @@ function addDart(d, q) {
 }
 function after(d) {
   save();
-  const c = calc(S.match);
+  const c = calc(S.match),
+    mode = MODES[S.match.game];
   render();
   if (d && S.say.dart) Sound.say([Caller.dart(d)], lab(d));
   if (c.win >= 0) return winner(c);
-  if (c.X && c.lock && c.sum === 180) boom();
+  if ((c.X || mode) && c.lock && c.sum === 180) boom();
   armAuto(c);
-  if (c.lock) Caller.visit(c, c.X);
+  if (c.lock) Caller.visit(c, c.X, mode);
   if (d?.q) Sound.say(["check"], "Check that dart, please.", c.lock || S.say.dart);
 }
 // Utan kamera går turen vidare av sig själv efter tredje pilen. Knappen visar hur länge det är kvar.
@@ -96,12 +108,35 @@ function stopAuto() {
 }
 function armAuto(c) {
   stopAuto();
-  if (stream || !c.lock || c.win >= 0) return;
+  if (stream || !c.lock || c.win >= 0 || isBot()) return;
   void $("next").offsetWidth;
   $("next").classList.add("auto");
   autoT = setTimeout(() => {
     if (!$("play").hidden && !document.querySelector("dialog[open]")) next(true);
   }, 4000);
+}
+// ---------- Datorn kastar ----------
+let botT = 0;
+function drive(wait) {
+  clearTimeout(botT);
+  if ($("play").hidden || !isBot()) return;
+  const c = calc(S.match);
+  if (c.win >= 0) return;
+  botT = setTimeout(
+    () => {
+      if ($("play").hidden || !isBot()) return;
+      if (document.querySelector("dialog[open]")) return drive(400);
+      if (c.lock) return next(true);
+      botDart();
+      after(turn().d.at(-1));
+    },
+    wait ?? (c.lock ? 2000 : turn().d.length ? 750 : 1300),
+  );
+}
+function botDart() {
+  const [x, y] = botThrow(botAim(S.match, calc(S.match)), isBot()),
+    { n, m } = scoreAt(x, y);
+  turn().d.push({ n, m, k: ++kid, c: [x, y] });
 }
 // Hundraåttio fyller hela skärmen en kort stund
 function boom() {
@@ -119,25 +154,34 @@ async function clearBoard() {
 }
 function next(auto, empty) {
   const M = S.match,
-    t = turn();
-  if (calc(M).win >= 0) return;
-  if (!auto && cam.darts > 0) {
+    t = turn(),
+    now = calc(M),
+    bot = isBot();
+  if (now.win >= 0) return;
+  if (bot && !now.lock) {
+    // snabba på: datorns pilar på en gång
+    for (let c = now; !c.lock && c.win < 0; c = calc(M)) botDart();
+    return after();
+  }
+  if (!auto && !bot && cam.darts > 0) {
     // har en hand varit framme är pilarna hämtade, annars väntar kameran tills de är det
     if (empty || cam.hand) clearBoard();
     else skip = true;
   }
-  mark();
+  if (!bot) mark();
   closeup = null;
   $("shot").hidden = true;
   remember(t);
-  M.turns.push({ p: (t.p + 1) % M.names.length, d: [] });
+  M.turns.push({ p: nextUp(M, now), d: [] });
   save();
   render();
   keepScore();
   const c = calc(M),
+    mode = MODES[M.game],
     rem = c.P[c.p].rem,
     way = c.X && rem <= 170 ? checkout(rem, 3, M.out === "double") : null;
-  if (S.say.left && way) Caller.require(M, c.p, rem, way);
+  if (S.say.left && mode?.before && !isBot()) Caller.target(M, c, mode);
+  else if (S.say.left && way) Caller.require(M, c.p, rem, way);
   else if (M.names.length > 2) Sound.say([Caller.name(M, c.p)], M.names[c.p], true);
 }
 function undo() {
@@ -145,6 +189,7 @@ function undo() {
   if (hist.length) M.turns = JSON.parse(hist.pop());
   else {
     if (!turn().d.length && M.turns.length > 1) M.turns.pop();
+    while (isBot() && M.turns.length > 1) M.turns.pop(); // datorns kast går inte att ångra för sig
     turn().d.pop();
   }
   won = false;
@@ -154,49 +199,101 @@ function undo() {
 function winner(c) {
   if (won) return;
   won = true;
+  if ($("hist").open) $("hist").close();
   const M = S.match,
     w = c.win,
     o = outcome(M, w),
     n = M.names[w],
-    R = record(M);
+    R = record(M),
+    mode = MODES[M.game],
+    solo = mode && M.names.length === 1,
+    cup = M.cup != null && o.match;
   stopAuto();
   $("winner").className = "f" + fl(w);
-  $("wt").textContent = n;
-  $("wh").textContent = o.match ? "vinner matchen" : o.set ? `tar set ${M.setNo + 1}` : "tar leget";
+  const p = c.P[w],
+    res = solo && (mode.result?.(p) || [p.pts, `poäng i ${mode.n}`]),
+    old =
+      solo &&
+      results(
+        past.filter((r) => r.id !== M.id),
+        n,
+        M.game,
+        M.focus,
+      ),
+    top = solo && p.score > 0 && (!old || (mode.low ? p.score < old.best : p.score > old.best));
+  $("wt").textContent = solo ? res[0] : n;
+  $("wh").textContent = solo
+    ? res[1]
+    : o.match
+      ? cup && isFinal(S.cup, M.cup)
+        ? "vinner turneringen"
+        : "vinner matchen"
+      : o.set
+        ? `tar set ${M.setNo + 1}`
+        : "tar leget";
   $("rain").innerHTML = [...Array(12)]
     .map((_, i) => `<i style="left:${(i * 37) % 96}%;animation-delay:${((i * 5) % 12) * 0.13}s">${flight(fl(w))}</i>`)
     .join("");
-  const p = c.P[w];
-  $("ws").textContent =
-    (c.X ? `${p.dn} pilar, ut på ${c.sum}. ` : `${p.pts} poäng på ${p.dn} pilar. `) +
-    (o.match ? "" : `${stream ? "Dra ut pilarna eller tryck, så börjar" : "Nu börjar"} ${M.names[nextStarter(M, o)]}.`);
-  $("wb").innerHTML = Stats.table({ ...R, sets: o.sets, legs: o.match || M.needS === 1 ? R.legs : R.legs.filter((l) => l.s === M.setNo) });
-  $("again").textContent = o.match ? "Returmatch" : o.set ? "Nästa set" : "Nästa leg";
-  $("wstat").hidden = !o.match;
+  $("ws").textContent = solo
+    ? (mode.note ? mode.note(p, c) + " " : "") +
+      (!old ? "Nu har du ett resultat att slå." : top ? `Nytt rekord! Ditt förra bästa var ${old.best}.` : `Ditt bästa är ${old.best}.`)
+    : (c.X
+        ? `${p.dn} pilar, ut på ${c.sum}. `
+        : mode
+          ? (mode.end?.(p, c) || mode.note?.(p, c) || `${p.pts} poäng.`) + " "
+          : `${p.pts} poäng på ${p.dn} pilar. `) +
+      (o.match ? "" : `${stream && !isBot() ? "Dra ut pilarna eller tryck, så börjar" : "Nu börjar"} ${M.names[nextStarter(M, o)]}.`);
+  $("wb").innerHTML = solo
+    ? old
+      ? `<table class="cmp"><tr><th>Bäst</th><td>${top ? p.score : old.best}</td></tr><tr><th>Förra gången</th><td>${old.last}</td></tr><tr><th>Gånger du spelat</th><td>${old.n + 1}</td></tr></table>`
+      : ""
+    : Stats.table({ ...R, sets: o.sets, legs: o.match || M.needS === 1 ? R.legs : R.legs.filter((l) => l.s === M.setNo) });
+  $("again").textContent = cup ? "Till turneringen" : solo ? "En gång till" : o.match ? "Returmatch" : o.set ? "Nästa set" : "Nästa leg";
+  $("wstat").hidden = !o.match || cup;
+  $("wfix").textContent = isBot(M, w) ? "Fel poäng? Ändra ett kast" : "Fel poäng? Ändra sista pilen";
   $("winner").showModal();
   fit($("wt"), $("wbox").clientWidth, Math.min(96, innerHeight * 0.11));
   tint($("winner"));
   keepScore();
-  Caller.win(M, w, o);
+  solo ? Caller.result(p.score, top && old) : Caller.win(M, w, o);
 }
 const nextStarter = (M, o) => (o.set ? starter(M, M.setNo + 1, 0) : starter(M, M.setNo, M.legNo + 1));
+// Skriv in resultatet om matchen hör till turneringen
+function toCup(M, w) {
+  const o = outcome(M, w);
+  if (M.cup == null || !o.match || !S.cup?.m[M.cup]) return false;
+  cupResult(S.cup, M.cup, w, o.legs);
+  cupSkip(S.cup);
+  return true;
+}
+// Tomt bord inför nästa leg eller match
+function clean() {
+  won = false;
+  hist = [];
+  photos.clear();
+  if (cam.darts > 0 && cam.hand) clearBoard();
+  else skip = cam.darts > 0;
+}
 // Gå vidare till nästa leg, set eller en returmatch
 function goOn() {
   const M = S.match,
     w = calc(M).win;
   if (w < 0) return;
   remember(turn());
+  if (toCup(M, w)) {
+    keepScore();
+    save();
+    $("winner").close();
+    Sound.stopTune(1.2);
+    return openCup();
+  }
   const t = tally(M.turns),
     o = advance(M, w);
   M.cam += t.cam;
   M.fix += t.fix;
   keepScore();
   $("winner").close();
-  won = false;
-  hist = [];
-  photos.clear();
-  if (cam.darts > 0 && cam.hand) clearBoard();
-  else skip = cam.darts > 0;
+  clean();
   if (o.match) S.match = newMatch({ ...M, start: (M.start + 1) % M.names.length });
   save();
   render();
@@ -209,11 +306,13 @@ $("wfix").onclick = () => {
   $("winner").close();
   won = false;
   Sound.stopTune();
+  if (isBot(S.match, c.p)) return openHist(); // datorns pil går inte att ändra, men dina egna
   openEdit(c.ti, S.match.turns[c.ti].d.length - 1);
 };
 function leave() {
   const M = S.match;
   if (M && calc(M).win >= 0 && outcome(M, calc(M).win).match) {
+    toCup(M, calc(M).win);
     keepScore();
     S.match = null;
   }
@@ -237,30 +336,31 @@ $("winner").addEventListener("cancel", (e) => e.preventDefault());
 
 // ---------- Rita spelet ----------
 const tile = (d, ti, i, goal, now) =>
-  `<button class="dt ${d ? (d.q ? "q" : "") : goal ? "goal" : "e"} ${now ? "nx" : ""}" data-t="${ti}" data-i="${i}" aria-label="Pil ${i + 1}: ${d ? lab(d) + (d.q ? ", osäker" : "") + ". Ändra" : (goal ? "sikta på " + lab(goal) : "inte kastad") + ". Lägg till"}">${d ? lab(d) + (d.q ? "?" : "") : goal ? `<small>Sikta</small>${lab(goal)}` : ""}</button>`;
+  `<button class="dt ${d ? (d.q ? "q" : "") : goal ? "goal" : "e"} ${now ? "nx" : ""}" data-t="${ti}" data-i="${i}" aria-label="Pil ${i + 1}: ${d ? lab(d) + (d.q ? ", osäker" : "") + ". Ändra" : (goal ? "sikta på " + goalName(goal).toLowerCase() : "inte kastad") + ". Lägg till"}">${d ? lab(d) + (d.q ? "?" : "") : goal ? `<small>Sikta</small><span${goalName(goal).length > 4 ? ' class="lng"' : ""}>${goalName(goal)}</span>` : ""}</button>`;
+const dots = (v, of, w) =>
+  `<i class="legs" role="img" aria-label="${v} av ${of} ${w}">${[...Array(of)].map((_, k) => `<u class="${k < v ? "w" : ""}"></u>`).join("")}</i>`;
 // Vunna leg som prickar, så länge de får plats
 const marks = (M, i) =>
   (M.needS > 1 ? `<b>${M.sets[i]}</b> set ` : "") +
-  (M.needL > 1
-    ? M.needL > 6
-      ? `<b>${M.legs[i]}</b> leg`
-      : `<i class="legs" role="img" aria-label="${M.legs[i]} av ${M.needL} leg">${[...Array(M.needL)].map((_, k) => `<u class="${k < M.legs[i] ? "w" : ""}"></u>`).join("")}</i>`
-    : "");
+  (M.needL > 1 ? (M.needL > 6 ? `<b>${M.legs[i]}</b> leg` : dots(M.legs[i], M.needL, "leg")) : "");
 let shown = "";
 function render() {
   const M = S.match;
   if (!M) return;
   stopAuto();
   const c = calc(M),
+    mode = MODES[M.game],
+    rows = c.X || !!mode, // en rad per spelare, annars crickettavlan
+    bot = c.win < 0 && isBot(),
     t = turn(),
     p = c.P[c.p],
     T = M.turns.length - 1,
     many = M.names.length;
-  $("play").className = `f${fl(c.p)} n${many}${c.X ? "" : " ck"}${stream ? " live" : ""}`;
+  $("play").className = `f${fl(c.p)} n${many}${rows ? "" : " ck"}${stream ? " live" : ""}${bot ? " bot" : ""}`;
   // Spelarna: den som kastar har hela ytan, de andra väntar på en rad
-  $("panels").hidden = !c.X;
-  $("cricket").hidden = c.X;
-  if (c.X) {
+  $("panels").hidden = !rows;
+  $("cricket").hidden = rows;
+  if (rows) {
     const P = $("panels"),
       id = M.id + ":" + many;
     if (P.dataset.id !== id) {
@@ -280,12 +380,13 @@ function render() {
         L = c.rows.findLast((r) => r.p === i && r.ti !== T);
       e.className = `pn f${fl(i)}${now ? " cur" : ""}`;
       put("h2", n);
-      e.querySelector(".mk").innerHTML = marks(M, i);
-      put(".av", q.dn ? "Snitt " + nr((q.sc / q.dn) * 3) : "");
-      put(".big", q.rem);
-      put(".lr", L ? (now && many > 1 ? "" : "Förra ") + (L.bust ? "tjock" : L.sum) : "");
-      e.querySelector(".lr").hidden = !L || (now && many > 1);
-      put(".tell", now && c.bust ? "Tjock!" : "");
+      e.querySelector(".mk").innerHTML = mode?.lives ? dots(q.lives, mode.lives, "liv") : marks(M, i);
+      put(".av", mode ? q.sub : q.dn ? "Snitt " + nr((q.sc / q.dn) * 3) : "");
+      put(".big", mode ? q.big : q.rem);
+      const l = L && (L.bust ? "tjock" : mode?.last ? mode.last(L) : minus(L.sum));
+      put(".lr", "Förra " + l);
+      e.querySelector(".lr").hidden = !L || l === "" || (now && many > 1);
+      put(".tell", now ? (c.bust ? "Tjock!" : c.tell || "") : "");
     });
   } else {
     const svg = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`,
@@ -307,14 +408,14 @@ function render() {
       row("Poäng", (q) => q.pts, "t");
   }
   // Pilarna: kastade, och vad du ska sikta på med dem som är kvar
-  const go = c.X && !c.lock && c.win < 0 && p.rem <= 170 ? checkout(p.rem, 3 - t.d.length, M.out === "double") : null,
+  const go = mode ? c.goals : c.X && !c.lock && c.win < 0 && p.rem <= 170 ? checkout(p.rem, 3 - t.d.length, M.out === "double") : null,
     k = t.d.length;
   $("darts").innerHTML =
     [0, 1, 2].map((i) => tile(t.d[i], T, i, go?.[i - k], i === k && !c.lock)).join("") +
-    `<div id="sum"><b>${c.sum}</b><small>${c.X ? "summa" : "poäng"}</small></div>`;
+    `<div id="sum"><b>${minus(c.sum)}</b><small>${c.X ? "summa" : mode?.sum || "poäng"}</small></div>`;
   paintBoard($("board"), {
-    aim: go ? [go[0]] : [],
-    shut: c.X ? [] : ORDER.concat(25).filter((n) => !CN.includes(n) || (p.mk[n] >= 3 && c.P.every((q) => q.mk[n] >= 3))),
+    aim: mode ? c.aim || [] : go ? [go[0]] : [],
+    shut: rows ? [] : ORDER.concat(25).filter((n) => !CN.includes(n) || (p.mk[n] >= 3 && c.P.every((q) => q.mk[n] >= 3))),
     darts: t.d,
     fresh: t.d.at(-1)?.k === kid ? kid : 0,
   });
@@ -332,14 +433,23 @@ function render() {
         .join("") +
       `<button data-i="${qi}">Annat</button>`;
   }
-  $("next").textContent = c.lock && stream ? "Pilarna är hämtade" : many > 1 ? "Nästa: " + M.names[(c.p + 1) % many] : "Nästa runda";
+  $("next").textContent =
+    bot && !c.lock
+      ? "Snabba på"
+      : c.lock && stream && !bot
+        ? "Pilarna är hämtade"
+        : many > 1
+          ? "Nästa: " + M.names[nextUp(M, c)]
+          : "Nästa runda";
   $("next").classList.toggle("hot", !!c.lock);
-  $("miss").disabled = !!c.lock;
-  $("undo").disabled = !hist.length && !t.d.length && T < 1;
+  $("miss").disabled = !!c.lock || !!bot;
+  $("undo").disabled = !hist.length && !M.turns.some((t) => t.d.length && !isBot(M, t.p));
   if (!$("play").hidden) {
     sizes();
-    if (c.X) {
-      const n = c.p + "/" + p.rem;
+    if (bot) status(M.names[c.p] + " kastar", "");
+    else if (!stream) status(HAND, "");
+    if (rows) {
+      const n = c.p + "/" + (mode ? p.big : p.rem);
       if (n !== shown) {
         shown = n;
         const R = $("panels").children[c.p].querySelector(".big");
@@ -351,6 +461,7 @@ function render() {
     tint($("play"));
   }
   if ($("hist").open) drawHist();
+  drive();
 }
 // Dra ut siffrorna så att de fyller spelarens yta
 function sizes() {
@@ -383,7 +494,7 @@ function drawHist() {
     .filter((r) => M.turns[r.ti].d.length || r.ti === M.turns.length - 1)
     .map(
       (r) =>
-        `<div class="f${fl(r.p)}"><span>${esc(M.names[r.p])}<small>${r.bust ? "Tjock" : r.sum + " poäng"}${c.X ? ", " + r.rem + " kvar" : ""}</small></span>${[0, 1, 2].map((i) => tile(M.turns[r.ti].d[i], r.ti, i)).join("")}</div>`,
+        `<div class="f${fl(r.p)}"><span>${esc(M.names[r.p])}<small>${r.txt || (r.bust ? "Tjock" : r.sum + " poäng") + (c.X ? ", " + r.rem + " kvar" : "")}</small></span>${[0, 1, 2].map((i) => tile(M.turns[r.ti].d[i], r.ti, i)).join("")}</div>`,
     )
     .reverse()
     .join("");
@@ -398,7 +509,7 @@ let et = 0,
   cross = null;
 function openEdit(ti, i) {
   const t = S.match.turns[ti];
-  if (!t) return;
+  if (!t || isBot(S.match, t.p)) return;
   et = ti;
   ei = Math.min(i, t.d.length);
   const d = t.d[ei];
@@ -664,6 +775,10 @@ function openHist() {
   $("hist").showModal();
   drawHist();
 }
+$("hist").addEventListener("close", () => {
+  const c = S.match && !$("play").hidden && calc(S.match);
+  if (c && c.win >= 0) winner(c);
+});
 $("quick").onclick = (e) => {
   const b = e.target.closest("button");
   if (!b) return;
@@ -686,7 +801,7 @@ $("board").innerHTML = boardPad(false);
 $("eboard").innerHTML = boardPad(true);
 onBoard($("board"), (D) => {
   const c = calc(S.match);
-  if (c.win >= 0) return;
+  if (c.win >= 0 || isBot()) return;
   if (c.lock) {
     if (stream) return;
     next(true); // rundan är full, så det här är nästa spelares första pil
@@ -721,7 +836,7 @@ $("edit").addEventListener("close", () => {
   else if (c) armAuto(c);
 });
 for (const b of document.querySelectorAll("[data-close]")) b.onclick = () => b.closest("dialog").close();
-for (const i of ["edit", "hist", "sp", "menu", "rule", "player", "help", "cams"])
+for (const i of ["edit", "hist", "sp", "menu", "rule", "player", "help", "cams", "games"])
   $(i).addEventListener("click", (e) => {
     if (e.target === $(i)) $(i).close();
   });
@@ -802,7 +917,7 @@ const test = () => {
   S.voice = true;
   save();
   soundUI();
-  const n = nameKey(S.names[0]);
+  const n = nameKey(names().find((_, i) => !S.bots[i]) || "");
   Sound.cheer("big");
   Sound.say(["c180a", n, "req", "n121"], "One hundred and eighty!");
 };
@@ -866,51 +981,73 @@ $("stats").onclick = async (e) => {
 // ---------- Startsidan ----------
 const names = () => S.names.map((n, i) => n.trim() || "Spelare " + (i + 1));
 let past = []; // sparade matcher, för snitt och kända namn
-const openMatch = () => !!S.match && (S.match.done.length > 0 || S.match.turns.some((t) => t.d.length));
+const started = () => !!S.match && (S.match.done.length > 0 || S.match.turns.some((t) => t.d.length)),
+  openMatch = () => started() || S.match?.cup != null; // en turneringsmatch ligger kvar även innan första pilen
+// Matchens längd: träning är alltid en omgång, och de andra spelen har en egen längd
+const matchLen = (g = S.game) => (isTraining(g) ? [1, 1] : MODES[g] ? [S.modeL, 1] : [S.needL, S.needS]);
+const outText = (o) => (o === "double" ? "Dubbel ut" : "Rak ut");
+const focusName = (n) => (n === 25 ? "bull" : String(n));
 function setup() {
   const M = S.match,
     open = openMatch(),
-    c = open ? calc(M) : null;
-  $("game").innerHTML = segs(
-    [
-      ["301", "301"],
-      ["501", "501"],
-      ["701", "701"],
-      ["Cricket", "cricket"],
-    ],
-    S.game,
-  );
-  $("players").innerHTML = names()
+    c = open ? calc(M) : null,
+    mode = MODES[S.game],
+    list = open ? M.names : names();
+  $("players").innerHTML = list
     .map((n, i) => {
-      const st = past.length
-          ? Stats.total(
-              past.filter((r) => r.names.some((q) => key(q) === key(n))),
-              n,
-            )
-          : null,
+      const bot = open ? isBot(M, i) : S.bots[i],
+        st =
+          !bot && past.length
+            ? Stats.total(
+                past.filter((r) => seat(r, n) >= 0),
+                n,
+              )
+            : null,
         a = st && avg(st);
       const info = c
-        ? (c.X ? c.P[i].rem + " kvar" : c.P[i].pts + " poäng") +
+        ? (c.X ? c.P[i].rem + " kvar" : MODES[M.game]?.live?.(c.P[i]) || c.P[i].pts + " poäng") +
           (M.needL > 1 || M.needS > 1 ? ", " + (M.needS > 1 ? M.sets[i] + " set, " : "") + M.legs[i] + " leg" : "")
-        : a != null
-          ? `Snitt ${nr(a)}`
-          : "Namn och flight";
+        : bot
+          ? `${BOT_NAMES[bot]}, snitt ${bot}`
+          : a != null
+            ? `Snitt ${nr(a)}`
+            : "Namn och flight";
       return `<button class="pc f${fl(i)}" data-i="${i}" aria-label="${esc(n)}. ${info}. Ändra"><b>${esc(n)}</b><small><svg><use href="#i-pe"/></svg>${info}</small>${flight(fl(i))}</button>`;
     })
     .join("");
-  const legs = `först till ${S.needL} leg`,
-    out = S.game === "cricket" ? "" : S.out === "double" ? "Dubbel ut" : "Rak ut",
-    len = S.needS > 1 ? `först till ${S.needS} set, ${S.needL} leg per set` : S.needL > 1 ? legs : "ett leg";
+  const [L, T] = matchLen(),
+    few = !open && S.names.length < (mode?.min || 1),
+    len = T > 1 ? `först till ${T} set, ${L} leg per set` : L > 1 ? `först till ${L} leg` : "ett leg",
+    big = len[0].toUpperCase() + len.slice(1);
+  $("gamet").textContent = gname(S.game);
   $("rulet").textContent = open
-    ? [gname(M.game), out.toLowerCase(), M.needS > 1 && `set ${M.setNo + 1}`, `leg ${M.legNo + 1}`].filter(Boolean).join(", ")
-    : out
-      ? `${out}, ${len}`
-      : len[0].toUpperCase() + len.slice(1);
+    ? [
+        M.cup != null && "Turnering",
+        gname(M.game),
+        isX01(M.game) && outText(M.out).toLowerCase(),
+        M.needS > 1 && `set ${M.setNo + 1}`,
+        (M.needL > 1 || M.needS > 1) && `leg ${M.legNo + 1}`,
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : few
+      ? `${mode.n} kräver minst två spelare`
+      : isX01(S.game)
+        ? `${outText(S.out)}, ${len}`
+        : S.game === "focus"
+          ? `Nummer: ${focusName(S.focus)}`
+          : mode && L < 2
+            ? mode.short
+            : big;
+  $("rules").querySelector("i").textContent = isTraining(S.game) && S.game !== "focus" ? "Så funkar det" : "Ändra";
   $("rules").disabled = open;
-  $("game").hidden = open;
-  $("addp").hidden = open || S.names.length >= 4;
+  $("game").hidden = $("addrow").hidden = open;
+  $("addp").disabled = $("addbot").disabled = S.names.length >= 4;
+  $("tocup").textContent = S.cup && cupWinner(S.cup) == null ? "Fortsätt turnering" : "Turnering";
   $("cam").textContent = open ? "Fortsätt med kamera" : "Starta med kamera";
+  $("cam").disabled = $("nocam").disabled = few;
   $("fresh").hidden = !open;
+  $("fresh").textContent = M?.cup != null ? "Avbryt och gå till turneringen" : "Avsluta och börja om";
   soundUI();
   rules();
   fitNames();
@@ -929,11 +1066,13 @@ const loadPast = () =>
     if (!$("setup").hidden) setup();
   });
 $("fresh").onclick = () => {
+  const cup = S.match?.cup != null;
   keepScore();
   S.match = null;
   save();
   setup();
   loadPast();
+  if (cup) openCup();
 };
 // Ändras något som gäller själva matchen börjar en ny. Den gamla ligger kvar i statistiken.
 const change = (f) => {
@@ -943,9 +1082,37 @@ const change = (f) => {
   save();
   setup();
 };
-$("game").onclick = (e) => e.target.dataset.v && change(() => (S.game = e.target.dataset.v));
+// ---------- Välj spel ----------
+$("game").onclick = () => {
+  const me = names().find((_, i) => !S.bots[i]);
+  $("gl").innerHTML = GROUPS.map(
+    ([t, L]) =>
+      `<h3>${t}</h3><div class="games">${L.map((g) => {
+        const q = MODES[g] && g !== "killer" && results(past, me, g, g === "focus" ? S.focus : 0);
+        return `<button data-g="${g}" aria-pressed="${g === S.game}">${gamePic(g)}<span><b>${gameOf(g).n}</b><small>${gameOf(g).short}${q ? `. Bäst: ${q.best}` : ""}</small></span></button>`;
+      }).join("")}</div>`,
+  ).join("");
+  $("games").showModal();
+  $("games").scrollTop = 0;
+};
+$("gl").onclick = (e) => {
+  const g = e.target.closest("button")?.dataset.g;
+  if (!g) return;
+  if (g !== S.game) change(() => (S.game = g));
+  $("games").close();
+};
 // ---------- Regler ----------
 function rules() {
+  const mode = MODES[S.game];
+  $("rulen").textContent = gname(S.game);
+  $("about").textContent = gameOf(S.game).about;
+  $("focf").hidden = S.game !== "focus";
+  $("foc").innerHTML = [...Array(20)]
+    .map((_, i) => i + 1)
+    .concat(25)
+    .map((n) => `<button data-n="${n}" aria-pressed="${n === S.focus}">${n === 25 ? "Bull" : n}</button>`)
+    .join("");
+  $("lenf").hidden = isTraining(S.game);
   $("out").innerHTML = segs(
     [
       ["Dubbel ut", "double"],
@@ -953,17 +1120,15 @@ function rules() {
     ],
     S.out,
   );
-  $("outf").hidden = S.game === "cricket";
-  $("len").innerHTML = [
-    ["needL", "leg", S.needS > 1 ? "Leg för att vinna ett set" : "Leg för att vinna"],
-    ["needS", "set", "Set för att vinna"],
-  ]
-    .map(
-      ([k, w, t]) =>
-        `<div><span>${t}<small>${S[k] === 1 ? `Ett ${w} avgör` : `Bäst av ${S[k] * 2 - 1}`}</small></span><button data-k="${k}" data-d="-1" aria-label="Färre ${w}" ${S[k] < 2 ? "disabled" : ""}>−</button><b>${S[k]}</b><button data-k="${k}" data-d="1" aria-label="Fler ${w}" ${S[k] > (k === "needL" ? 10 : 6) ? "disabled" : ""}>+</button></div>`,
-    )
-    .join("");
+  $("outf").hidden = !isX01(S.game);
+  $("len").innerHTML = mode
+    ? stepper("modeL", "leg", "Leg för att vinna", S.modeL, 10)
+    : stepper("needL", "leg", S.needS > 1 ? "Leg för att vinna ett set" : "Leg för att vinna", S.needL, 10) +
+      stepper("needS", "set", "Set för att vinna", S.needS, 6);
 }
+const stepper = (k, w, t, v, max) =>
+  `<div><span>${t}<small>${v === 1 ? `Ett ${w} avgör` : `Bäst av ${v * 2 - 1}`}</small></span><button data-k="${k}" data-d="-1" aria-label="Färre ${w}" ${v < 2 ? "disabled" : ""}>−</button><b>${v}</b><button data-k="${k}" data-d="1" aria-label="Fler ${w}" ${v > max ? "disabled" : ""}>+</button></div>`;
+$("foc").onclick = (e) => e.target.dataset.n && change(() => (S.focus = +e.target.dataset.n));
 $("rules").onclick = () => $("rule").showModal();
 $("out").onclick = (e) => e.target.dataset.v && change(() => (S.out = e.target.dataset.v));
 $("len").onclick = (e) => {
@@ -978,13 +1143,36 @@ function openPlayer(i) {
   $("pname").value = S.names[i];
   $("player").showModal();
 }
+const levels = (now) =>
+  BOTS.map(([v]) => `<button data-v="${v}" aria-pressed="${v === now}">${BOT_NAMES[v]}<small>Snitt ${v}</small></button>`).join("");
+// Alla som har spelat här förut, en gång per match
+const people = () => past.flatMap((r) => r.names.filter((n, i) => !r.bots?.[i] && !/^Spelare \d$/.test(n)));
+// Datorns nivå från början: den som ligger närmast ditt eget snitt
+function botLevel() {
+  const me = names().find((_, i) => !S.bots[i]),
+    a =
+      me &&
+      avg(
+        Stats.total(
+          past.filter((r) => seat(r, me) >= 0),
+          me,
+        ),
+      );
+  return S.botLv || BOTS.map(([v]) => v).reduce((b, v) => (Math.abs(v - (a || 40)) < Math.abs(b - (a || 40)) ? v : b));
+}
+const botName = (taken) => ["Datorn", ...[2, 3, 4, 5, 6, 7, 8].map((n) => "Datorn " + n)].find((n) => !taken.includes(n));
 function drawPlayer() {
+  const bot = S.bots[who];
   $("player").className = "f" + fl(who);
+  $("plt").textContent = bot ? S.names[who] : "Spelare";
+  $("pnamef").hidden = $("known").hidden = !!bot;
+  $("lvlf").hidden = !bot;
+  $("lvl").innerHTML = levels(bot);
   $("flights").innerHTML = FLIGHTS.map(
     (n, k) => `<button data-k="${k}" class="f${k}" aria-label="${n}" aria-pressed="${k === fl(who)}">${flight(k)}</button>`,
   ).join("");
   const count = new Map();
-  for (const r of past) for (const n of r.names) if (!/^Spelare \d$/.test(n)) count.set(key(n), [n, (count.get(key(n))?.[1] || 0) + 1]);
+  for (const n of people()) count.set(key(n), [n, (count.get(key(n))?.[1] || 0) + 1]);
   const free = [...count.values()].filter(([n]) => !S.names.some((q) => key(q) === key(n))).sort((a, b) => b[1] - a[1]);
   $("known").innerHTML = free
     .slice(0, 8)
@@ -996,13 +1184,22 @@ function drawPlayer() {
 }
 function rename(n) {
   S.names[who] = n;
-  if (S.match?.names.length === S.names.length) S.match.names = names();
+  if (S.match?.cup == null && S.match?.names.length === S.names.length) S.match.names = names();
   save();
   setup();
 }
 $("players").onclick = (e) => {
   const b = e.target.closest("button");
-  if (b) openPlayer(+b.dataset.i);
+  if (b) S.match?.cup != null && openMatch() ? openCup() : openPlayer(+b.dataset.i);
+};
+$("lvl").onclick = (e) => {
+  const v = +e.target.closest("button")?.dataset.v;
+  if (!v) return;
+  S.bots[who] = S.botLv = v;
+  if (S.match?.bots && S.match.cup == null) S.match.bots[who] = v;
+  save();
+  setup();
+  drawPlayer();
 };
 $("pname").oninput = (e) => rename(e.target.value);
 $("pname").onfocus = (e) => /^Spelare \d$/.test(e.target.value) && e.target.select();
@@ -1028,6 +1225,7 @@ $("flights").onclick = (e) => {
 $("pfirst").onclick = () => {
   change(() => {
     S.names.unshift(...S.names.splice(who, 1));
+    S.bots.unshift(...S.bots.splice(who, 1));
     S.fl.unshift(...S.fl.splice(who, 1));
   });
   $("player").close();
@@ -1035,17 +1233,44 @@ $("pfirst").onclick = () => {
 $("pdrop").onclick = () => {
   change(() => {
     S.names.splice(who, 1);
+    S.bots.splice(who, 1);
     S.fl.push(...S.fl.splice(who, 1)); // flighten blir ledig igen
   });
   $("player").close();
 };
 $("addp").onclick = () => {
-  change(() => S.names.push("Spelare " + (S.names.length + 1)));
+  change(() => {
+    S.names.push("Spelare " + (S.names.length + 1));
+    S.bots.push(0);
+  });
   openPlayer(S.names.length - 1);
 };
+$("addbot").onclick = () => {
+  const v = botLevel();
+  change(() => {
+    // en spelare som ingen har gett ett namn byts mot datorn
+    if (S.names.length > 1 && /^Spelare \d$/.test(S.names.at(-1)) && !S.bots.at(-1)) {
+      S.names.pop();
+      S.bots.pop();
+    }
+    S.names.push(botName(S.names));
+    S.bots.push(v);
+  });
+  openPlayer(S.names.length - 1);
+};
+$("tocup").onclick = () => openCup();
 function begin() {
-  const fresh = !S.match;
-  if (fresh) S.match = newMatch({ game: S.game, out: S.out, names: names(), needL: S.needL, needS: S.needS });
+  const fresh = !started(),
+    [needL, needS] = matchLen();
+  S.match ||= newMatch({
+    game: S.game,
+    out: S.out,
+    names: names(),
+    needL,
+    needS,
+    bots: S.bots,
+    focus: S.game === "focus" ? S.focus : 0,
+  });
   hist = [];
   save();
   show("play");
@@ -1072,14 +1297,15 @@ function openMenu() {
   const M = S.match;
   stopAuto();
   $("menut").textContent = "Paus";
-  $("menus").textContent = [
-    gname(M.game),
-    M.game !== "cricket" && (M.out === "double" ? "dubbel ut" : "rak ut"),
-    M.needS > 1 && `set ${M.setNo + 1}`,
-    `leg ${M.legNo + 1}`,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  $("menus").textContent =
+    [
+      gname(M.game),
+      isX01(M.game) && outText(M.out).toLowerCase(),
+      M.needS > 1 && `set ${M.setNo + 1}`,
+      (M.needL > 1 || M.needS > 1) && `leg ${M.legNo + 1}`,
+    ]
+      .filter(Boolean)
+      .join(", ") + (MODES[M.game] ? ". " + MODES[M.game].about : "");
   $("mcam").hidden = !stream;
   $("recal").textContent = stream ? "Rikta in kameran igen" : "Starta kameran";
   $("full").hidden = !document.fullscreenEnabled;
@@ -1138,7 +1364,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-27 b",
+const VERSION = "2026-12-27 c",
   EYE = "2026-12-27"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1959,7 +2185,7 @@ async function loop() {
       if (!ok) return (timer = setTimeout(loop, 400));
     }
     const c = calc(S.match);
-    const r = await Vision.ask({ t: "frame", now: t0, wait: c.lock || c.win >= 0 || skip, adj: S.adj }, [
+    const r = await Vision.ask({ t: "frame", now: t0, wait: c.lock || c.win >= 0 || skip || !!isBot(), adj: S.adj }, [
       crop.x0,
       crop.y0,
       crop.cw,
@@ -1979,7 +2205,7 @@ async function loop() {
       if (id !== run) return;
       if (r.gen !== old) aim(r.gen);
       if (++tick % 4 === 0 || r.type === "dart") thumb();
-      note(r, c.lock);
+      note(r, c.lock || isBot());
       if ($("cams").open) drawCam(r);
     }
   }
@@ -2172,6 +2398,14 @@ $("camtest").onclick = async () => {
   }, 2500);
 };
 async function react(r) {
+  if (isBot() && calc(S.match).win < 0) {
+    // datorn kastar: följ bara med i vad som händer på tavlan
+    if (r.type === "cleared" && r.fresh) {
+      shots = [];
+      skip = false;
+    } else if (r.type === "moved") await reAim();
+    return;
+  }
   if (r.type === "dart" && r.fresh) {
     shots.push(r.img);
     const q = r.conf < 0.5 || r.edge,
@@ -2193,7 +2427,7 @@ async function react(r) {
     else if (calc(S.match).win >= 0) {
       if ($("winner").open && !outcome(S.match, calc(S.match).win).match) goOn();
     } else if (turn().d.length) next(true);
-    status("Tavlan tom, kasta", "on");
+    if (!isBot()) status("Tavlan tom, kasta", "on");
   } else if (r.type === "ready") {
     if (!(r.darts && turn().d.at(-1)?.q)) status(r.darts ? "Redo för nästa pil" : "Redo, kasta", "on");
   } else if (r.type === "wait") status("Hämta pilarna", "call");

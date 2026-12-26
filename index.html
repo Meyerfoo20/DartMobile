@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Pilräknaren</title>
-<meta name="claude:search" content="Dartapp på svenska som räknar poängen automatiskt med mobilkameran. Man riktar mobilen mot darttavlan från valfri vinkel, sidan läser varje pil och en speaker ropar poängen. Varje spelare har en egen flight med färg och mönster som fyller skärmen när det är ens tur, siffrorna dras ut så att de fyller hela bredden, och en ritad tavla är både knappsats och visar vad man ska sikta på. 301, 501, 701 och cricket med set, leg, musik och statistik. Automatisk poängräknare, dart scorer.">
+<meta name="claude:search" content="Dartapp på svenska som räknar poängen automatiskt med mobilkameran. Man riktar mobilen mot darttavlan från valfri vinkel, sidan läser varje pil och en speaker ropar poängen. Varje spelare har en egen flight med färg och mönster som fyller skärmen när det är ens tur, siffrorna dras ut så att de fyller hela bredden, och en ritad tavla är både knappsats och visar vad man ska sikta på. 301, 501, 701 och cricket med set och leg, åtta spel till som Runt klockan, Shanghai, Killer och Halvera, träning med Bob's 27, utgångar och skarpskytte, datormotståndare på sex nivåer, turneringar för tre till åtta spelare, musik och statistik. Automatisk poängräknare, dart scorer.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
@@ -25,8 +25,8 @@
   <p class="err" id="err" role="alert" hidden></p>
   <div id="players"></div>
   <div id="opts">
-    <button id="addp">Lägg till spelare</button>
-    <div class="seg" id="game" role="group" aria-label="Spel"></div>
+    <div id="addrow"><button id="addp">Spelare</button><button id="addbot">Dator</button><button id="tocup">Turnering</button></div>
+    <button id="game"><b id="gamet"></b><i>Byt spel</i></button>
     <button id="rules"><span id="rulet"></span><i>Ändra</i></button>
     <div class="acts"><button class="go" id="cam">Starta med kamera</button><button id="nocam">Räkna själv</button></div>
     <button id="fresh" hidden>Avsluta och börja om</button>
@@ -62,17 +62,21 @@
   <div id="boom" aria-hidden="true" hidden><b>180</b></div>
 </section>
 
-<dialog id="player"><header><h2>Spelare</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
-  <label class="fld">Namn<input id="pname" maxlength="16" autocomplete="off" enterkeyhint="done"></label>
+<dialog id="player"><header><h2 id="plt">Spelare</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
+  <label class="fld" id="pnamef">Namn<input id="pname" maxlength="16" autocomplete="off" enterkeyhint="done"></label>
   <div class="chips" id="known"></div>
+  <div id="lvlf"><h3>Nivå</h3><div id="lvl" role="group" aria-label="Datorns nivå"></div></div>
   <h3>Flight</h3>
   <div id="flights" role="group" aria-label="Flight"></div>
   <div class="row"><button id="pfirst">Kastar först</button><button id="pdrop">Ta bort</button></div>
   <button class="go" data-close>Klar</button></dialog>
-<dialog id="rule"><header><h2>Regler</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
+<dialog id="games"><header><h2>Välj spel</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="gl"></div></dialog>
+<dialog id="cup"><header><h2>Turnering</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="cupb"></div></dialog>
+<dialog id="rule"><header><h2 id="rulen">Regler</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
+  <p id="about"></p>
+  <div id="focf"><h3>Ditt nummer</h3><div id="foc" role="group" aria-label="Nummer"></div></div>
   <div id="outf"><h3>Sista pilen</h3><div class="seg" id="out"></div></div>
-  <h3>Matchens längd</h3>
-  <div id="len"></div>
+  <div id="lenf"><h3>Matchens längd</h3><div id="len" class="len"></div></div>
   <button class="go" data-close>Klar</button></dialog>
 <dialog id="help"><header><h2>Så ställer du mobilen</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
   <svg viewBox="0 0 360 170" role="img" aria-label="Uppifrån: mobilen kan stå till vänster, rakt framför eller till höger om tavlan">
@@ -108,7 +112,7 @@
   <label class="sw">Speaker<input type="checkbox" id="voice"></label>
   <div id="says">
   <label class="sw">Ropa varje pil<input type="checkbox" id="saydart"></label>
-  <label class="sw">Säg vad som krävs för att gå ut<input type="checkbox" id="sayleft"></label>
+  <label class="sw">Säg vad du behöver inför rundan<input type="checkbox" id="sayleft"></label>
   <label class="sw">Föreslå vägen ut<input type="checkbox" id="sayroute"></label></div>
   <label class="sw">Publikjubel<input type="checkbox" id="crowd"></label>
   <label class="sw">Musik när leg, set och match är klara<input type="checkbox" id="music"></label>
@@ -124,9 +128,13 @@
 <script src="engine.js"></script>
 <script src="game.js"></script>
 <script src="board.js"></script>
+<script src="modes.js"></script>
+<script src="bot.js"></script>
 <script src="store.js"></script>
 <script src="stats.js"></script>
 <script src="audio.js"></script>
+<script src="cup.js"></script>
 <script src="app.js"></script>
+<script src="cupview.js"></script>
 </body>
 </html>

@@ -206,7 +206,7 @@ const nameKey = (n) => "name_" + n.trim().toLowerCase().split(/\s+/)[0];
 const Caller = {
   // Namnet om det finns inspelat, annars "Player one"
   name(M, i) {
-    return /^spelare \d$/i.test(M.names[i]) ? "p" + (i + 1) : nameKey(M.names[i]);
+    return M.bots?.[i] || /^spelare \d$/i.test(M.names[i]) ? "p" + (i + 1) : nameKey(M.names[i]);
   },
   dart: (d) => (!d.m ? "miss" : d.n === 25 ? (d.m === 2 ? "bull" : "bull25") : (d.m === 3 ? "t" : d.m === 2 ? "d" : "n") + d.n),
   score(sum, bust) {
@@ -221,12 +221,16 @@ const Caller = {
     if (M.needS > 1 && !M.legNo) k.push("s" + (M.setNo + 1));
     if (M.needL > 1) k.push("l" + (M.legNo + 1));
     if (M.names.length > 1) k.push(this.name(M, p), "throw");
-    Sound.say([...k, "gameon"], "Game on!", true);
+    k.push("gameon");
+    if (S.say.left && !M.bots?.[p]) k.push(...(MODES[M.game]?.before?.(calc(M)) || []));
+    Sound.say(k, "Game on!", true);
   },
   // Rundan är klar
-  visit(r, X) {
-    Sound.say(this.score(r.sum, r.bust), r.bust ? "Bust! No score." : r.sum ? String(r.sum) : "No score.", S.say.dart);
-    if (!X) return;
+  visit(r, X, mode) {
+    const k = mode?.say ? mode.say(r) : this.score(Math.max(0, r.sum), r.bust);
+    if (k) Sound.say(k, r.bust ? "Bust! No score." : r.sum > 0 ? String(r.sum) : "No score.", S.say.dart);
+    if (r.mood) return Sound.cheer(r.mood);
+    if (!X && !mode) return;
     if (r.bust) Sound.cheer("aww");
     else if (r.sum === 180) Sound.cheer("big");
     else if (r.sum >= 140) Sound.cheer("small");
@@ -237,11 +241,21 @@ const Caller = {
     if (S.say.route) k.push(...way.map(this.dart));
     Sound.say(k, `${M.names.length > 1 ? M.names[i] + ", you" : "You"} require ${rem}`, true);
   },
+  // Träning: resultatet i stället för en vinnare
+  result(v, record) {
+    Sound.cheer(record ? "big" : "small");
+    Sound.say([v ? "c" + v : "noscore"], null);
+    Sound.tune("leg");
+  },
+  // Det du ska ta i nästa runda, i spelen som har ett eget mål
+  target(M, c, mode) {
+    Sound.say([M.names.length > 1 && this.name(M, c.p), ...mode.before(c)], null, true);
+  },
   win(M, w, o) {
     const n = this.name(M, w),
       many = M.names.length > 1,
       who = many && n;
-    Sound.cheer(o.set || o.match ? "big" : "small");
+    Sound.cheer(M.bots?.[w] ? "aww" : o.set || o.match ? "big" : "small");
     if (o.match) Sound.say([M.needS > 1 ? "setmatch" : "match", who], "Game shot, and the match!");
     else if (o.set) Sound.say(["gs" + (M.setNo + 1), who], "Game shot, and the set!");
     else Sound.say(["gl" + (M.legNo + 1), who], "Game shot, and the leg!");
