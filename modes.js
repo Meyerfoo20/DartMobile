@@ -356,11 +356,14 @@ const CLASSIC = {
     about: "Stäng 15 till 20 och bull med tre träffar var. Extra träffar ger poäng tills alla andra har stängt.",
   },
 };
-const GROUPS = [
-  ["Klassiska spel", Object.keys(CLASSIC)],
-  ["Med kompisar", Object.keys(MODES).filter((k) => MODES[k].kind === "fun")],
-  ["Träna", Object.keys(MODES).filter((k) => MODES[k].kind === "train")],
-];
+// Det som går att välja under Match och under Träning
+const GROUPS = {
+  match: [
+    ["Klassiska spel", ["501", "301", "701", "cricket"]],
+    ["Fler spel", Object.keys(MODES).filter((k) => MODES[k].kind === "fun")],
+  ],
+  train: [["", ["bob", "outs", "focus", "clock", "high"]]],
+};
 const gameOf = (g) => MODES[g] || CLASSIC[g] || CLASSIC[501],
   isX01 = (g) => !MODES[g] && g !== "cricket",
   isTraining = (g) => MODES[g]?.kind === "train";

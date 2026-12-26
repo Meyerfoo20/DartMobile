@@ -14,6 +14,8 @@ let S = {
   crowd: true,
   music: true,
   match: null,
+  tab: "match", // fliken på startsidan: match, train eller cup
+  train: "bob", // vald övning
   bots: [], // datorns nivå per spelare, 0 = människa
   modeL: 1, // leg i de andra spelen
   focus: 20, // numret i Skarpskytt
@@ -27,14 +29,16 @@ if (S.v !== 2) Object.assign(S, { v: 2, voice: S.voice !== false, say: { dart: f
 if (S.match?.v !== 2) S.match = null;
 if (!Array.isArray(S.fl) || new Set(S.fl).size < 4) S.fl = [0, 1, 2, 3];
 S.bots = S.names.map((_, i) => (BOT_NAMES[S.bots?.[i]] ? S.bots[i] : 0));
+if (isTraining(S.game)) Object.assign(S, { train: S.game, tab: "train", game: "501" });
 if (!MODES[S.game] && !CLASSIC[S.game]) S.game = "501";
+if (!MODES[S.train]) S.train = "bob";
 const save = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
   } catch {}
 };
 const show = (id) => ["setup", "calib", "play"].forEach((s) => ($(s).hidden = s !== id));
-const fl = (i) => S.match?.fl?.[i] ?? S.fl[i] ?? i % FLIGHTS.length;
+const fl = (i) => S.match?.fl?.[i] ?? S.fl[S.match?.lu?.[i] ?? i] ?? i % FLIGHTS.length;
 // Mobilens egen list får samma färg som skärmen
 const tint = (el) => (document.querySelector('meta[name="theme-color"]').content = el ? getComputedStyle(el).backgroundColor : "#000000");
 const segs = (opts, now) =>
@@ -263,6 +267,7 @@ function toCup(M, w) {
   const o = outcome(M, w);
   if (M.cup == null || !o.match || !S.cup?.m[M.cup]) return false;
   cupResult(S.cup, M.cup, w, o.legs);
+  delete S.cup.now;
   cupSkip(S.cup);
   return true;
 }
@@ -312,7 +317,7 @@ $("wfix").onclick = () => {
 function leave() {
   const M = S.match;
   if (M && calc(M).win >= 0 && outcome(M, calc(M).win).match) {
-    toCup(M, calc(M).win);
+    if (toCup(M, calc(M).win)) S.tab = "cup";
     keepScore();
     S.match = null;
   }
@@ -917,7 +922,7 @@ const test = () => {
   S.voice = true;
   save();
   soundUI();
-  const n = nameKey(names().find((_, i) => !S.bots[i]) || "");
+  const n = nameKey(names()[trainee()]);
   Sound.cheer("big");
   Sound.say(["c180a", n, "req", "n121"], "One hundred and eighty!");
 };
@@ -930,7 +935,7 @@ $("snd").onclick = $("more").onclick = () => {
 $("sp").addEventListener("close", () => Sound.stopTune());
 
 // ---------- Statistik ----------
-$("tostats").onclick = () => Stats.open(S.names.find((n) => n.trim()));
+$("tostats").onclick = () => Stats.open(names()[trainee()]);
 $("stats").onclick = async (e) => {
   const b = e.target.closest("button, [data-tip]");
   if (!b) return;
@@ -978,299 +983,25 @@ $("stats").onclick = async (e) => {
   }
 };
 
-// ---------- Startsidan ----------
-const names = () => S.names.map((n, i) => n.trim() || "Spelare " + (i + 1));
-let past = []; // sparade matcher, för snitt och kända namn
-const started = () => !!S.match && (S.match.done.length > 0 || S.match.turns.some((t) => t.d.length)),
-  openMatch = () => started() || S.match?.cup != null; // en turneringsmatch ligger kvar även innan första pilen
-// Matchens längd: träning är alltid en omgång, och de andra spelen har en egen längd
-const matchLen = (g = S.game) => (isTraining(g) ? [1, 1] : MODES[g] ? [S.modeL, 1] : [S.needL, S.needS]);
-const outText = (o) => (o === "double" ? "Dubbel ut" : "Rak ut");
-const focusName = (n) => (n === 25 ? "bull" : String(n));
-function setup() {
-  const M = S.match,
-    open = openMatch(),
-    c = open ? calc(M) : null,
-    mode = MODES[S.game],
-    list = open ? M.names : names();
-  $("players").innerHTML = list
-    .map((n, i) => {
-      const bot = open ? isBot(M, i) : S.bots[i],
-        st =
-          !bot && past.length
-            ? Stats.total(
-                past.filter((r) => seat(r, n) >= 0),
-                n,
-              )
-            : null,
-        a = st && avg(st);
-      const info = c
-        ? (c.X ? c.P[i].rem + " kvar" : MODES[M.game]?.live?.(c.P[i]) || c.P[i].pts + " poäng") +
-          (M.needL > 1 || M.needS > 1 ? ", " + (M.needS > 1 ? M.sets[i] + " set, " : "") + M.legs[i] + " leg" : "")
-        : bot
-          ? `${BOT_NAMES[bot]}, snitt ${bot}`
-          : a != null
-            ? `Snitt ${nr(a)}`
-            : "Namn och flight";
-      return `<button class="pc f${fl(i)}" data-i="${i}" aria-label="${esc(n)}. ${info}. Ändra"><b>${esc(n)}</b><small><svg><use href="#i-pe"/></svg>${info}</small>${flight(fl(i))}</button>`;
-    })
-    .join("");
-  const [L, T] = matchLen(),
-    few = !open && S.names.length < (mode?.min || 1),
-    len = T > 1 ? `först till ${T} set, ${L} leg per set` : L > 1 ? `först till ${L} leg` : "ett leg",
-    big = len[0].toUpperCase() + len.slice(1);
-  $("gamet").textContent = gname(S.game);
-  $("rulet").textContent = open
-    ? [
-        M.cup != null && "Turnering",
-        gname(M.game),
-        isX01(M.game) && outText(M.out).toLowerCase(),
-        M.needS > 1 && `set ${M.setNo + 1}`,
-        (M.needL > 1 || M.needS > 1) && `leg ${M.legNo + 1}`,
-      ]
-        .filter(Boolean)
-        .join(", ")
-    : few
-      ? `${mode.n} kräver minst två spelare`
-      : isX01(S.game)
-        ? `${outText(S.out)}, ${len}`
-        : S.game === "focus"
-          ? `Nummer: ${focusName(S.focus)}`
-          : mode && L < 2
-            ? mode.short
-            : big;
-  $("rules").querySelector("i").textContent = isTraining(S.game) && S.game !== "focus" ? "Så funkar det" : "Ändra";
-  $("rules").disabled = open;
-  $("game").hidden = $("addrow").hidden = open;
-  $("addp").disabled = $("addbot").disabled = S.names.length >= 4;
-  $("tocup").textContent = S.cup && cupWinner(S.cup) == null ? "Fortsätt turnering" : "Turnering";
-  $("cam").textContent = open ? "Fortsätt med kamera" : "Starta med kamera";
-  $("cam").disabled = $("nocam").disabled = few;
-  $("fresh").hidden = !open;
-  $("fresh").textContent = M?.cup != null ? "Avbryt och gå till turneringen" : "Avsluta och börja om";
-  soundUI();
-  rules();
-  fitNames();
-  tint(null);
-}
-function fitNames() {
-  for (const b of $("players").children) {
-    const w = b.clientWidth,
-      h = b.clientHeight;
-    if (h) fit(b.querySelector("b"), w - Math.min(h * 0.95, w * 0.42) - 34, Math.min(h * 0.34, 84), 150, 74);
-  }
-}
-const loadPast = () =>
-  Store.all("matches").then((all) => {
-    past = all;
-    if (!$("setup").hidden) setup();
-  });
-$("fresh").onclick = () => {
-  const cup = S.match?.cup != null;
-  keepScore();
-  S.match = null;
-  save();
-  setup();
-  loadPast();
-  if (cup) openCup();
-};
-// Ändras något som gäller själva matchen börjar en ny. Den gamla ligger kvar i statistiken.
-const change = (f) => {
-  if (openMatch()) keepScore();
-  f();
-  S.match = null;
-  save();
-  setup();
-};
-// ---------- Välj spel ----------
-$("game").onclick = () => {
-  const me = names().find((_, i) => !S.bots[i]);
-  $("gl").innerHTML = GROUPS.map(
-    ([t, L]) =>
-      `<h3>${t}</h3><div class="games">${L.map((g) => {
-        const q = MODES[g] && g !== "killer" && results(past, me, g, g === "focus" ? S.focus : 0);
-        return `<button data-g="${g}" aria-pressed="${g === S.game}">${gamePic(g)}<span><b>${gameOf(g).n}</b><small>${gameOf(g).short}${q ? `. Bäst: ${q.best}` : ""}</small></span></button>`;
-      }).join("")}</div>`,
-  ).join("");
-  $("games").showModal();
-  $("games").scrollTop = 0;
-};
-$("gl").onclick = (e) => {
-  const g = e.target.closest("button")?.dataset.g;
-  if (!g) return;
-  if (g !== S.game) change(() => (S.game = g));
-  $("games").close();
-};
-// ---------- Regler ----------
-function rules() {
-  const mode = MODES[S.game];
-  $("rulen").textContent = gname(S.game);
-  $("about").textContent = gameOf(S.game).about;
-  $("focf").hidden = S.game !== "focus";
-  $("foc").innerHTML = [...Array(20)]
-    .map((_, i) => i + 1)
-    .concat(25)
-    .map((n) => `<button data-n="${n}" aria-pressed="${n === S.focus}">${n === 25 ? "Bull" : n}</button>`)
-    .join("");
-  $("lenf").hidden = isTraining(S.game);
-  $("out").innerHTML = segs(
-    [
-      ["Dubbel ut", "double"],
-      ["Rak ut", "single"],
-    ],
-    S.out,
-  );
-  $("outf").hidden = !isX01(S.game);
-  $("len").innerHTML = mode
-    ? stepper("modeL", "leg", "Leg för att vinna", S.modeL, 10)
-    : stepper("needL", "leg", S.needS > 1 ? "Leg för att vinna ett set" : "Leg för att vinna", S.needL, 10) +
-      stepper("needS", "set", "Set för att vinna", S.needS, 6);
-}
-const stepper = (k, w, t, v, max) =>
-  `<div><span>${t}<small>${v === 1 ? `Ett ${w} avgör` : `Bäst av ${v * 2 - 1}`}</small></span><button data-k="${k}" data-d="-1" aria-label="Färre ${w}" ${v < 2 ? "disabled" : ""}>−</button><b>${v}</b><button data-k="${k}" data-d="1" aria-label="Fler ${w}" ${v > max ? "disabled" : ""}>+</button></div>`;
-$("foc").onclick = (e) => e.target.dataset.n && change(() => (S.focus = +e.target.dataset.n));
-$("rules").onclick = () => $("rule").showModal();
-$("out").onclick = (e) => e.target.dataset.v && change(() => (S.out = e.target.dataset.v));
-$("len").onclick = (e) => {
-  const { k, d } = e.target.dataset;
-  if (k) change(() => (S[k] += +d));
-};
-// ---------- Spelare: namn, flight och ordning ----------
-let who = 0;
-function openPlayer(i) {
-  who = i;
-  drawPlayer();
-  $("pname").value = S.names[i];
-  $("player").showModal();
-}
-const levels = (now) =>
-  BOTS.map(([v]) => `<button data-v="${v}" aria-pressed="${v === now}">${BOT_NAMES[v]}<small>Snitt ${v}</small></button>`).join("");
-// Alla som har spelat här förut, en gång per match
-const people = () => past.flatMap((r) => r.names.filter((n, i) => !r.bots?.[i] && !/^Spelare \d$/.test(n)));
-// Datorns nivå från början: den som ligger närmast ditt eget snitt
-function botLevel() {
-  const me = names().find((_, i) => !S.bots[i]),
-    a =
-      me &&
-      avg(
-        Stats.total(
-          past.filter((r) => seat(r, me) >= 0),
-          me,
-        ),
-      );
-  return S.botLv || BOTS.map(([v]) => v).reduce((b, v) => (Math.abs(v - (a || 40)) < Math.abs(b - (a || 40)) ? v : b));
-}
-const botName = (taken) => ["Datorn", ...[2, 3, 4, 5, 6, 7, 8].map((n) => "Datorn " + n)].find((n) => !taken.includes(n));
-function drawPlayer() {
-  const bot = S.bots[who];
-  $("player").className = "f" + fl(who);
-  $("plt").textContent = bot ? S.names[who] : "Spelare";
-  $("pnamef").hidden = $("known").hidden = !!bot;
-  $("lvlf").hidden = !bot;
-  $("lvl").innerHTML = levels(bot);
-  $("flights").innerHTML = FLIGHTS.map(
-    (n, k) => `<button data-k="${k}" class="f${k}" aria-label="${n}" aria-pressed="${k === fl(who)}">${flight(k)}</button>`,
-  ).join("");
-  const count = new Map();
-  for (const n of people()) count.set(key(n), [n, (count.get(key(n))?.[1] || 0) + 1]);
-  const free = [...count.values()].filter(([n]) => !S.names.some((q) => key(q) === key(n))).sort((a, b) => b[1] - a[1]);
-  $("known").innerHTML = free
-    .slice(0, 8)
-    .map(([n]) => `<button data-n="${esc(n)}">${esc(n)}</button>`)
-    .join("");
-  const open = openMatch();
-  $("pfirst").hidden = open || who === 0;
-  $("pdrop").hidden = open || S.names.length < 2;
-}
-function rename(n) {
-  S.names[who] = n;
-  if (S.match?.cup == null && S.match?.names.length === S.names.length) S.match.names = names();
-  save();
-  setup();
-}
-$("players").onclick = (e) => {
-  const b = e.target.closest("button");
-  if (b) S.match?.cup != null && openMatch() ? openCup() : openPlayer(+b.dataset.i);
-};
-$("lvl").onclick = (e) => {
-  const v = +e.target.closest("button")?.dataset.v;
-  if (!v) return;
-  S.bots[who] = S.botLv = v;
-  if (S.match?.bots && S.match.cup == null) S.match.bots[who] = v;
-  save();
-  setup();
-  drawPlayer();
-};
-$("pname").oninput = (e) => rename(e.target.value);
-$("pname").onfocus = (e) => /^Spelare \d$/.test(e.target.value) && e.target.select();
-$("pname").onkeydown = (e) => e.key === "Enter" && $("player").close();
-$("known").onclick = (e) => {
-  const n = e.target.dataset.n;
-  if (!n) return;
-  $("pname").value = n;
-  rename(n);
-  drawPlayer();
-};
-$("flights").onclick = (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  const k = +b.dataset.k,
-    o = S.fl.indexOf(k);
-  if (o >= 0) S.fl[o] = fl(who); // två spelare kan inte ha samma flight: byt med den andra
-  S.fl[who] = k;
-  save();
-  setup();
-  drawPlayer();
-};
-$("pfirst").onclick = () => {
-  change(() => {
-    S.names.unshift(...S.names.splice(who, 1));
-    S.bots.unshift(...S.bots.splice(who, 1));
-    S.fl.unshift(...S.fl.splice(who, 1));
-  });
-  $("player").close();
-};
-$("pdrop").onclick = () => {
-  change(() => {
-    S.names.splice(who, 1);
-    S.bots.splice(who, 1);
-    S.fl.push(...S.fl.splice(who, 1)); // flighten blir ledig igen
-  });
-  $("player").close();
-};
-$("addp").onclick = () => {
-  change(() => {
-    S.names.push("Spelare " + (S.names.length + 1));
-    S.bots.push(0);
-  });
-  openPlayer(S.names.length - 1);
-};
-$("addbot").onclick = () => {
-  const v = botLevel();
-  change(() => {
-    // en spelare som ingen har gett ett namn byts mot datorn
-    if (S.names.length > 1 && /^Spelare \d$/.test(S.names.at(-1)) && !S.bots.at(-1)) {
-      S.names.pop();
-      S.bots.pop();
-    }
-    S.names.push(botName(S.names));
-    S.bots.push(v);
-  });
-  openPlayer(S.names.length - 1);
-};
-$("tocup").onclick = () => openCup();
+// ---------- Spela, pausa och meny ----------
+const started = () => !!S.match && (S.match.done.length > 0 || S.match.turns.some((t) => t.d.length));
 function begin() {
-  const fresh = !started(),
-    [needL, needS] = matchLen();
-  S.match ||= newMatch({
-    game: S.game,
-    out: S.out,
-    names: names(),
-    needL,
-    needS,
-    bots: S.bots,
-    focus: S.game === "focus" ? S.focus : 0,
-  });
+  const fresh = !started();
+  if (!S.match) {
+    const L = lineup(),
+      game = curGame(),
+      [needL, needS] = matchLen(game);
+    S.match = newMatch({
+      game,
+      out: S.out,
+      names: L.map((i) => names()[i]),
+      needL,
+      needS,
+      bots: L.map((i) => S.bots[i]),
+      focus: game === "focus" ? S.focus : 0,
+      lu: L,
+    });
+  }
   hist = [];
   save();
   show("play");
@@ -1364,7 +1095,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-27 c",
+const VERSION = "2026-12-27 d",
   EYE = "2026-12-27"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1553,7 +1284,9 @@ function stopCam() {
   cam = { darts: 0, pre: null, gen: 0 };
   $("thumb").hidden = $("shot").hidden = true;
 }
+let from = "setup"; // sidan man kom ifrån när kameran startades
 $("cam").onclick = async () => {
+  from = $("play").hidden ? "setup" : "play";
   Sound.unlock();
   Tilt.start();
   $("err").hidden = true;
@@ -1950,7 +1683,7 @@ $("auto").onclick = () => openCal();
 $("calhelp").onclick = () => $("help").showModal();
 $("calback").onclick = () => {
   stopCam();
-  if (openMatch()) {
+  if (from === "play") {
     status(HAND, "");
     show("play");
     render();
@@ -2450,8 +2183,3 @@ addEventListener("resize", () => {
   if (!$("play").hidden) sizes();
   if (!$("setup").hidden) fitNames();
 });
-
-$("ver").textContent = "Version " + VERSION;
-setup();
-loadPast();
-Vision.init();

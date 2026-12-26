@@ -21,16 +21,26 @@
 </svg>
 
 <main id="setup">
-  <header id="head"><h1>Pilräknaren</h1><button id="tostats">Statistik</button><button class="ic" id="more" aria-label="Ljud"><svg><use href="#i-sp"/></svg></button></header>
+  <header id="head"><h1>Pilräknaren</h1><div class="seg" id="tabs" role="group" aria-label="Vad vill du göra?"></div><button id="tostats">Statistik</button><button class="ic" id="more" aria-label="Ljud"><svg><use href="#i-sp"/></svg></button></header>
   <p class="err" id="err" role="alert" hidden></p>
-  <div id="players"></div>
-  <div id="opts">
-    <div id="addrow"><button id="addp">Spelare</button><button id="addbot">Dator</button><button id="tocup">Turnering</button></div>
-    <button id="game"><b id="gamet"></b><i>Byt spel</i></button>
-    <button id="rules"><span id="rulet"></span><i>Ändra</i></button>
-    <div class="acts"><button class="go" id="cam">Starta med kamera</button><button id="nocam">Räkna själv</button></div>
-    <button id="fresh" hidden>Avsluta och börja om</button>
+  <div id="lobby">
+    <section id="what">
+      <h2 id="whath">Spel</h2>
+      <div id="gcard"><div id="gpic"></div><div id="gtext"><b id="gamet"></b><p id="gsub"></p></div><div class="row"><button id="game">Byt spel</button><button id="rules">Regler</button></div></div>
+    </section>
+    <section id="whom">
+      <h2 id="whoh"></h2>
+      <div class="seg" id="whot" role="group" aria-label="Vem tränar?"></div>
+      <div id="players"></div>
+      <div id="addrow" class="row"><button id="addp">Spelare</button><button id="addbot">Dator</button></div>
+    </section>
     <p id="ver"></p>
+  </div>
+  <div id="cuptab" hidden></div>
+  <div id="startbar">
+    <p class="err" id="need" role="status" hidden></p>
+    <div class="acts"><button class="go" id="cam"><span id="camw">Starta med kamera</span><small>Mobilen läser pilarna</small></button><button id="nocam">Räkna själv<small>Tryck in pilarna</small></button></div>
+    <button id="fresh" hidden>Avsluta matchen</button>
   </div>
 </main>
 
@@ -70,7 +80,7 @@
   <div id="flights" role="group" aria-label="Flight"></div>
   <div class="row"><button id="pfirst">Kastar först</button><button id="pdrop">Ta bort</button></div>
   <button class="go" data-close>Klar</button></dialog>
-<dialog id="games"><header><h2>Välj spel</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="gl"></div></dialog>
+<dialog id="games"><header><h2 id="gamesh">Välj spel</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="gl"></div></dialog>
 <dialog id="cup"><header><h2>Turnering</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="cupb"></div></dialog>
 <dialog id="rule"><header><h2 id="rulen">Regler</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
   <p id="about"></p>
@@ -136,5 +146,6 @@
 <script src="cup.js"></script>
 <script src="app.js"></script>
 <script src="cupview.js"></script>
+<script src="lobby.js"></script>
 </body>
 </html>

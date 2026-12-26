@@ -11,7 +11,16 @@ function freeFlight(L) {
 }
 const enter = (n, b = 0) => draft.players.push({ n, b, f: freeFlight(draft.players) });
 let draft = null; // turneringen innan den är lottad
+// På startsidan ligger turneringen under sin flik. Mellan två matcher öppnas den ovanpå spelet.
 function openCup() {
+  if ($("play").hidden) {
+    S.tab = "cup";
+    return setup();
+  }
+  if (!$("cup").open) $("cup").showModal();
+  drawCup($("cup"));
+}
+function drawCup(host) {
   if (!S.cup)
     draft ||= {
       type: "ko",
@@ -22,11 +31,11 @@ function openCup() {
       out: S.out,
       needL: 2,
     };
-  $("cupb").innerHTML = S.cup ? cupView(S.cup) : cupForm(draft);
-  if (!$("cup").open) {
-    $("cup").showModal();
-    $("cup").scrollTop = 0;
+  if ($("cupb").parentElement !== host) {
+    host.append($("cupb"));
+    host.scrollTop = 0;
   }
+  $("cupb").innerHTML = S.cup ? cupView(S.cup) : cupForm(draft);
   const w = S.cup && cupWinner(S.cup);
   for (const e of $("cupb").querySelectorAll("[data-fit]"))
     fit(e, e.parentElement.clientWidth - (w == null ? 32 : 140), w == null ? 34 : 64, 150, 74);
@@ -36,7 +45,7 @@ function cupForm(D) {
     full = D.players.length >= 8,
     few = D.players.length < 3,
     human = D.players.some((p) => !p.b);
-  return `<h3>Spelare</h3>
+  return `<h3>Spelare <small>${D.players.length} av 8</small></h3>
     <div class="cps">${D.players.map((p, i) => `<button class="f${p.f}" data-drop="${i}" aria-label="Ta bort ${esc(p.n)}"><b>${esc(p.n)}</b>${p.b ? `<small>${BOT_NAMES[p.b]}</small>` : ""}<svg><use href="#i-x"/></svg></button>`).join("")}</div>
     ${
       full
@@ -85,11 +94,13 @@ function cupView(C) {
   let top = "";
   if (won != null) top = `<div class="cwin f${C.P[won].f}"><b data-fit>${P(won)}</b><p>vinner turneringen</p>${flight(C.P[won].f)}</div>`;
   else {
-    const x = C.m[next],
+    const now = C.now?.cup === next ? C.now : null, // matchen är pausad
+      st = now && calc(now),
+      x = C.m[next],
       [f, g] = cupFlights(C, x);
-    top = `<p class="cnow">${C.type === "ko" ? cupRound(C, x.r) : `Match ${C.m.filter((q) => q.w != null).length + 1} av ${C.m.length}`}</p>
-      <div class="cvs"><div class="f${f}"><b data-fit>${P(x.a)}</b></div><div class="f${g}"><b data-fit>${P(x.b)}</b></div></div>
-      <div class="acts">${live ? '<button class="go" data-act="play">Spela matchen</button>' : '<button class="go" data-act="cam">Starta med kamera</button><button data-act="play">Räkna själv</button>'}</div>`;
+    top = `<p class="cnow">${now ? "Pausad: " : "Nästa match: "}${(C.type === "ko" ? cupRound(C, x.r) : `Match ${C.m.filter((q) => q.w != null).length + 1} av ${C.m.length}`).toLowerCase()}</p>
+      <div class="cvs"><div class="f${f}"><b data-fit>${P(x.a)}</b>${now ? `<small>${standing(now, st, 0)}</small>` : ""}</div><div class="f${g}"><b data-fit>${P(x.b)}</b>${now ? `<small>${standing(now, st, 1)}</small>` : ""}</div></div>
+      <div class="acts">${live ? '<button class="go" data-act="play">Spela matchen</button>' : `<button class="go" data-act="cam">${now ? "Fortsätt" : "Starta"} med kamera<small>Mobilen läser pilarna</small></button><button data-act="play">Räkna själv<small>Tryck in pilarna</small></button>`}</div>`;
   }
   const line = (x, q, i) =>
     `<span class="f${q == null ? 0 : C.P[q].f}${x.w != null && x.w === q ? " w" : ""}${q == null ? " no" : ""}"><b>${q == null ? "Väntar" : P(q)}</b><i>${x.s ? x.s[i] : ""}</i></span>`;
@@ -113,16 +124,20 @@ function cupPlay(camera) {
     x = C.m[i],
     P = [C.P[x.a], C.P[x.b]],
     live = !$("play").hidden;
-  S.match = newMatch({
-    game: C.game,
-    out: C.out,
-    names: P.map((p) => p.n),
-    needL: C.needL,
-    needS: 1,
-    bots: P.map((p) => p.b),
-    fl: cupFlights(C, x),
-    cup: i,
-  });
+  S.match =
+    C.now?.cup === i
+      ? C.now
+      : newMatch({
+          game: C.game,
+          out: C.out,
+          names: P.map((p) => p.n),
+          needL: C.needL,
+          needS: 1,
+          bots: P.map((p) => p.b),
+          fl: cupFlights(C, x),
+          cup: i,
+        });
+  delete C.now;
   $("cup").close();
   clean();
   save();
@@ -145,13 +160,12 @@ $("cupb").onclick = (e) => {
       return;
     }
     draft = { type: S.cup.type, players: S.cup.P, game: S.cup.game, out: S.cup.out, needL: S.cup.needL };
-    if (S.match?.cup != null && $("play").hidden) S.match = null;
     S.cup = null;
   } else if (d.act === "draw") {
     S.cup = newCup(D);
     cupSkip(S.cup);
     draft = null;
-    $("cup").scrollTop = 0;
+    b.closest("#cuptab, #cup").scrollTop = 0;
   } else if (d.act === "bot") {
     S.botLv = +$("cupl").value;
     enter(botName(D.players.map((p) => p.n)), S.botLv);
@@ -161,7 +175,6 @@ $("cupb").onclick = (e) => {
   else if (k) D[k] = d.v;
   else return;
   save();
-  if ($("play").hidden) setup();
   openCup();
 };
 $("cupb").onsubmit = (e) => {
