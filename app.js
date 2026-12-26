@@ -6,6 +6,7 @@ let S = {
   game: "501",
   out: "double",
   names: ["Spelare 1", "Spelare 2"],
+  fl: [0, 1, 2, 3], // vilken flight varje spelare har
   needL: 2,
   needS: 1,
   voice: true,
@@ -13,21 +14,27 @@ let S = {
   crowd: true,
   music: true,
   match: null,
-  adj: 0,
+  adj: [0, 0], // justering längs pilen i mm: vanlig avläsning, avläsning med skugga
 };
 try {
   Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}"));
 } catch {}
 if (S.v !== 2) Object.assign(S, { v: 2, voice: S.voice !== false, say: { dart: false, left: true, route: false } });
 if (S.match?.v !== 2) S.match = null;
+if (!Array.isArray(S.fl) || new Set(S.fl).size < 4) S.fl = [0, 1, 2, 3];
 const save = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
   } catch {}
 };
 const show = (id) => ["setup", "calib", "play"].forEach((s) => ($(s).hidden = s !== id));
+const fl = (i) => S.fl[i] ?? i % FLIGHTS.length;
+// Mobilens egen list får samma färg som skärmen
+const tint = (el) => (document.querySelector('meta[name="theme-color"]').content = el ? getComputedStyle(el).backgroundColor : "#000000");
 const segs = (opts, now) =>
   opts.map(([t, v]) => `<button data-v="${v}" aria-pressed="${String(now) === String(v)}">${t}</button>`).join("");
+
+const HAND = "Tryck där pilen sitter"; // utan kamera
 
 // ---------- Spelet ----------
 const turn = () => S.match.turns.at(-1);
@@ -76,14 +83,35 @@ function after(d) {
   render();
   if (d && S.say.dart) Sound.say([Caller.dart(d)], lab(d));
   if (c.win >= 0) return winner(c);
+  if (c.X && c.lock && c.sum === 180) boom();
+  armAuto(c);
   if (c.lock) Caller.visit(c, c.X);
   if (d?.q) Sound.say(["check"], "Check that dart, please.", c.lock || S.say.dart);
 }
-// Kameran märker själv när pilarna är borta, men knappen fungerar alltid
-const fetchText = () => (stream ? '<button id="got">Hämta pilarna<small>Klart? Tryck här</small></button>' : "Hämta pilarna");
-$("tip").onclick = (e) => {
-  if (e.target.closest("#got")) next(false, true);
-};
+// Utan kamera går turen vidare av sig själv efter tredje pilen. Knappen visar hur länge det är kvar.
+let autoT = 0;
+function stopAuto() {
+  clearTimeout(autoT);
+  $("next").classList.remove("auto");
+}
+function armAuto(c) {
+  stopAuto();
+  if (stream || !c.lock || c.win >= 0) return;
+  void $("next").offsetWidth;
+  $("next").classList.add("auto");
+  autoT = setTimeout(() => {
+    if (!$("play").hidden && !document.querySelector("dialog[open]")) next(true);
+  }, 4000);
+}
+// Hundraåttio fyller hela skärmen en kort stund
+function boom() {
+  const b = $("boom");
+  b.hidden = false;
+  b.className = "f" + fl(calc(S.match).p);
+  fit(b.firstElementChild, innerWidth * 0.94, innerHeight * 0.5);
+  clearTimeout(boom.t);
+  boom.t = setTimeout(() => (b.hidden = true), 1700);
+}
 // Tavlan är tom: låt kameran börja om med hur den ser ut nu
 async function clearBoard() {
   const r = await Vision.ask({ t: "bare" });
@@ -99,6 +127,9 @@ function next(auto, empty) {
     else skip = true;
   }
   mark();
+  closeup = null;
+  $("shot").hidden = true;
+  remember(t);
   M.turns.push({ p: (t.p + 1) % M.names.length, d: [] });
   save();
   render();
@@ -128,16 +159,23 @@ function winner(c) {
     o = outcome(M, w),
     n = M.names[w],
     R = record(M);
-  $("winner").className = "p" + w;
-  $("wt").textContent = o.match ? `${n} vinner matchen!` : o.set ? `${n} tar set ${M.setNo + 1}!` : `${n} tar leget!`;
+  stopAuto();
+  $("winner").className = "f" + fl(w);
+  $("wt").textContent = n;
+  $("wh").textContent = o.match ? "vinner matchen" : o.set ? `tar set ${M.setNo + 1}` : "tar leget";
+  $("rain").innerHTML = [...Array(12)]
+    .map((_, i) => `<i style="left:${(i * 37) % 96}%;animation-delay:${((i * 5) % 12) * 0.13}s">${flight(fl(w))}</i>`)
+    .join("");
   const p = c.P[w];
   $("ws").textContent =
     (c.X ? `${p.dn} pilar, ut på ${c.sum}. ` : `${p.pts} poäng på ${p.dn} pilar. `) +
-    (o.match ? "" : `Dra ut pilarna eller tryck, så börjar ${M.names[nextStarter(M, o)]}.`);
+    (o.match ? "" : `${stream ? "Dra ut pilarna eller tryck, så börjar" : "Nu börjar"} ${M.names[nextStarter(M, o)]}.`);
   $("wb").innerHTML = Stats.table({ ...R, sets: o.sets, legs: o.match || M.needS === 1 ? R.legs : R.legs.filter((l) => l.s === M.setNo) });
   $("again").textContent = o.match ? "Returmatch" : o.set ? "Nästa set" : "Nästa leg";
   $("wstat").hidden = !o.match;
   $("winner").showModal();
+  fit($("wt"), $("wbox").clientWidth, Math.min(96, innerHeight * 0.11));
+  tint($("winner"));
   keepScore();
   Caller.win(M, w, o);
 }
@@ -147,6 +185,7 @@ function goOn() {
   const M = S.match,
     w = calc(M).win;
   if (w < 0) return;
+  remember(turn());
   const t = tally(M.turns),
     o = advance(M, w);
   M.cam += t.cam;
@@ -184,8 +223,9 @@ function leave() {
   Sound.hush();
   Sound.stopTune();
   save();
-  setup();
   show("setup");
+  setup();
+  loadPast();
 }
 $("wend").onclick = leave;
 $("wstat").onclick = () => {
@@ -196,92 +236,154 @@ $("wstat").onclick = () => {
 $("winner").addEventListener("cancel", (e) => e.preventDefault());
 
 // ---------- Rita spelet ----------
-const tile = (d, ti, i, big) =>
-  `<button class="dt ${d ? (d.q ? "q" : "") : "e"}" data-t="${ti}" data-i="${i}" aria-label="Pil ${i + 1}: ${d ? lab(d) + (d.q ? ", osäker" : "") + ". Ändra" : "inte kastad. Lägg till"}">${d ? lab(d) + (big ? `<small>${d.q ? "Osäker" : "Ändra"}</small>` : "") : big ? "–" : "+"}</button>`;
+const tile = (d, ti, i, goal, now) =>
+  `<button class="dt ${d ? (d.q ? "q" : "") : goal ? "goal" : "e"} ${now ? "nx" : ""}" data-t="${ti}" data-i="${i}" aria-label="Pil ${i + 1}: ${d ? lab(d) + (d.q ? ", osäker" : "") + ". Ändra" : (goal ? "sikta på " + lab(goal) : "inte kastad") + ". Lägg till"}">${d ? lab(d) + (d.q ? "?" : "") : goal ? `<small>Sikta</small>${lab(goal)}` : ""}</button>`;
+// Vunna leg som prickar, så länge de får plats
+const marks = (M, i) =>
+  (M.needS > 1 ? `<b>${M.sets[i]}</b> set ` : "") +
+  (M.needL > 1
+    ? M.needL > 6
+      ? `<b>${M.legs[i]}</b> leg`
+      : `<i class="legs" role="img" aria-label="${M.legs[i]} av ${M.needL} leg">${[...Array(M.needL)].map((_, k) => `<u class="${k < M.legs[i] ? "w" : ""}"></u>`).join("")}</i>`
+    : "");
 let shown = "";
 function render() {
   const M = S.match;
   if (!M) return;
+  stopAuto();
   const c = calc(M),
     t = turn(),
     p = c.P[c.p],
-    T = M.turns.length - 1;
-  $("play").className = "p" + c.p + (c.X ? "" : " cr");
-  $("who").textContent = M.names[c.p];
-  $("fmt").textContent = [M.needS > 1 && `Set ${M.setNo + 1}`, M.needL > 1 && `Leg ${M.legNo + 1}`].filter(Boolean).join(", ");
-  $("rem").hidden = !c.X;
+    T = M.turns.length - 1,
+    many = M.names.length;
+  $("play").className = `f${fl(c.p)} n${many}${c.X ? "" : " ck"}${stream ? " live" : ""}`;
+  // Spelarna: den som kastar har hela ytan, de andra väntar på en rad
+  $("panels").hidden = !c.X;
   $("cricket").hidden = c.X;
   if (c.X) {
-    const k = c.p + "/" + p.rem;
-    if (k !== shown) {
-      shown = k;
-      const R = $("rem");
-      R.textContent = p.rem;
-      R.classList.remove("pop");
-      void R.offsetWidth;
-      R.classList.add("pop");
+    const P = $("panels"),
+      id = M.id + ":" + many;
+    if (P.dataset.id !== id) {
+      P.dataset.id = id;
+      P.innerHTML = M.names
+        .map(
+          (_, i) =>
+            `<section class="pn" data-p="${i}"><h2></h2><span class="mk"></span><small class="av"></small><button class="lr"></button><div class="big"></div><p class="tell"></p></section>`,
+        )
+        .join("");
     }
-    const co = !c.lock && p.rem <= 170 ? checkout(p.rem, 3 - t.d.length, M.out === "double") : null;
-    $("tip").innerHTML = c.bust
-      ? "Tjock! " + fetchText()
-      : c.lock
-        ? (c.sum === 180 ? "180! " : "") + fetchText()
-        : co
-          ? co.map((d) => `<b>${lab(d)}</b>`).join("")
-          : "";
+    M.names.forEach((n, i) => {
+      const e = P.children[i],
+        q = c.P[i],
+        now = i === c.p,
+        put = (k, v) => (e.querySelector(k).textContent = v),
+        L = c.rows.findLast((r) => r.p === i && r.ti !== T);
+      e.className = `pn f${fl(i)}${now ? " cur" : ""}`;
+      put("h2", n);
+      e.querySelector(".mk").innerHTML = marks(M, i);
+      put(".av", q.dn ? "Snitt " + nr((q.sc / q.dn) * 3) : "");
+      put(".big", q.rem);
+      put(".lr", L ? (now && many > 1 ? "" : "Förra ") + (L.bust ? "tjock" : L.sum) : "");
+      e.querySelector(".lr").hidden = !L || (now && many > 1);
+      put(".tell", now && c.bust ? "Tjock!" : "");
+    });
   } else {
-    const mk = (k) =>
-      [
+    const svg = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`,
+      mk = [
         "",
-        '<svg viewBox="0 0 24 24"><path d="M5 19L19 5"/></svg>',
-        '<svg viewBox="0 0 24 24"><path d="M5 19L19 5M5 5l14 14"/></svg>',
-        '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7 17L17 7M7 7l10 10"/></svg>',
-      ][k];
-    const row = (h, f) => `<tr><th>${h}</th>${c.P.map((q, i) => `<td class="${i === c.p ? "cur" : ""}">${f(q)}</td>`).join("")}</tr>`;
+        svg('<path d="M5 19L19 5"/>'),
+        svg('<path d="M5 19L19 5M5 5l14 14"/>'),
+        svg('<circle cx="12" cy="12" r="10"/><path d="M7 17L17 7M7 7l10 10"/>'),
+      ],
+      mid = many === 2 ? 1 : 0; // två spelare: talen i mitten som på en krittavla
+    const row = (h, f, cls = "") => {
+      const x = c.P.map((q, i) => `<td class="f${fl(i)}${i === c.p ? " cur" : ""}">${f(q, i)}</td>`);
+      x.splice(mid, 0, `<th>${h}</th>`);
+      return `<tr class="${cls}">${x.join("")}</tr>`;
+    };
     $("cricket").innerHTML =
-      `<tr><th></th>${M.names.map((n, i) => `<th class="${i === c.p ? "cur" : ""}">${esc(n)}</th>`).join("")}</tr>` +
-      CN.map((n) => row(n === 25 ? "Bull" : n, (q) => mk(q.mk[n]))).join("") +
-      row("Poäng", (q) => q.pts);
-    $("tip").innerHTML = c.lock ? fetchText() : "";
+      row("", (_, i) => `<b>${esc(M.names[i])}</b><span class="mk">${marks(M, i)}</span>`, "h") +
+      CN.map((n) => row(n === 25 ? "Bull" : n, (q) => mk[q.mk[n]], c.P.every((q) => q.mk[n] >= 3) ? "out" : "")).join("") +
+      row("Poäng", (q) => q.pts, "t");
   }
-  $("darts").innerHTML = [0, 1, 2].map((i) => tile(t.d[i], T, i, true)).join("") + `<div id="sum">${c.sum}<small>rundan</small></div>`;
-  // osäker pil: rätta med ett enda tryck
+  // Pilarna: kastade, och vad du ska sikta på med dem som är kvar
+  const go = c.X && !c.lock && c.win < 0 && p.rem <= 170 ? checkout(p.rem, 3 - t.d.length, M.out === "double") : null,
+    k = t.d.length;
+  $("darts").innerHTML =
+    [0, 1, 2].map((i) => tile(t.d[i], T, i, go?.[i - k], i === k && !c.lock)).join("") +
+    `<div id="sum"><b>${c.sum}</b><small>${c.X ? "summa" : "poäng"}</small></div>`;
+  paintBoard($("board"), {
+    aim: go ? [go[0]] : [],
+    shut: c.X ? [] : ORDER.concat(25).filter((n) => !CN.includes(n) || (p.mk[n] >= 3 && c.P.every((q) => q.mk[n] >= 3))),
+    darts: t.d,
+    fresh: t.d.at(-1)?.k === kid ? kid : 0,
+  });
+  // osäker pil: svara med ett enda tryck
   const qi = t.d.findLastIndex((d) => d.q),
     q = t.d[qi];
   $("quick").hidden = !q;
-  if (q)
+  if (q) {
+    const b = (a, t) => `<button data-i="${qi}" data-n="${a.n}" data-m="${a.m}">${t}</button>`;
     $("quick").innerHTML =
-      `<span>Pil ${qi + 1}?</span>` +
+      `<span>Var det <b>${lab(q)}</b>?</span>${b(q, "Ja")}` +
       options(q)
-        .slice(0, 3)
-        .map((a) => `<button data-i="${qi}" data-n="${a.n}" data-m="${a.m}"><b>${lab(a)}</b></button>`)
+        .slice(1, 3)
+        .map((a) => b(a, lab(a)))
         .join("") +
       `<button data-i="${qi}">Annat</button>`;
-  const L = M.turns[T - 1],
-    R = c.rows[T - 1];
-  $("last").hidden = !L;
-  if (L)
-    $("last").innerHTML =
-      `<span>Förra rundan<br>${esc(M.names[L.p])}: ${R.bust ? "tjock" : R.sum}</span>` +
-      [0, 1, 2].map((i) => tile(L.d[i], T - 1, i)).join("") +
-      '<button class="all">Alla</button>';
-  $("list").innerHTML = M.names
-    .map((n, i) => {
-      const q = c.P[i],
-        won = [M.needS > 1 && `${M.sets[i]} set`, `${M.legs[i]} leg`].filter(Boolean).join(", ");
-      return `<div class="p${i} ${i === c.p ? "cur" : ""}"><span>${esc(n)}</span><b>${c.X ? q.rem : q.pts}</b><small>${won}${c.X ? `<br>Snitt ${nr(q.dn ? (q.sc / q.dn) * 3 : null)}` : ""}</small></div>`;
-    })
-    .join("");
-  $("next").textContent = M.names.length > 1 ? "Nästa spelare" : "Nästa runda";
+  }
+  $("next").textContent = c.lock && stream ? "Pilarna är hämtade" : many > 1 ? "Nästa: " + M.names[(c.p + 1) % many] : "Nästa runda";
+  $("next").classList.toggle("hot", !!c.lock);
+  $("miss").disabled = !!c.lock;
+  $("undo").disabled = !hist.length && !t.d.length && T < 1;
+  if (!$("play").hidden) {
+    sizes();
+    if (c.X) {
+      const n = c.p + "/" + p.rem;
+      if (n !== shown) {
+        shown = n;
+        const R = $("panels").children[c.p].querySelector(".big");
+        R.classList.remove("pop");
+        void R.offsetWidth;
+        R.classList.add("pop");
+      }
+    }
+    tint($("play"));
+  }
   if ($("hist").open) drawHist();
 }
+// Dra ut siffrorna så att de fyller spelarens yta
+function sizes() {
+  const M = S.match,
+    P = $("panels");
+  if (!M || P.hidden) return;
+  const n = M.names.length,
+    W = P.clientWidth,
+    css = getComputedStyle(P),
+    band = parseFloat(css.getPropertyValue("--band")),
+    H = P.clientHeight - (n - 1) * band;
+  for (const e of P.children) {
+    const now = e.classList.contains("cur"),
+      say = e.querySelector(".tell").textContent;
+    fit(e.querySelector("h2"), now ? W * 0.5 : W * 0.3, now ? Math.min(26, H * 0.13) : 15, 110, 74);
+    const big = e.querySelector(".big");
+    if (now) fit(big, W - 28, H - Math.min(26, H * 0.13) - 44 - (say ? 44 : 0));
+    else fit(big, W * 0.26, Math.min(26, band * 0.5), 100);
+  }
+}
+document.fonts?.ready.then(() => {
+  widths.clear();
+  sizes();
+  if (!$("setup").hidden) fitNames();
+});
 function drawHist() {
   const M = S.match,
     c = calc(M);
   $("hl").innerHTML = c.rows
+    .filter((r) => M.turns[r.ti].d.length || r.ti === M.turns.length - 1)
     .map(
       (r) =>
-        `<div class="p${r.p}"><span>${esc(M.names[r.p])}<small>${r.bust ? "Tjock" : r.sum + " poäng"}${c.X ? ", " + r.rem + " kvar" : ""}</small></span>${[0, 1, 2].map((i) => tile(M.turns[r.ti].d[i], r.ti, i)).join("")}</div>`,
+        `<div class="f${fl(r.p)}"><span>${esc(M.names[r.p])}<small>${r.bust ? "Tjock" : r.sum + " poäng"}${c.X ? ", " + r.rem + " kvar" : ""}</small></span>${[0, 1, 2].map((i) => tile(M.turns[r.ti].d[i], r.ti, i)).join("")}</div>`,
     )
     .reverse()
     .join("");
@@ -293,20 +395,7 @@ const options = (d) => (d?.c ? [d, ...alternatives(d.c[0], d.c[1]).filter((a) =>
 const photos = new Map();
 let et = 0,
   ei = 0,
-  em = 1,
   cross = null;
-function pad() {
-  $("mult").innerHTML = [
-    ["Enkel", 1],
-    ["Dubbel", 2],
-    ["Trippel", 3],
-  ]
-    .map(([t, m]) => `<button data-m="${m}" aria-pressed="${m === em}">${t}</button>`)
-    .join("");
-  $("nums").innerHTML =
-    [...Array(20)].map((_, i) => `<button data-n="${i + 1}">${i + 1}</button>`).join("") +
-    '<button data-n="0">0</button><button class="w" data-n="25" data-m="1">25</button><button class="w2" data-n="25" data-m="2">Bull 50</button>';
-}
 function openEdit(ti, i) {
   const t = S.match.turns[ti];
   if (!t) return;
@@ -314,23 +403,45 @@ function openEdit(ti, i) {
   ei = Math.min(i, t.d.length);
   const d = t.d[ei];
   if (!d && ti === S.match.turns.length - 1 && calc(S.match).lock) return;
-  em = 1;
+  stopAuto();
+  $("edit").className = "f" + fl(t.p);
   $("edt").textContent = `${S.match.names[t.p]}, pil ${ei + 1}`;
   $("eddel").hidden = !d;
   const o = options(d),
     ph = d && photos.get(d.k);
-  $("fix").hidden = !ph && o.length < 2;
-  $("fix").className = ph ? "" : "nop";
+  $("alts").hidden = o.length < 2;
   $("alts").innerHTML = o
     .map((a, j) => `<button data-n="${a.n}" data-m="${a.m}">${lab(a)}${j ? "" : "<small>stämmer</small>"}</button>`)
     .join("");
-  $("phs").textContent = ph ? "Välj rätt poäng, eller dra krysset till pilens spets." : o.length > 1 ? "Välj rätt poäng." : "Vad blev det?";
-  $("phuse").hidden = true;
+  $("phs").textContent = d?.r
+    ? `Kameran läste ${lab({ n: d.r[0], m: d.r[1] })}. Vad blev det?`
+    : d
+      ? `Står som ${lab(d)}. Tryck där pilen sitter.`
+      : "Tryck där pilen sitter.";
   cross = ph ? { ph, x: 0.5, y: 0.5 } : null;
-  drawPhoto();
-  pad();
+  $("how2").hidden = !ph;
+  paintBoard($("eboard"), { aim: d ? [d] : [] });
+  editView(ph ? "photo" : "board");
   if (!$("edit").open) $("edit").showModal();
+  $("edit").scrollTop = 0;
 }
+// Rätta i bilden kameran tog, eller på den ritade tavlan
+function editView(v) {
+  $("how2").innerHTML = segs(
+    [
+      ["På bilden", "photo"],
+      ["På tavlan", "board"],
+    ],
+    v,
+  );
+  const ph = v === "photo";
+  $("phc").hidden = $("phuse").hidden = !ph;
+  $("eboard").toggleAttribute("hidden", ph);
+  $("phuse").disabled = !cross?.pick;
+  if (ph && !cross.pick) $("phuse").textContent = "Dra krysset till pilens spets";
+  drawPhoto();
+}
+$("how2").onclick = (e) => e.target.dataset.v && editView(e.target.dataset.v);
 // Rita tavlans trådar. to: mm på tavlan -> punkt på ritytan
 function wires(x, to) {
   x.beginPath();
@@ -350,7 +461,7 @@ function drawPhoto() {
     Y = cross.y * 480,
     ph = cross.ph;
   x.drawImage(ph.cv, 0, 0, 480, 480);
-  x.strokeStyle = "rgba(255, 210, 63, 0.75)";
+  x.strokeStyle = "rgba(255, 203, 0, 0.75)";
   x.lineWidth = 1.5;
   wires(x, (u, v) => {
     const [a, b] = ph.at(u / RMM, v / RMM);
@@ -358,7 +469,7 @@ function drawPhoto() {
   });
   for (const [c, w] of [
     ["#000", 7],
-    ["#ffd23f", 3],
+    ["#ffcb00", 3],
   ]) {
     x.strokeStyle = c;
     x.lineWidth = w;
@@ -408,25 +519,45 @@ function aimAt(x, y) {
     b = p.board(p.cx + (cross.x - 0.5) * p.w, p.cy + (cross.y - 0.5) * p.w),
     q = scoreAt(...b);
   cross.pick = { ...q, at: b };
-  $("phuse").hidden = false;
+  $("phuse").disabled = false;
   $("phuse").textContent = `Använd ${lab(q)}`;
 }
-// Rättar du en kamerapil lär sig sidan om spetsarna mäts för kort eller för långt
-function learn(d, nw) {
-  if (d?.c?.[2] == null) return;
-  const [x, y, ax, ay] = d.c,
-    L = RMM * RMM;
-  let t = null;
-  if (nw.at) {
-    const ex = nw.at[0] - x,
-      ey = nw.at[1] - y,
-      a = (ex * ax + ey * ay) * L,
-      pp = Math.abs(ex * ay - ey * ax) * L;
-    if (Math.abs(a) < 10 && pp < 6) t = a;
-  } else
-    for (let k = 0.25; k <= 9 && t === null; k += 0.25)
-      for (const s of [1, -1]) if (t === null && same(scoreAt(x + ax * k * s, y + ay * k * s), nw)) t = s * (k + 0.5);
-  if (t !== null) S.adj = Math.max(-4, Math.min(4, (S.adj || 0) + 0.3 * t));
+// ---------- Lär av kasten ----------
+// Alla lästa pilar sparas med vad de till slut räknades som, även de som var rätt. Av många pilar syns det om spetsarna
+// mäts lite för kort eller för långt, och då flyttas de lika mycket längs pilen.
+function remember(t) {
+  const L = (S.tips ||= []);
+  for (const d of t.d) {
+    if (!d.raw || !d.r) continue;
+    const q = { k: d.k, p: d.raw, l: d.lit ? 1 : 0, n: d.n, m: d.m };
+    if (d.at) q.t = +(((d.at[0] - d.raw[0]) * d.raw[2] + (d.at[1] - d.raw[1]) * d.raw[3]) * RMM * RMM).toFixed(1);
+    const i = L.findIndex((o) => o.k === d.k);
+    i < 0 ? L.push(q) : (L[i] = q);
+  }
+  if (L.length > 150) L.splice(0, L.length - 150);
+  S.adj = [bias(0), bias(1)];
+}
+// Den förskjutning i mm längs pilen som bäst förklarar vad pilarna räknades som
+function bias(lit) {
+  const L = (S.tips || []).filter((q) => q.l === lit);
+  if (L.length < 8) return 0;
+  let best = 0,
+    top = -1e9;
+  for (let t = -6; t <= 6; t += 0.5) {
+    let v = (-t * t) / 12.5;
+    for (const q of L) {
+      if (q.t != null && Math.abs(q.t) < 12) {
+        v -= Math.min(6, (t - q.t) ** 2 / 3);
+        continue;
+      }
+      const [x, y, ax, ay] = q.p;
+      let p = 0;
+      for (let e = -5; e <= 5; e++) if (same(scoreAt(x + ax * (t + e), y + ay * (t + e)), q)) p += Math.exp((-e * e) / 8) / 5.01;
+      v += Math.log(0.04 + 0.96 * Math.min(1, p));
+    }
+    if (v > top) ((top = v), (best = t));
+  }
+  return best;
 }
 // Lästes 13 när det var 12? Då är det inte spetsen som är fel utan var 20 sitter, och alla pilar blir fel.
 let twist = null;
@@ -460,6 +591,7 @@ $("twyes").onclick = async () => {
     if (!d.c || d.c[2] == null) continue;
     const [x, y, u, v] = d.c;
     d.c = [x * c - y * s, x * s + y * c, u * c - v * s, u * s + v * c];
+    delete d.raw;
     if (d.k === t.skip || !same(d, { n: d.r[0], m: d.r[1] })) continue;
     const D = scoreAt(d.c[0], d.c[1]);
     d.n = D.n;
@@ -506,10 +638,10 @@ function setDart(nw, ti = et, i = ei) {
   }
   mark();
   const off = old?.c && old.r && !nw.at && nw.n ? gap(old.c, nw) : 0;
-  if (off < 7) learn(old, nw);
   if (!askTwist(old, nw, ti) && off > 6 && stream && crop && ti === M.turns.length - 1) recheck(old.k);
   const d = { n: nw.n, m: nw.m, k: old?.k || ++kid };
   if (old?.r) d.r = old.r;
+  if (old?.raw) Object.assign(d, { raw: old.raw, lit: old.lit }, nw.at ? { at: nw.at.map((v) => +v.toFixed(4)) } : {});
   if (old?.c) d.c = nw.at ? [nw.at[0], nw.at[1], old.c[2], old.c[3]] : old.c;
   if (old) logFail(old, d, nw.at);
   t.d[Math.min(i, t.d.length)] = d;
@@ -519,19 +651,19 @@ function setDart(nw, ti = et, i = ei) {
   render();
   const c = calc(M);
   if (c.win >= 0) return winner(c);
+  armAuto(c);
   const r = c.rows[ti];
   Sound.say(["corr", ...(r?.lock ? Caller.score(r.sum, r.bust) : [Caller.dart(d)])], "Correction. " + (r?.lock ? r.sum : lab(d)));
 }
-const pickTile = (e) => {
+$("darts").onclick = $("hl").onclick = (e) => {
   const b = e.target.closest("button");
-  if (!b) return;
-  if (b.dataset.t != null) openEdit(+b.dataset.t, +b.dataset.i);
-  else if (b.className === "all") {
-    $("hist").showModal();
-    drawHist();
-  }
+  if (b) openEdit(+b.dataset.t, +b.dataset.i);
 };
-$("darts").onclick = $("last").onclick = $("hl").onclick = pickTile;
+$("panels").onclick = (e) => e.target.closest(".lr") && openHist();
+function openHist() {
+  $("hist").showModal();
+  drawHist();
+}
 $("quick").onclick = (e) => {
   const b = e.target.closest("button");
   if (!b) return;
@@ -539,23 +671,36 @@ $("quick").onclick = (e) => {
     i = +b.dataset.i;
   b.dataset.n == null ? openEdit(T, i) : setDart({ n: +b.dataset.n, m: +b.dataset.m }, T, i);
 };
-$("mult").onclick = (e) => {
-  const m = e.target.dataset.m;
-  if (m) {
-    em = +m;
-    pad();
+// Ett tryck på tavlan är en pil. Gå på tangentbord med Enter.
+const onBoard = (el, f) => {
+  const go = (e) => {
+    const { n, m } = e.target.dataset;
+    if (m == null) return;
+    e.preventDefault();
+    f({ n: +n, m: +m });
+  };
+  el.onclick = go;
+  el.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && go(e);
+};
+$("board").innerHTML = boardPad(false);
+$("eboard").innerHTML = boardPad(true);
+onBoard($("board"), (D) => {
+  const c = calc(S.match);
+  if (c.win >= 0) return;
+  if (c.lock) {
+    if (stream) return;
+    next(true); // rundan är full, så det här är nästa spelares första pil
   }
-};
-$("nums").onclick = (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  const n = +b.dataset.n;
-  setDart(n ? { n, m: +b.dataset.m || em } : { n: 0, m: 0 });
-};
+  const d = addDart(D);
+  navigator.vibrate?.(12);
+  if (d) after(d);
+});
+onBoard($("eboard"), (D) => setDart(D));
 $("alts").onclick = (e) => {
   const b = e.target.closest("button");
   if (b) setDart({ n: +b.dataset.n, m: +b.dataset.m });
 };
+$("edmiss").onclick = () => setDart({ n: 0, m: 0 });
 $("phuse").onclick = () => cross?.pick && setDart(cross.pick);
 $("eddel").onclick = () => {
   mark();
@@ -573,9 +718,10 @@ $("eddel").onclick = () => {
 $("edit").addEventListener("close", () => {
   const c = S.match && calc(S.match);
   if (c && c.win >= 0) winner(c);
+  else if (c) armAuto(c);
 });
 for (const b of document.querySelectorAll("[data-close]")) b.onclick = () => b.closest("dialog").close();
-for (const i of ["edit", "hist", "sp"])
+for (const i of ["edit", "hist", "sp", "menu", "rule", "player", "help", "cams"])
   $(i).addEventListener("click", (e) => {
     if (e.target === $(i)) $(i).close();
   });
@@ -584,25 +730,20 @@ $("miss").onclick = () => {
   if (d) after(d);
 };
 $("undo").onclick = undo;
-$("next").onclick = () => next(false);
+$("next").onclick = () => next(false, !!(stream && calc(S.match).lock));
 
 // ---------- Ljudinställningar ----------
 async function soundUI() {
-  $("spon").innerHTML = $("spon2").innerHTML = segs(
-    [
-      ["På", 1],
-      ["Av", 0],
-    ],
-    S.voice ? 1 : 0,
-  );
+  $("voice").checked = !!S.voice;
+  $("says").inert = !S.voice;
   for (const k of ["dart", "left", "route"]) $("say" + k).checked = !!S.say[k];
   $("sayroute").disabled = !S.say.left;
   $("crowd").checked = S.crowd;
   $("music").checked = S.music;
-  $("snd")
-    .querySelector("use")
-    .setAttribute("href", S.voice ? "#i-sp" : "#i-mu");
-  $("snd").setAttribute("aria-label", S.voice ? "Ljud, speaker på" : "Ljud, speaker av");
+  for (const b of [$("snd"), $("more")]) {
+    b.querySelector("use").setAttribute("href", S.voice ? "#i-sp" : "#i-mu");
+    b.setAttribute("aria-label", S.voice ? "Ljud, speaker på" : "Ljud, speaker av");
+  }
   const own = Object.fromEntries((await Store.all("songs")).map((s) => [s.id, s.name]));
   $("songs").innerHTML = [
     ["leg", "Leg klart"],
@@ -615,10 +756,8 @@ async function soundUI() {
     )
     .join("");
 }
-$("spon").onclick = $("spon2").onclick = (e) => {
-  const v = e.target.dataset.v;
-  if (v == null) return;
-  S.voice = v === "1";
+$("voice").onchange = (e) => {
+  S.voice = e.target.checked;
   save();
   soundUI();
   if (S.voice) Sound.say(["gameon"], "Game on!");
@@ -667,8 +806,9 @@ const test = () => {
   Sound.cheer("big");
   Sound.say(["c180a", n, "req", "n121"], "One hundred and eighty!");
 };
-$("listen").onclick = $("listen2").onclick = test;
+$("listen2").onclick = test;
 $("snd").onclick = $("more").onclick = () => {
+  Sound.unlock();
   soundUI();
   $("sp").showModal();
 };
@@ -724,7 +864,13 @@ $("stats").onclick = async (e) => {
 };
 
 // ---------- Startsidan ----------
+const names = () => S.names.map((n, i) => n.trim() || "Spelare " + (i + 1));
+let past = []; // sparade matcher, för snitt och kända namn
+const openMatch = () => !!S.match && (S.match.done.length > 0 || S.match.turns.some((t) => t.d.length));
 function setup() {
+  const M = S.match,
+    open = openMatch(),
+    c = open ? calc(M) : null;
   $("game").innerHTML = segs(
     [
       ["301", "301"],
@@ -734,6 +880,72 @@ function setup() {
     ],
     S.game,
   );
+  $("players").innerHTML = names()
+    .map((n, i) => {
+      const st = past.length
+          ? Stats.total(
+              past.filter((r) => r.names.some((q) => key(q) === key(n))),
+              n,
+            )
+          : null,
+        a = st && avg(st);
+      const info = c
+        ? (c.X ? c.P[i].rem + " kvar" : c.P[i].pts + " poäng") +
+          (M.needL > 1 || M.needS > 1 ? ", " + (M.needS > 1 ? M.sets[i] + " set, " : "") + M.legs[i] + " leg" : "")
+        : a != null
+          ? `Snitt ${nr(a)}`
+          : "Namn och flight";
+      return `<button class="pc f${fl(i)}" data-i="${i}" aria-label="${esc(n)}. ${info}. Ändra"><b>${esc(n)}</b><small><svg><use href="#i-pe"/></svg>${info}</small>${flight(fl(i))}</button>`;
+    })
+    .join("");
+  const legs = `först till ${S.needL} leg`,
+    out = S.game === "cricket" ? "" : S.out === "double" ? "Dubbel ut" : "Rak ut",
+    len = S.needS > 1 ? `först till ${S.needS} set, ${S.needL} leg per set` : S.needL > 1 ? legs : "ett leg";
+  $("rulet").textContent = open
+    ? [gname(M.game), out.toLowerCase(), M.needS > 1 && `set ${M.setNo + 1}`, `leg ${M.legNo + 1}`].filter(Boolean).join(", ")
+    : out
+      ? `${out}, ${len}`
+      : len[0].toUpperCase() + len.slice(1);
+  $("rules").disabled = open;
+  $("game").hidden = open;
+  $("addp").hidden = open || S.names.length >= 4;
+  $("cam").textContent = open ? "Fortsätt med kamera" : "Starta med kamera";
+  $("fresh").hidden = !open;
+  soundUI();
+  rules();
+  fitNames();
+  tint(null);
+}
+function fitNames() {
+  for (const b of $("players").children) {
+    const w = b.clientWidth,
+      h = b.clientHeight;
+    if (h) fit(b.querySelector("b"), w - Math.min(h * 0.95, w * 0.42) - 34, Math.min(h * 0.34, 84), 150, 74);
+  }
+}
+const loadPast = () =>
+  Store.all("matches").then((all) => {
+    past = all;
+    if (!$("setup").hidden) setup();
+  });
+$("fresh").onclick = () => {
+  keepScore();
+  S.match = null;
+  save();
+  setup();
+  loadPast();
+};
+// Ändras något som gäller själva matchen börjar en ny. Den gamla ligger kvar i statistiken.
+const change = (f) => {
+  if (openMatch()) keepScore();
+  f();
+  S.match = null;
+  save();
+  setup();
+};
+$("game").onclick = (e) => e.target.dataset.v && change(() => (S.game = e.target.dataset.v));
+// ---------- Regler ----------
+function rules() {
   $("out").innerHTML = segs(
     [
       ["Dubbel ut", "double"],
@@ -748,54 +960,89 @@ function setup() {
   ]
     .map(
       ([k, w, t]) =>
-        `<div><span>${t}<small>${S[k] === 1 ? `Ett ${w} avgör` : `Bäst av ${S[k] * 2 - 1}`}</small></span><button data-k="${k}" data-d="-1" aria-label="Färre ${w}" ${S[k] < 2 ? "disabled" : ""}>–</button><b>${S[k]}</b><button data-k="${k}" data-d="1" aria-label="Fler ${w}" ${S[k] > (k === "needL" ? 10 : 6) ? "disabled" : ""}>+</button></div>`,
+        `<div><span>${t}<small>${S[k] === 1 ? `Ett ${w} avgör` : `Bäst av ${S[k] * 2 - 1}`}</small></span><button data-k="${k}" data-d="-1" aria-label="Färre ${w}" ${S[k] < 2 ? "disabled" : ""}>−</button><b>${S[k]}</b><button data-k="${k}" data-d="1" aria-label="Fler ${w}" ${S[k] > (k === "needL" ? 10 : 6) ? "disabled" : ""}>+</button></div>`,
     )
     .join("");
-  $("players").innerHTML = S.names
-    .map(
-      (n, i) =>
-        `<div class="pl p${i}"><i style="background:var(--pc)"></i><input id="p${i}" maxlength="16" aria-label="Spelare ${i + 1}" value="${esc(n)}">${S.names.length > 1 ? `<button data-d="${i}" aria-label="Ta bort spelare ${i + 1}">Ta bort</button>` : ""}</div>`,
-    )
-    .join("");
-  $("addp").hidden = S.names.length >= 4;
-  soundUI();
-  const M = S.match,
-    open = M && (M.done.length || M.turns.some((t) => t.d.length));
-  $("cam").textContent = open ? "Fortsätt med kamera" : "Starta med kamera";
-  $("fresh").hidden = !open;
-  if (open) $("fresh").textContent = `Avsluta pågående ${M.names.join(" – ")}`;
 }
-$("fresh").onclick = () => {
-  keepScore();
-  S.match = null;
-  save();
-  setup();
-};
-// Ändras något som gäller själva matchen börjar en ny. Den gamla ligger kvar i statistiken.
-const change = (f) => {
-  keepScore();
-  f();
-  S.match = null;
-  save();
-  setup();
-};
-$("game").onclick = (e) => e.target.dataset.v && change(() => (S.game = e.target.dataset.v));
+$("rules").onclick = () => $("rule").showModal();
 $("out").onclick = (e) => e.target.dataset.v && change(() => (S.out = e.target.dataset.v));
 $("len").onclick = (e) => {
   const { k, d } = e.target.dataset;
   if (k) change(() => (S[k] += +d));
 };
-$("players").oninput = (e) => {
-  S.names[+e.target.id.slice(1)] = e.target.value;
+// ---------- Spelare: namn, flight och ordning ----------
+let who = 0;
+function openPlayer(i) {
+  who = i;
+  drawPlayer();
+  $("pname").value = S.names[i];
+  $("player").showModal();
+}
+function drawPlayer() {
+  $("player").className = "f" + fl(who);
+  $("flights").innerHTML = FLIGHTS.map(
+    (n, k) => `<button data-k="${k}" class="f${k}" aria-label="${n}" aria-pressed="${k === fl(who)}">${flight(k)}</button>`,
+  ).join("");
+  const count = new Map();
+  for (const r of past) for (const n of r.names) if (!/^Spelare \d$/.test(n)) count.set(key(n), [n, (count.get(key(n))?.[1] || 0) + 1]);
+  const free = [...count.values()].filter(([n]) => !S.names.some((q) => key(q) === key(n))).sort((a, b) => b[1] - a[1]);
+  $("known").innerHTML = free
+    .slice(0, 8)
+    .map(([n]) => `<button data-n="${esc(n)}">${esc(n)}</button>`)
+    .join("");
+  const open = openMatch();
+  $("pfirst").hidden = open || who === 0;
+  $("pdrop").hidden = open || S.names.length < 2;
+}
+function rename(n) {
+  S.names[who] = n;
   if (S.match?.names.length === S.names.length) S.match.names = names();
   save();
-};
-const names = () => S.names.map((n, i) => n.trim() || "Spelare " + (i + 1));
+  setup();
+}
 $("players").onclick = (e) => {
-  const d = e.target.dataset.d;
-  if (d != null) change(() => S.names.splice(+d, 1));
+  const b = e.target.closest("button");
+  if (b) openPlayer(+b.dataset.i);
 };
-$("addp").onclick = () => change(() => S.names.push("Spelare " + (S.names.length + 1)));
+$("pname").oninput = (e) => rename(e.target.value);
+$("pname").onfocus = (e) => /^Spelare \d$/.test(e.target.value) && e.target.select();
+$("pname").onkeydown = (e) => e.key === "Enter" && $("player").close();
+$("known").onclick = (e) => {
+  const n = e.target.dataset.n;
+  if (!n) return;
+  $("pname").value = n;
+  rename(n);
+  drawPlayer();
+};
+$("flights").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const k = +b.dataset.k,
+    o = S.fl.indexOf(k);
+  if (o >= 0) S.fl[o] = fl(who); // två spelare kan inte ha samma flight: byt med den andra
+  S.fl[who] = k;
+  save();
+  setup();
+  drawPlayer();
+};
+$("pfirst").onclick = () => {
+  change(() => {
+    S.names.unshift(...S.names.splice(who, 1));
+    S.fl.unshift(...S.fl.splice(who, 1));
+  });
+  $("player").close();
+};
+$("pdrop").onclick = () => {
+  change(() => {
+    S.names.splice(who, 1);
+    S.fl.push(...S.fl.splice(who, 1)); // flighten blir ledig igen
+  });
+  $("player").close();
+};
+$("addp").onclick = () => {
+  change(() => S.names.push("Spelare " + (S.names.length + 1)));
+  openPlayer(S.names.length - 1);
+};
 function begin() {
   const fresh = !S.match;
   if (fresh) S.match = newMatch({ game: S.game, out: S.out, names: names(), needL: S.needL, needS: S.needS });
@@ -805,10 +1052,59 @@ function begin() {
   render();
   soundUI();
   lock();
+  guard();
   const c = calc(S.match);
   if (c.win >= 0) winner(c);
   else if (fresh) Caller.leg(S.match);
 }
+// Bakåtknappen på mobilen öppnar menyn i stället för att lämna matchen
+function guard() {
+  try {
+    if (history.state !== "spel") history.pushState("spel", "");
+  } catch {}
+}
+addEventListener("popstate", () => {
+  if ($("play").hidden && $("calib").hidden) return;
+  guard();
+  if (!$("play").hidden && !document.querySelector("dialog[open]")) openMenu();
+});
+function openMenu() {
+  const M = S.match;
+  stopAuto();
+  $("menut").textContent = "Paus";
+  $("menus").textContent = [
+    gname(M.game),
+    M.game !== "cricket" && (M.out === "double" ? "dubbel ut" : "rak ut"),
+    M.needS > 1 && `set ${M.setNo + 1}`,
+    `leg ${M.legNo + 1}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  $("mcam").hidden = !stream;
+  $("recal").textContent = stream ? "Rikta in kameran igen" : "Starta kameran";
+  $("full").hidden = !document.fullscreenEnabled;
+  $("full").textContent = document.fullscreenElement ? "Lämna helskärm" : "Helskärm";
+  $("menu").showModal();
+}
+$("menub").onclick = openMenu;
+$("menu").addEventListener("close", () => S.match && !$("play").hidden && armAuto(calc(S.match)));
+$("mcam").onclick = () => {
+  $("menu").close();
+  openCam();
+};
+$("mhist").onclick = () => {
+  $("menu").close();
+  openHist();
+};
+$("msnd").onclick = () => {
+  $("menu").close();
+  $("snd").onclick();
+};
+$("full").onclick = () => {
+  $("menu").close();
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+};
 let wl = null;
 async function lock() {
   try {
@@ -821,25 +1117,29 @@ document.addEventListener("visibilitychange", () => {
   if (Sound.ctx) Sound.unlock();
 });
 $("quit").onclick = () => {
+  $("menu").close();
   keepScore();
+  stopAuto();
   stopCam();
   Sound.hush();
   Sound.stopTune();
   try {
     wl?.release();
   } catch {}
-  setup();
   show("setup");
+  setup();
+  loadPast();
 };
 $("nocam").onclick = () => {
   Sound.unlock();
   stopCam();
-  status("Utan kamera", "");
+  status(HAND, "");
   begin();
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-26";
+const VERSION = "2026-12-27",
+  EYE = "2026-12-27"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
   v: null,
@@ -1017,7 +1317,7 @@ function fail(t) {
   $("err").hidden = false;
   stopCam();
   show("setup");
-  $("err").scrollIntoView({ block: "center" });
+  setup();
 }
 function stopCam() {
   run++;
@@ -1025,7 +1325,7 @@ function stopCam() {
   stream?.getTracks().forEach((t) => t.stop());
   stream = track = crop = null;
   cam = { darts: 0, pre: null, gen: 0 };
-  $("thumb").hidden = true;
+  $("thumb").hidden = $("shot").hidden = true;
 }
 $("cam").onclick = async () => {
   Sound.unlock();
@@ -1036,9 +1336,12 @@ $("cam").onclick = async () => {
     return fail("Webbläsaren släpper inte fram kameran här. Öppna sidan i Chrome eller Safari via en https-adress.");
   $("cam").disabled = true;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } },
+    const v = { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } },
+      ask = (video) => navigator.mediaDevices.getUserMedia({ audio: false, video });
+    // zoom: true ber om att få styra kamerans zoom. Säger webbläsaren nej av det skälet går det bra utan.
+    stream = await ask({ ...v, zoom: true }).catch((e) => {
+      if (["NotFoundError", "NotReadableError"].includes(e.name)) throw e;
+      return ask(v);
     });
   } catch (e) {
     return fail(
@@ -1065,6 +1368,7 @@ $("cam").onclick = async () => {
   const cap = track.getCapabilities?.() || {};
   $("torch").hidden = !cap.torch;
   $("zoomw").hidden = !cap.zoom;
+  zoomer = { n: 0, back: null, own: false };
   if (cap.zoom) {
     const z = $("zoom");
     z.min = cap.zoom.min;
@@ -1074,24 +1378,107 @@ $("cam").onclick = async () => {
   }
   openCal();
 };
-$("zoom").oninput = (e) => {
-  track?.applyConstraints({ advanced: [{ zoom: +e.target.value }] }).catch(() => {});
+// ---------- Zoom ----------
+// Kameran zoomar själv in tills tavlan fyller bilden. Fler bildpunkter per millimeter ger säkrare poäng.
+let zoomer = { n: 0, back: null, own: false }; // antal försök, zoomen dessförinnan, spelaren har dragit själv
+async function setZoom(z) {
+  try {
+    await track.applyConstraints({ advanced: [{ zoom: z }] });
+  } catch {
+    return false;
+  }
+  $("zoom").value = z;
   touched = false;
   pts = null;
+  await Vision.ask({ t: "fresh" });
+  return true;
+}
+// Hur många gånger större tavlan kan bli innan den eller pilarna hamnar utanför bild. mid: om den stod mitt i bilden
+function room(mid) {
+  const W = vw(),
+    H = vh(),
+    Hm = homography(CAL, pts),
+    [x0, y0, x1, y1] = reach(Hm, makeGeom(Hm, W, H, W / 2, H / 2), S0(pts) * 0.08, 125);
+  return mid
+    ? Math.min(W / (x1 - x0), H / (y1 - y0))
+    : Math.min(W / 2 / Math.max(W / 2 - x0, x1 - W / 2), H / 2 / Math.max(H / 2 - y0, y1 - H / 2));
+}
+async function autoZoom() {
+  const c = track?.getCapabilities?.().zoom;
+  if (!c || zoomer.own || zoomer.n > 4) return false;
+  const now = track.getSettings().zoom || 1,
+    g = geom(),
+    want = Math.min(1200 / Math.max(g.cw, g.ch), room(), 2.2),
+    z = Math.max(c.min, Math.min(c.max, now * want));
+  if (z / now < 1.12 && (z / now > 0.94 || !zoomer.n)) return false;
+  zoomer.n++;
+  zoomer.back = now;
+  if (!(await setZoom(z))) {
+    zoomer.n = 9;
+    return false;
+  }
+  say("Zoomar in", "Så att varje millimeter på tavlan syns tydligt.");
+  await new Promise((ok) => setTimeout(ok, 700)); // kameran ställer om skärpa och ljus
+  return true;
+}
+$("zoom").oninput = (e) => {
+  zoomer.own = true;
+  setZoom(+e.target.value);
+  say("Letar efter tavlan", "");
   draw();
 };
 let torch = false;
 $("torch").onclick = () => {
   torch = !torch;
   track?.applyConstraints({ advanced: [{ torch }] }).catch(() => {});
-  $("torch").textContent = torch ? "Släck lampan" : "Lampa";
+  $("torch").textContent = torch ? "Släck lampan" : "Tänd lampan";
 };
 
 // ---------- Rikta in ----------
 const vw = () => vid.videoWidth,
   vh = () => vid.videoHeight,
   NAMES = ["20|1", "6|10", "3|19", "11|14"];
-const msg = (t) => ($("calmsg").textContent = t);
+// Rubrik, en rad om vad du gör nu, och fyra saker som ska stämma
+function say(h, t) {
+  $("calh").textContent = h;
+  $("calmsg").textContent = t;
+  const g = pts && geom().G,
+    li = (n, ok) => `<li class="${ok == null ? "" : ok ? "ok" : "no"}">${n}</li>`;
+  $("checks").innerHTML =
+    li("Tavlan", pts ? true : null) +
+    li("Siffrorna", pts ? !(how === "guess" || ask20) : null) +
+    li("Ljuset", pts ? !!fine : null) +
+    li("Avståndet", g ? g.s >= 1 && g.tilt <= 76 : null);
+  $("caldone").disabled = !pts;
+  $("caldone").textContent = pts ? "Spela" : "Väntar på tavlan";
+}
+const NEAR = "Dra varje punkt till trådkorset mellan talen, på dubbelringens ytterkant.";
+// Zooma in på tavlan när den är hittad, så att rutnätet går att granska
+let zoomed = 1;
+function lensTo() {
+  const L = $("lens"),
+    b = $("stage").getBoundingClientRect(),
+    W = vw(),
+    H = vh();
+  if (drag || touched) return;
+  if (!pts || !W || !b.width) {
+    zoomed = 1;
+    L.style.transform = "";
+    return;
+  }
+  const k = Math.min(b.width / W, b.height / H),
+    c = app(homography(CAL, pts), 0, 0),
+    R = Math.max(...pts.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]))) * 1.42 * k,
+    z = Math.max(1, Math.min(4, Math.min(b.width, b.height) / 2 / R)),
+    x = (W / 2 - c[0]) * k * z,
+    y = (H / 2 - c[1]) * k * z;
+  // små darrningar får inte flytta bilden
+  if (L.style.transform && Math.abs(z - zoomed) < 0.06 && Math.hypot(x - lensTo.x, y - lensTo.y) < 8) return;
+  lensTo.x = x;
+  lensTo.y = y;
+  zoomed = z;
+  L.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${z.toFixed(3)})`;
+}
 function openCal() {
   run++;
   clearTimeout(timer);
@@ -1099,9 +1486,12 @@ function openCal() {
   touched = false;
   dir20 = null;
   tries = 0;
+  if (!zoomer.own) zoomer = { n: 0, back: null, own: false };
   show("calib");
   lock();
-  msg("Letar efter tavlan …");
+  guard();
+  tint(null);
+  say("Letar efter tavlan", "Rikta bakkameran så att hela tavlan syns.");
   draw();
   seek();
 }
@@ -1119,10 +1509,24 @@ async function seek() {
       tries = 0;
       ({ pts, lens, fine, how } = f);
       ask20 = f.ask;
+      if (await autoZoom()) {
+        if (id !== run || $("calib").hidden) return;
+        draw();
+        timer = setTimeout(seek, 50);
+        return;
+      }
+      zoomer.back = null;
       verdict();
     } else if (!pts || ++tries > 3) {
       pts = null;
-      msg("Hittar inte tavlan än. Hela tavlan ska synas i bra ljus. Annars: dra punkterna till ytterkanten av dubbelringen vid talen.");
+      // hittas den inte efter en inzoomning: backa och nöj dig med det
+      if (zoomer.back && ++tries > 3) {
+        const z = zoomer.back;
+        zoomer = { n: 9, back: null, own: false };
+        tries = 0;
+        await setZoom(z);
+      } else if (!zoomer.own && !zoomer.back && tries++ === 6) await setZoom(track?.getCapabilities?.().zoom?.min || 1); // mobilen har flyttats: börja om utzoomad
+      say("Hittar inte tavlan än", "Hela tavlan ska synas i bra ljus. Du kan också dra de fyra punkterna till dubbelringens ytterkant.");
     }
     draw();
   }
@@ -1130,19 +1534,20 @@ async function seek() {
 }
 const geom = () => cropFor(pts, lens, vw(), vh(), 1000);
 function verdict() {
-  const g = geom().G;
-  msg(
-    g.s < 1
-      ? "Tavlan är liten i bild. Flytta närmare eller zooma in."
-      : g.tilt > 76
-        ? "Kameran ser tavlan nästan från kanten. Flytta den lite mer framför."
-        : !fine
-          ? "Tavlan hittad, men trådarna syns dåligt. Tänd mer ljus för säkrare poäng."
+  const c = geom(),
+    g = c.G;
+  say(
+    ...(Math.max(c.cw, c.ch) < 800 && track?.getCapabilities?.().zoom && room(true) / room() > 1.25
+      ? ["Få in tavlan i mitten", "Vrid mobilen lite så att tavlan hamnar mitt i bilden. Då kan kameran zooma in mer."]
+      : g.s < 1
+        ? ["Flytta mobilen närmare", "Tavlan är liten i bild. Då är det svårt att se exakt var spetsen sitter."]
+        : g.tilt > 76
+          ? ["För snett", "Kameran ser tavlan nästan från kanten. Flytta den lite mer framför."]
           : how === "guess" || ask20
-            ? "Stämmer de gula siffrorna med tavlans? Annars: tryck på 20 på tavlan. Ta sedan bort alla pilar."
-            : how === "digits"
-              ? "Tavlan hittad och siffrorna lästa. Ta bort alla pilar. Stämmer inte de gula siffrorna? Tryck på 20 på tavlan."
-              : "Tavlan hittad. Ta bort alla pilar. Stämmer inte de gula siffrorna? Tryck på 20 på tavlan.",
+            ? ["Stämmer siffrorna?", "Jämför de gula siffrorna med tavlans. Om de är fel: tryck på 20 på tavlan."]
+            : !fine
+              ? ["Tänd mer ljus", "Trådarna syns dåligt. Det går att spela, men poängen blir osäkrare."]
+              : ["Tavlan är hittad", "Ta bort alla pilar och tryck på Spela. Fel siffror? Tryck på 20 på tavlan."]),
   );
 }
 let drag = null,
@@ -1153,6 +1558,7 @@ function draw() {
     o = $("ov");
   o.setAttribute("viewBox", `0 0 ${W} ${H}`);
   o.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  lensTo();
   if (!vw()) {
     o.innerHTML = "";
     return;
@@ -1161,7 +1567,7 @@ function draw() {
   if (!pts && touched) pts = P;
   const h = homography(CAL, P),
     b = $("stage").getBoundingClientRect(),
-    u = 1 / Math.min(b.width / W, b.height / H),
+    u = 1 / Math.min(b.width / W, b.height / H) / zoomed,
     D = 57.2958;
   const ring = (r) =>
     "M" +
@@ -1198,10 +1604,15 @@ function draw() {
     ).join("");
   o._P = P;
 }
+// Hur många skärmpunkter en bildpunkt är, och var i kamerabilden ett tryck hamnade
+const ovBox = () => {
+  const b = $("ov").getBoundingClientRect(),
+    k = Math.min(b.width / vw(), b.height / vh()) || 1;
+  return { k, x: b.left + (b.width - vw() * k) / 2, y: b.top + (b.height - vh() * k) / 2 };
+};
 const toV = (e) => {
-  const o = $("ov"),
-    p = new DOMPoint(e.clientX, e.clientY).matrixTransform(o.getScreenCTM().inverse());
-  return [p.x, p.y];
+  const b = ovBox();
+  return [(e.clientX - b.x) / b.k, (e.clientY - b.y) / b.k];
 };
 $("ov").onpointerdown = (e) => {
   if (!vw()) return;
@@ -1218,7 +1629,7 @@ $("ov").onpointerdown = (e) => {
     }
   });
   // bara ett tag nära en av punkterna får flytta den, annars räcker en stöt för att förstöra inriktningen
-  if (pts && !touched && b * ($("ov").getScreenCTM()?.a || 1) > 40) return;
+  if (pts && !touched && b * ovBox().k > 40) return;
   touched = true;
   lens = null;
   fine = false;
@@ -1227,7 +1638,7 @@ $("ov").onpointerdown = (e) => {
   $("ov").setPointerCapture(e.pointerId);
   $("loupe").hidden = false;
   move(e);
-  msg("Dra varje punkt till trådkorset mellan talen, på dubbelringens ytterkant.");
+  say("Rikta in för hand", NEAR);
 };
 function move(e) {
   if (!drag) return;
@@ -1269,7 +1680,8 @@ $("ov").onpointerup = $("ov").onpointercancel = async (e) => {
       dir20 = [v[0] - c[0], v[1] - c[1]];
       pts = upright(pts, ...dir20);
       how = "tap";
-      msg("20 är nu där du tryckte. Kolla att alla gula siffror stämmer och ta bort alla pilar.");
+      ask20 = false;
+      say("20 är flyttad", "Kolla att de gula siffrorna stämmer, ta bort alla pilar och tryck på Spela.");
     }
     return draw();
   }
@@ -1283,29 +1695,31 @@ $("ov").onpointerup = $("ov").onpointercancel = async (e) => {
     ({ pts, lens } = r);
     fine = true;
   }
-  msg(
-    r
-      ? "Linjerna drogs in exakt mot trådarna. Ta bort alla pilar."
-      : "Dra varje punkt till trådkorset mellan talen, på dubbelringens ytterkant.",
-  );
+  if (r) say("Rutnätet sitter", "Linjerna drogs in mot trådarna. Ta bort alla pilar och tryck på Spela.");
+  else say("Rikta in för hand", NEAR);
   draw();
 };
 $("auto").onclick = () => openCal();
+$("calhelp").onclick = () => $("help").showModal();
 $("calback").onclick = () => {
   stopCam();
-  if (S.match) {
-    status("Utan kamera", "");
+  if (openMatch()) {
+    status(HAND, "");
     show("play");
     render();
   } else {
-    setup();
     show("setup");
+    setup();
   }
 };
-$("recal").onclick = () => (stream ? openCal() : $("cam").onclick());
+$("recal").onclick = () => {
+  $("menu").close();
+  stopAuto();
+  stream ? openCal() : $("cam").onclick();
+};
 $("caldone").onclick = async () => {
   Sound.unlock();
-  if (!pts) return msg("Rikta in tavlan först: vänta tills linjerna dyker upp eller dra ut punkterna själv.");
+  if (!pts) return;
   const id = ++run;
   clearTimeout(timer);
   $("caldone").disabled = true;
@@ -1333,8 +1747,8 @@ function aim(gen) {
   cam = { darts: 0, pre: null, gen };
   shots = [];
   const t = G0.tilt;
-  if (Math.abs(t - (S.adjT ?? t)) > 12 || S.adjV !== VERSION) S.adj = 0;
-  S.adjV = VERSION;
+  if (Math.abs(t - (S.adjT ?? t)) > 12 || S.adjV !== EYE || !Array.isArray(S.adj)) ((S.adj = [0, 0]), (S.tips = []));
+  S.adjV = EYE;
   S.adjT = t;
 }
 // Mobilen har knuffats eller vridits: hitta tavlan igen utan att störa spelet
@@ -1381,6 +1795,7 @@ async function recheck(skipK) {
     const [x, y] = G0.fine(p.cx, p.cy),
       D = scoreAt(x, y);
     d.c = [x, y, d.c[2], d.c[3]];
+    if (d.raw) d.raw = d.c.map((v) => +v.toFixed(5));
     if (d.k === skipK || !same(d, { n: d.r[0], m: d.r[1] })) continue;
     d.n = D.n;
     d.m = D.m;
@@ -1397,57 +1812,60 @@ function status(t, c) {
   if (s.textContent !== t) s.textContent = t;
   s.className = c;
 }
-// Närbild av senaste pilen: spetsen, trådarna runt om och vad den räknades som
+// Närbild av senaste pilen, stor nog att se från kastlinjen: spetsen, trådarna runt om och vad den räknades som
 let closeup = null;
 function drawCloseup() {
   const p = photos.get(closeup.k),
     d = turn().d.find((q) => q.k === closeup.k) || S.match.turns.at(-2)?.d.find((q) => q.k === closeup.k);
   if (!p || !d) return false;
-  const x = $("thumb").getContext("2d"),
+  const x = $("shot").getContext("2d"),
     mm = 27, // så många mm åt varje håll
-    s = 130 / (mm * G0.s);
+    s = 260 / (mm * G0.s);
   x.fillStyle = "#000";
-  x.fillRect(0, 0, 260, 260);
+  x.fillRect(0, 0, 520, 520);
   const q = p.w / 480;
-  x.drawImage(p.cv, 240 - 130 / s / q, 240 - 130 / s / q, 260 / s / q, 260 / s / q, 0, 0, 260, 260);
-  x.strokeStyle = "#ffd23f";
-  x.lineWidth = 2;
+  x.drawImage(p.cv, 240 - 260 / s / q, 240 - 260 / s / q, 520 / s / q, 520 / s / q, 0, 0, 520, 520);
+  x.strokeStyle = "#ffcb00";
+  x.lineWidth = 2.5;
   wires(x, (u, v) => {
     const [a, b] = p.at(u / RMM, v / RMM);
-    return [130 + (a - p.cx) * s, 130 + (b - p.cy) * s];
+    return [260 + (a - p.cx) * s, 260 + (b - p.cy) * s];
   });
-  x.lineWidth = 5;
-  x.strokeStyle = "#000";
-  x.beginPath();
-  x.arc(130, 130, 13, 0, 7);
-  x.stroke();
-  x.lineWidth = 3;
-  x.strokeStyle = "#fff";
-  x.stroke();
-  x.font = "800 56px sans-serif";
+  for (const [c, w] of [
+    ["#000", 9],
+    ["#fff", 5],
+  ]) {
+    x.lineWidth = w;
+    x.strokeStyle = c;
+    x.beginPath();
+    x.arc(260, 260, 24, 0, 7);
+    x.stroke();
+  }
+  if (d.q) return true; // frågan under bilden säger vad det blev
+  x.font = "900 118px Anybody, Impact, sans-serif";
   x.textAlign = "center";
-  x.lineWidth = 9;
+  x.lineJoin = "round";
+  x.lineWidth = 20;
   x.strokeStyle = "#000";
   x.fillStyle = "#fff";
-  x.strokeText(lab(d), 130, 232);
-  x.fillText(lab(d), 130, 232);
+  x.strokeText(lab(d), 260, 470);
+  x.fillText(lab(d), 260, 470);
   return true;
 }
 function thumb() {
   const near = !!closeup && Date.now() < closeup.till && drawCloseup();
-  $("thumb").classList.toggle("near", near);
-  if (near) return;
-  closeup = null;
+  $("shot").hidden = !near;
+  if (!near) closeup = null;
   const x = $("thumb").getContext("2d"),
-    k = (260 / Math.min(crop.w, crop.h)) * 0.98,
-    ox = (260 - crop.w * k) / 2,
-    oy = (260 - crop.h * k) / 2;
+    k = (200 / Math.min(crop.w, crop.h)) * 0.98,
+    ox = (200 - crop.w * k) / 2,
+    oy = (200 - crop.h * k) / 2;
   x.fillStyle = "#000";
-  x.fillRect(0, 0, 260, 260);
+  x.fillRect(0, 0, 200, 200);
   x.drawImage(vid, crop.x0, crop.y0, crop.cw, crop.ch, ox, oy, crop.w * k, crop.h * k);
   for (let s of shots) {
     if (cam.pre) s = app(cam.pre, s[0], s[1]);
-    x.strokeStyle = "#ffd23f";
+    x.strokeStyle = "#ffcb00";
     x.lineWidth = 3;
     x.beginPath();
     x.arc(ox + s[0] * k, oy + s[1] * k, 7, 0, 7);
@@ -1493,7 +1911,13 @@ function snap(k, r) {
       H: G.H,
       s: f(G.s),
       tilt: f(G.tilt),
-      adj: f(S.adj || 0),
+      adj: S.adj,
+      raw: r.raw.map(f),
+      dir: [f(r.ax), f(r.ay)],
+      lit: r.lit,
+      cam: [vw(), vh(), track?.getSettings?.().zoom || 1],
+      crop: [crop.x0, crop.y0, crop.cw, crop.ch, crop.w, crop.h],
+      k1: G0 && lens ? +lens.k1.toFixed(4) : 0,
       darts: r.darts,
     },
   });
@@ -1514,7 +1938,7 @@ async function loop() {
       if (!ok) return (timer = setTimeout(loop, 400));
     }
     const c = calc(S.match);
-    const r = await Vision.ask({ t: "frame", now: t0, wait: c.lock || c.win >= 0 || skip, adj: S.adj || 0 }, [
+    const r = await Vision.ask({ t: "frame", now: t0, wait: c.lock || c.win >= 0 || skip, adj: S.adj }, [
       crop.x0,
       crop.y0,
       crop.cw,
@@ -1591,7 +2015,7 @@ function drawCam(r) {
     for (let i = 0; i < d.length; i += 4 * 97) l.push(d[i + 1]);
     drawCam.light = l.sort((a, b) => a - b)[Math.floor(l.length * 0.9)];
   }
-  x.strokeStyle = "#ffd23f";
+  x.strokeStyle = "#ffcb00";
   x.lineWidth = 1.5;
   x.beginPath();
   for (const q of [170, 162, 107, 99, 15.9])
@@ -1603,7 +2027,7 @@ function drawCam(r) {
   x.textAlign = "center";
   x.textBaseline = "middle";
   x.strokeStyle = "#000";
-  x.fillStyle = "#ffd23f";
+  x.fillStyle = "#ffcb00";
   x.lineWidth = 4;
   ORDER.forEach((n, i) => {
     const [u, v] = crop.G.toImage(0.79 * Math.sin(i * 0.314159), -0.79 * Math.cos(i * 0.314159));
@@ -1611,7 +2035,7 @@ function drawCam(r) {
     x.strokeText(n, u * k, v * k);
     x.fillText(n, u * k, v * k);
   });
-  x.strokeStyle = "#ffd23f";
+  x.strokeStyle = "#ffcb00";
   x.lineWidth = 3;
   for (let s of shots) {
     if (cam.pre) s = app(cam.pre, s[0], s[1]);
@@ -1635,10 +2059,20 @@ const openCam = () => {
   $("camt").textContent = "";
   $("cams").showModal();
 };
+// Närbilden: tryck för att ändra just den pilen
+function openShot() {
+  const T = S.match.turns,
+    ti = T.findLastIndex((t) => t.d.some((d) => d.k === closeup?.k));
+  if (ti >= 0)
+    openEdit(
+      ti,
+      T[ti].d.findIndex((d) => d.k === closeup.k),
+    );
+}
+$("shot").onclick = openShot;
 $("thumb").onclick = $("stat").onclick = openCam;
-$("thumb").onkeydown = (e) => {
-  if (e.key === "Enter" || e.key === " ") openCam();
-};
+$("thumb").onkeydown = (e) => (e.key === "Enter" || e.key === " ") && openCam();
+$("shot").onkeydown = (e) => (e.key === "Enter" || e.key === " ") && openShot();
 $("camre").onclick = () => {
   $("cams").close();
   $("recal").onclick();
@@ -1725,6 +2159,8 @@ async function react(r) {
     if (d) {
       d.c = [r.x, r.y, r.ax, r.ay];
       d.r = [D.n, D.m];
+      d.raw = [r.raw[0], r.raw[1], r.ax, r.ay].map((v) => +v.toFixed(5));
+      d.lit = r.lit;
       snap(d.k, r);
       closeup = { k: d.k, till: Date.now() + 4500 };
       after(d);
@@ -1739,8 +2175,8 @@ async function react(r) {
     status("Tavlan tom, kasta", "on");
   } else if (r.type === "ready") {
     if (!(r.darts && turn().d.at(-1)?.q)) status(r.darts ? "Redo för nästa pil" : "Redo, kasta", "on");
-  } else if (r.type === "wait") status("Hämta pilarna", "");
-  else if (r.type === "pull") status("Hämta alla pilar", "");
+  } else if (r.type === "wait") status("Hämta pilarna", "call");
+  else if (r.type === "pull") status("Hämta alla pilar", "call");
   else if (r.type === "blocked") status("Något skymmer tavlan", "warn");
   else if (r.type === "moved") {
     const ok = await reAim();
@@ -1756,34 +2192,11 @@ async function react(r) {
 }
 addEventListener("resize", () => {
   if (!$("calib").hidden) draw();
+  if (!$("play").hidden) sizes();
+  if (!$("setup").hidden) fitNames();
 });
 
-// ---------- Affischen på startsidan (och tavlan i statistiken) ----------
-function boardArt(quiet) {
-  const D = Math.PI / 180,
-    pt = (r, a) => [(r * Math.sin(a)).toFixed(1), (-r * Math.cos(a)).toFixed(1)].join(" "),
-    seg = (r0, r1, i) => {
-      const a = (i * 18 - 9) * D,
-        b = (i * 18 + 9) * D;
-      return `M${pt(r0, a)}L${pt(r1, a)}A${r1} ${r1} 0 0 1 ${pt(r1, b)}L${pt(r0, b)}A${r0} ${r0} 0 0 0 ${pt(r0, a)}Z`;
-    };
-  const P = { b: "", s: "", r: "", g: "" },
-    [cb, cs, cr, cg] = quiet ? ["#1e1a16", "#332c23", "#453b2e", "#453b2e"] : ["#1e1a16", "#e8d2a2", "#d42a35", "#0c7a4d"];
-  for (let i = 0; i < 20; i++) {
-    const e = i % 2 === 0;
-    P[e ? "b" : "s"] += seg(16, 170, i);
-    P[e ? "r" : "g"] += seg(99, 107, i) + seg(162, 170, i);
-  }
-  const fills = `<path d="${P.b}" fill="${cb}"/><path d="${P.s}" fill="${cs}"/><path d="${P.r}" fill="${cr}"/><path d="${P.g}" fill="${cg}"/><circle r="16" fill="${cg}" class="nb"/><circle r="6.5" fill="${cr}" class="nb"/>`;
-  if (quiet) return `<g class="bd">${fills}</g>`;
-  return `<circle r="225" fill="#0f0c0a"/>${fills}<g fill="none" stroke="#cfc8b8" stroke-width="1.2">${[6.5, 16, 99, 107, 162, 170].map((r) => `<circle r="${r}"/>`).join("")}<path d="${[...Array(20)].map((_, i) => `M${pt(16, (i * 18 + 9) * D)}L${pt(170, (i * 18 + 9) * D)}`).join("")}"/></g><g fill="#fbf4e4" font-family="Big Shoulders Display,Barlow Condensed,Arial Narrow,sans-serif" font-weight="800" font-size="36" text-anchor="middle">${ORDER.map((n, i) => `<text x="${(197 * Math.sin(i * 18 * D)).toFixed(1)}" y="${(12.5 - 197 * Math.cos(i * 18 * D)).toFixed(1)}">${n}</text>`).join("")}</g><circle r="225" fill="url(#lit)"/>`;
-}
-{
-  const dart = (x, y, a, k) =>
-    `<g transform="translate(${x} ${y}) rotate(${a + 34})" fill="#000" opacity=".35"><path d="M0 0L40-2 42-6 96-6 98-3 126-3 140-17 182-17 172 0 182 17 140 17 126 3 98 3 96 6 42 6 40 2Z"/></g><g transform="translate(${x} ${y}) rotate(${a}) scale(${k})"><path d="M0 0L42-2V2Z" fill="#d9d6cf"/><path d="M40-3Q44-7 52-7H92Q98-7 100-4V4Q98 7 92 7H52Q44 7 40 3Z" fill="#8b8578"/><path d="M42-3Q46-7 52-7H92Q98-7 100-4V-2H41Z" fill="#cfcabc"/><path d="M56-7V7M61-7V7M66-7V7M71-7V7M76-7V7M81-7V7M86-7V7" stroke="#4d483f" stroke-width="1.5"/><path d="M100-3H132V3H100Z" fill="#17130f"/><path d="M124 0L142-20H186L176 0Z" fill="#ffd23f"/><path d="M124 0L142 20H186L176 0Z" fill="#c99a12"/><path d="M124 0H176" stroke="#17130f" stroke-width="1.5"/></g>`;
-  $("poster").innerHTML =
-    `<defs><radialGradient id="lit" cx="38%" cy="24%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></radialGradient></defs><ellipse cx="218" cy="292" rx="230" ry="230" fill="#8d1019"/><g transform="translate(232 268)">${boardArt()}${dart(8, -101, -36, 0.92)}${dart(-8, -104, -98, 0.9)}${dart(1, -104, -64, 0.95)}</g>`;
-}
 $("ver").textContent = "Version " + VERSION;
 setup();
+loadPast();
 Vision.init();

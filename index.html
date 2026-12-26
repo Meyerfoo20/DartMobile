@@ -3,99 +3,127 @@
 <head>
 <meta charset="utf-8">
 <title>Pilräknaren</title>
-<meta name="claude:search" content="Dartapp på svenska som räknar poängen automatiskt med mobilkameran. Man riktar mobilen mot darttavlan från valfri vinkel, sidan läser varje pil, en speaker ropar poängen och fel rättas med ett tryck eller på ett foto av pilen. Spelen är 301, 501, 701 och cricket med valfritt antal set och legs, musik när ett leg är klart och statistik över snitt och utgångar. Skärmen fylls av spelarens färg i rött, grönt, sisal eller svart med jättestora siffror. Automatisk poängräknare, dart scorer.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#17130f">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Barlow:wght@500;600;700&display=swap">
+<meta name="claude:search" content="Dartapp på svenska som räknar poängen automatiskt med mobilkameran. Man riktar mobilen mot darttavlan från valfri vinkel, sidan läser varje pil och en speaker ropar poängen. Varje spelare har en egen flight med färg och mönster som fyller skärmen när det är ens tur, siffrorna dras ut så att de fyller hela bredden, och en ritad tavla är både knappsats och visar vad man ska sikta på. 301, 501, 701 och cricket med set, leg, musik och statistik. Automatisk poängräknare, dart scorer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="font/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-sp" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L13 19V5L7.500 9.500zM16.500 9a4.200 4.200 0 010 6M19 6.500a8 8 0 010 11"/></symbol>
+<symbol id="i-mu" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L13 19V5L7.500 9.500zM16.500 9.500l5 5M21.500 9.500l-5 5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+<symbol id="i-ba" viewBox="0 0 24 24"><path d="M14.500 4.500L7 12l7.500 7.500"/></symbol>
+<symbol id="i-pe" viewBox="0 0 24 24"><path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z"/></symbol>
+</svg>
+
 <main id="setup">
-  <div id="hero"><svg id="poster" viewBox="0 0 390 300" preserveAspectRatio="xMidYMin slice" role="img" aria-label="Darttavla med tre pilar i trippel tjugo"></svg></div>
-  <div id="form">
-  <div class="ttl"><h1>Pilräknaren</h1><button id="tostats">Statistik</button></div>
-  <p>Kameran läser pilarna och speakern ropar poängen.</p>
-  <p class="err" id="err" hidden></p>
-  <fieldset><legend>Spel</legend><div class="seg" id="game"></div></fieldset>
-  <fieldset id="outf"><legend>Utgång</legend><div class="seg" id="out"></div></fieldset>
-  <fieldset><legend>Matchlängd</legend><div id="len"></div></fieldset>
-  <fieldset><legend>Spelare</legend><div id="players"></div><button id="addp">Lägg till spelare</button></fieldset>
-  <fieldset><legend>Speaker</legend><div class="two"><div class="seg" id="spon"></div><button id="listen">Lyssna</button></div><button id="more">Publik, musik och egna låtar</button></fieldset>
-  <details><summary>Så ställer du mobilen</summary>
-  <svg viewBox="0 0 360 150" role="img" aria-label="Uppifrån: mobilen kan stå till vänster, rakt framför eller till höger om tavlan">
-    <rect width="360" height="12" fill="#e8d2a2"/><rect x="140" y="12" width="80" height="9" fill="#c01f2a"/><rect x="150" y="12" width="60" height="9" fill="#0a0806"/>
-    <g fill="#e8d2a2" opacity=".17"><path d="M62 52L140 21H220Z"/><path d="M180 116L140 21H220Z"/><path d="M292 76L140 21H220Z"/></g>
-    <g fill="#fbf4e4"><rect x="-14" y="-4.5" width="28" height="9" rx="2" transform="translate(60 55) rotate(66)"/><rect x="166" y="115.5" width="28" height="9" rx="2"/><rect x="-14" y="-4.5" width="28" height="9" rx="2" transform="translate(296 80) rotate(-55)"/></g>
-    <g fill="#fbf4e4" font-family="Barlow,sans-serif" font-size="13" font-weight="600"><text x="162" y="38">Tavla</text><text x="22" y="92">Från sidan</text><text x="98" y="125">Framifrån</text><text x="262" y="112">Eller snett</text></g>
-  </svg>
-  <p>Bakkameran mot tavlan, i vilken vinkel du vill, stående, liggande eller upp och ner. Mobilen ska stå stadigt och hela tavlan synas i bra ljus. Undvik bara att ställa den nästan platt längs väggen.</p></details>
-  <div class="acts"><button class="go" id="cam">Starta med kamera</button><button id="nocam">Utan kamera</button><button id="fresh" hidden></button></div>
-  <p id="ver"></p>
+  <header id="head"><h1>Pilräknaren</h1><button id="tostats">Statistik</button><button class="ic" id="more" aria-label="Ljud"><svg><use href="#i-sp"/></svg></button></header>
+  <p class="err" id="err" role="alert" hidden></p>
+  <div id="players"></div>
+  <div id="opts">
+    <button id="addp">Lägg till spelare</button>
+    <div class="seg" id="game" role="group" aria-label="Spel"></div>
+    <button id="rules"><span id="rulet"></span><i>Ändra</i></button>
+    <div class="acts"><button class="go" id="cam">Starta med kamera</button><button id="nocam">Räkna själv</button></div>
+    <button id="fresh" hidden>Avsluta och börja om</button>
+    <p id="ver"></p>
   </div>
 </main>
 
 <section id="calib" hidden>
-  <div id="stage"><video id="vid" playsinline muted autoplay></video><svg id="ov"></svg><canvas id="loupe" width="132" height="132" hidden></canvas></div>
+  <div id="stage"><div id="lens"><video id="vid" playsinline muted autoplay></video><svg id="ov"></svg></div><canvas id="loupe" width="132" height="132" hidden></canvas>
+    <button class="ic" id="calback" aria-label="Tillbaka"><svg><use href="#i-ba"/></svg></button><button id="calhelp">Hjälp</button></div>
   <div class="bar">
-    <p id="calmsg" role="status">Letar efter tavlan …</p>
+    <h2 id="calh">Letar efter tavlan</h2>
+    <p id="calmsg" role="status"></p>
+    <ul id="checks"></ul>
     <label id="zoomw" hidden>Zoom <input type="range" id="zoom"></label>
-    <div class="row"><button id="auto">Leta igen</button><button id="torch" hidden>Lampa</button><button id="calback">Tillbaka</button></div>
-    <button class="go" id="caldone">Siffrorna stämmer, spela</button>
+    <div class="row"><button id="auto">Leta igen</button><button id="torch" hidden>Tänd lampan</button></div>
+    <button class="go" id="caldone">Spela</button>
   </div>
 </section>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-<symbol id="i-sp" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L13 19V5L7.5 9.500zM16.5 9a4.2 4.2 0 010 6M19 6.500a8 8 0 010 11"/></symbol>
-<symbol id="i-mu" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L13 19V5L7.5 9.500zM16.5 9.500l5 5M21.5 9.500l-5 5"/></symbol>
-<symbol id="i-ca" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
-<symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol></svg>
 <section id="play" hidden>
-  <div id="top"><div id="stat" role="status">Utan kamera</div><button class="ic" id="snd" aria-label="Ljud"><svg><use href="#i-sp"/></svg></button><button class="ic" id="recal" aria-label="Rikta in kameran"><svg><use href="#i-ca"/></svg></button><button class="ic" id="quit" aria-label="Avsluta till startsidan"><svg><use href="#i-x"/></svg></button></div>
-  <div id="mid">
-    <div id="now"><div id="fmt"></div><div id="who"></div><div id="rem"></div><table id="cricket" hidden></table><div id="tip"></div><canvas id="thumb" width="260" height="260" role="button" tabindex="0" aria-label="Visa kameran" hidden></canvas></div>
-    <div id="side">
-      <div id="quick" hidden></div>
-      <div id="darts"></div>
-      <div id="last"></div>
-      <div id="list"></div>
-      <div id="btm"><button id="miss">Miss</button><button id="undo">Ångra</button><button id="next">Nästa spelare</button></div>
-    </div>
+  <div id="top"><button id="stat" aria-live="polite">Tryck där pilen sitter</button><button class="ic" id="snd" aria-label="Ljud"><svg><use href="#i-sp"/></svg></button><button id="menub">Meny</button></div>
+  <div id="panels"></div>
+  <table id="cricket" hidden></table>
+  <div id="darts"></div>
+  <div id="field">
+    <svg id="board" viewBox="-103 -103 206 206" role="group" aria-label="Tavlan. Tryck där pilen sitter"></svg>
+    <canvas id="shot" width="520" height="520" role="button" tabindex="0" aria-label="Närbild av pilen. Ändra" hidden></canvas>
+    <canvas id="thumb" width="200" height="200" role="button" tabindex="0" aria-label="Visa kameran" hidden></canvas>
+    <div id="quick" hidden></div>
   </div>
+  <div id="btm"><button id="undo">Ångra</button><button id="miss">Miss</button><button id="next"></button></div>
+  <div id="boom" aria-hidden="true" hidden><b>180</b></div>
 </section>
+
+<dialog id="player"><header><h2>Spelare</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
+  <label class="fld">Namn<input id="pname" maxlength="16" autocomplete="off" enterkeyhint="done"></label>
+  <div class="chips" id="known"></div>
+  <h3>Flight</h3>
+  <div id="flights" role="group" aria-label="Flight"></div>
+  <div class="row"><button id="pfirst">Kastar först</button><button id="pdrop">Ta bort</button></div>
+  <button class="go" data-close>Klar</button></dialog>
+<dialog id="rule"><header><h2>Regler</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
+  <div id="outf"><h3>Sista pilen</h3><div class="seg" id="out"></div></div>
+  <h3>Matchens längd</h3>
+  <div id="len"></div>
+  <button class="go" data-close>Klar</button></dialog>
+<dialog id="help"><header><h2>Så ställer du mobilen</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
+  <svg viewBox="0 0 360 170" role="img" aria-label="Uppifrån: mobilen kan stå till vänster, rakt framför eller till höger om tavlan">
+    <path d="M0 0H360V12H0Z" class="wall"/><path d="M140 12H220V20H140Z" fill="#e4002b"/>
+    <g fill="#fff" opacity=".13"><path d="M62 62L140 20H220Z"/><path d="M180 126L140 20H220Z"/><path d="M292 86L140 20H220Z"/></g>
+    <g fill="#fff"><rect x="-15" y="-5" width="30" height="10" rx="2.500" transform="translate(60 65) rotate(66)"/><rect x="165" y="125" width="30" height="10" rx="2.500"/><rect x="-15" y="-5" width="30" height="10" rx="2.500" transform="translate(296 90) rotate(-55)"/></g>
+    <g fill="#fff" font-size="14" font-weight="600"><text x="18" y="106">Från sidan</text><text x="180" y="156" text-anchor="middle">Framifrån</text><text x="268" y="128">Snett</text></g>
+  </svg>
+  <ul class="tips"><li>Bakkameran mot tavlan, i vilken vinkel som helst.</li><li>Ställ mobilen stadigt, så att den inte rör sig när du kastar.</li><li>Hela tavlan med siffrorna ska synas, i bra ljus.</li><li>Undvik bara att ställa den nästan platt längs väggen.</li></ul>
+  <button class="go" data-close>Jag förstår</button></dialog>
+<dialog id="menu"><header><h2 id="menut"></h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
+  <p id="menus"></p>
+  <div class="list"><button id="mcam">Visa kameran</button><button id="recal">Rikta in kameran igen</button><button id="mhist">Alla kast</button><button id="msnd">Ljud och musik</button><button id="full">Helskärm</button><button id="quit">Till startsidan<small>Matchen sparas, så att du kan fortsätta senare</small></button></div></dialog>
 <dialog id="edit"><header><h2 id="edt">Pil 1</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
-  <div id="fix"><canvas id="phc" width="480" height="480"></canvas><div id="alts"></div></div>
-  <p id="phs">Välj rätt poäng, eller dra krysset till pilens spets.</p>
-  <button id="phuse" hidden></button>
-  <div class="seg" id="mult"></div><div id="nums"></div><button id="eddel">Ta bort pilen</button></dialog>
+  <p id="phs"></p>
+  <div id="alts"></div>
+  <div class="seg" id="how2" hidden></div>
+  <div id="pick"><canvas id="phc" width="480" height="480"></canvas><svg id="eboard" viewBox="-103 -103 206 206" role="group" aria-label="Tavlan. Tryck där pilen sitter"></svg></div>
+  <button class="go" id="phuse" hidden></button>
+  <div class="row"><button id="edmiss">Miss</button><button id="eddel">Ta bort pilen</button></div></dialog>
 <dialog id="cams"><header><h2>Kameran</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
   <canvas id="camv" width="700" height="700"></canvas>
   <p id="camt" role="status"></p>
   <table id="camr"></table>
-  <div class="two"><button class="go" id="camre">Rikta in igen</button><button id="camtest">Spara kameratest</button></div>
+  <button class="go" id="camre">Rikta in igen</button>
+  <button id="camtest">Spara kameratest</button>
   <p id="camh">Missas pilar? Låt pilen sitta kvar och tryck på Spara kameratest. Filen visar vad kameran såg, så att felet går att hitta.</p></dialog>
 <dialog id="twist"><header><h2>Fel siffror?</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
   <p id="tw1"></p>
-  <div class="acts"><button class="go" id="twyes">Vrid rätt alla siffror</button><button data-close>Nej, bara den pilen var fel</button></div></dialog>
-<dialog id="hist"><header><h2>Alla kast</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="hl"></div></dialog>
+  <button class="go" id="twyes">Vrid rätt alla siffror</button><button data-close>Nej, bara den pilen var fel</button></dialog>
+<dialog id="hist"><header><h2>Alla kast</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><p>Tryck på en pil för att ändra den.</p><div id="hl"></div></dialog>
 <dialog id="sp"><header><h2>Ljud</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
-  <h3>Speaker</h3>
-  <div class="seg" id="spon2"></div>
-  <label><input type="checkbox" id="saydart">Ropa varje pil, inte bara rundan</label>
-  <label><input type="checkbox" id="sayleft">Säg vad som krävs för att gå ut</label>
-  <label><input type="checkbox" id="sayroute">Föreslå vägen ut också</label>
+  <label class="sw">Speaker<input type="checkbox" id="voice"></label>
+  <div id="says">
+  <label class="sw">Ropa varje pil<input type="checkbox" id="saydart"></label>
+  <label class="sw">Säg vad som krävs för att gå ut<input type="checkbox" id="sayleft"></label>
+  <label class="sw">Föreslå vägen ut<input type="checkbox" id="sayroute"></label></div>
+  <label class="sw">Publikjubel<input type="checkbox" id="crowd"></label>
+  <label class="sw">Musik när leg, set och match är klara<input type="checkbox" id="music"></label>
   <button class="go" id="listen2">Testa speakern</button>
-  <h3>Publik och musik</h3>
-  <label><input type="checkbox" id="crowd">Publikjubel</label>
-  <label><input type="checkbox" id="music">Musik när leg, set och match är klara</label>
+  <h3>Musiken</h3>
   <div id="songs"></div>
   <p>Hörs inget? Höj mobilens medievolym. Egna låtar sparas bara på den här mobilen.</p></dialog>
-<dialog id="winner"><h2 id="wt"></h2><p id="ws"></p><div id="wb"></div><div class="acts"><button id="again">Nästa leg</button><button id="wfix">Fel poäng? Ändra sista pilen</button><button id="wstat" hidden>Statistik</button><button id="wend">Avsluta</button></div></dialog>
+<dialog id="winner"><div id="rain" aria-hidden="true"></div><div id="wbox"><h2 id="wt"></h2><h3 id="wh"></h3><p id="ws"></p><div id="wb"></div></div><div class="acts"><button class="go" id="again">Nästa leg</button><button id="wfix">Fel poäng? Ändra sista pilen</button><button id="wstat" hidden>Statistik</button><button id="wend">Avsluta</button></div></dialog>
 <dialog id="stats"><header><h2>Statistik</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="stb"></div></dialog>
 <dialog id="onematch"><header><h2 id="mt"></h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="mb"></div></dialog>
 
 <script src="vision.js"></script>
 <script src="engine.js"></script>
 <script src="game.js"></script>
+<script src="board.js"></script>
 <script src="store.js"></script>
 <script src="stats.js"></script>
 <script src="audio.js"></script>

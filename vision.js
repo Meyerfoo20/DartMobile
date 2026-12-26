@@ -217,10 +217,14 @@ function blobEllipses(B, w, h) {
     S = Math.max(w, h) / 2,
     P = B.map((b) => [(b.x - w / 2) / S, (b.y - h / 2) / S]);
   if (P.length < 6) return res;
+  // origo för ekvationen. Den går bara att lösa stabilt när origo ligger inuti ellipsen, och det gör fläckarnas mittpunkt alltid.
+  let ox = 0,
+    oy = 0;
+  const at = (i) => [P[i][0] - ox, P[i][1] - oy];
   let seed = 7;
   const rnd = (n) => ((seed = (seed * 48271) % 2147483647), seed % n);
   const along = (q, i) => {
-    const [x, y] = P[i],
+    const [x, y] = at(i),
       gx = 2 * q[0] * x + q[1] * y + q[3],
       gy = q[1] * x + 2 * q[2] * y + q[4];
     return Math.abs(B[i].ux * gx + B[i].uy * gy) < 0.5 * Math.hypot(gx, gy);
@@ -228,7 +232,7 @@ function blobEllipses(B, w, h) {
   const inliers = (q) => {
     const I = [];
     for (let i = 0; i < P.length; i++) {
-      const [x, y] = P[i],
+      const [x, y] = at(i),
         gx = 2 * q[0] * x + q[1] * y + q[3],
         gy = q[1] * x + 2 * q[2] * y + q[4],
         g = Math.hypot(gx, gy) || 1e-9,
@@ -249,16 +253,20 @@ function blobEllipses(B, w, h) {
     if (m < 5) continue;
     while (s.size < 5) s.add(o + rnd(m));
     const S5 = [...s];
-    let q = fitConic(S5.map((i) => P[i]));
+    ox = S5.reduce((n, i) => n + P[i][0], 0) / 5;
+    oy = S5.reduce((n, i) => n + P[i][1], 0) / 5;
+    let q = fitConic(S5.map(at));
     if (!q || q.some((v) => !isFinite(v)) || !conicMap(q)) continue;
     if (S5.some((i) => B[i].el > 1.6 && !along(q, i))) continue;
     let I = inliers(q);
     if (I.length < 6) continue;
-    const q2 = fitConic(I.map((i) => P[i])),
+    const q2 = fitConic(I.map(at)),
       M = q2 && conicMap(q2);
     if (!M) continue;
     I = inliers(q2);
     if (I.length < 6) continue;
+    M[2] += ox;
+    M[5] += oy;
     // hur många av de tio riktningarna är täckta?
     const Mi = inv3(M),
       sec = new Set(I.map((i) => Math.floor(((Math.atan2(...app(Mi, ...P[i]).reverse()) + Math.PI) / (2 * Math.PI)) * 9.999)));
@@ -1070,10 +1078,8 @@ function makeGeom(H, imgW, imgH, cx, cy, lens) {
   };
 }
 
-// Vilken del av kamerabilden som behövs: tavlan plus pilarna som sticker ut mot kameran
-function cropFor(P, lens, W, H, max, same) {
-  const Hm = homography(CAL, P),
-    G = makeGeom(Hm, W, H, W / 2, H / 2);
+// Hur långt tavlan plus pilarna som sticker ut mot kameran når i bilden: [x0, y0, x1, y1]
+function reach(Hm, G, m, long) {
   let x0 = 1e9,
     x1 = -1e9,
     y0 = 1e9,
@@ -1090,14 +1096,19 @@ function cropFor(P, lens, W, H, max, same) {
       p = app(Hm, 1.33 * c, 1.33 * s);
     add(...p);
     const q = app(Hm, c, s),
-      e = G.out(c, s, 165);
+      e = G.out(c, s, long);
     add(q[0] + e[0], q[1] + e[1]);
   }
-  const m = S0(P) * 0.06;
-  x0 = Math.max(0, Math.floor(x0 - m));
-  y0 = Math.max(0, Math.floor(y0 - m));
-  x1 = Math.min(W, Math.ceil(x1 + m));
-  y1 = Math.min(H, Math.ceil(y1 + m));
+  return [x0 - m, y0 - m, x1 + m, y1 + m];
+}
+// Vilken del av kamerabilden som behövs
+function cropFor(P, lens, W, H, max, same) {
+  const Hm = homography(CAL, P);
+  let [x0, y0, x1, y1] = reach(Hm, makeGeom(Hm, W, H, W / 2, H / 2), S0(P) * 0.06, 165);
+  x0 = Math.max(0, Math.floor(x0));
+  y0 = Math.max(0, Math.floor(y0));
+  x1 = Math.min(W, Math.ceil(x1));
+  y1 = Math.min(H, Math.ceil(y1));
   // same: behåll exakt samma utsnitt som förut
   if (same) ((x0 = same.x0), (y0 = same.y0), (x1 = x0 + same.cw), (y1 = y0 + same.ch));
   const k = Math.min(1, max / Math.max(x1 - x0, y1 - y0)),
@@ -1674,6 +1685,26 @@ function smooth(I, c, w, h, out) {
   return out;
 }
 const soft = (I, w, h) => [0, 1, 2].map((c) => smooth(I, c, w, h, new Float32Array(w * h)));
+// 1 = rött fält, 2 = grönt fält, 0 = något annat
+const redGreen = (r, g, b) => (r > 60 && r > 1.6 * g && r > 1.5 * b ? 1 : g > 45 && g > 1.25 * r && g > 1.1 * b ? 2 : 0);
+// Kamerans vitbalans driver ibland, och då ändras allt rött och grönt lika mycket. Räkna ut hur mycket (medianen).
+function colorShift(a, b, w, h) {
+  const out = [null, null, null];
+  let any = false;
+  const L = [0, 1, 2].map(() => [[], [], []]);
+  for (let y = 5; y < h - 5; y += 2)
+    for (let x = 5 + (y % 4), i = y * w + x; x < w - 5; x += 3, i += 3) {
+      const k = redGreen(a[0][i], a[1][i], a[2][i]);
+      if (!k || !b[0][i]) continue;
+      for (let c = 0; c < 3; c++) L[k][c].push(b[c][i] - a[c][i]);
+    }
+  for (const k of [1, 2])
+    if (L[k][0].length > 60) {
+      out[k] = L[k].map((q) => median(q));
+      if (out[k].some((q) => Math.abs(q) > 1.5)) any = true;
+    }
+  return any ? out : null;
+}
 function diffMap(A, B, w, h) {
   // hur mycket B skiljer sig från A (båda redan i samma läge)
   const a = soft(A, w, h),
@@ -1682,13 +1713,15 @@ function diffMap(A, B, w, h) {
     Rw = new Uint8Array(w * h),
     hist = new Int32Array(256),
     [a0, a1, a2] = a,
-    [b0, b1, b2] = b;
+    [b0, b1, b2] = b,
+    tint = colorShift(a, b, w, h);
   for (let y = 4; y < h - 4; y++)
     for (let x = 4, i = y * w + 4; x < w - 4; x++, i++) {
       if (!B[i * 4 + 3] || !B[i * 4 - 9] || !B[i * 4 + 15]) continue;
-      const e0 = b0[i] - a0[i],
-        e1 = b1[i] - a1[i],
-        e2 = b2[i] - a2[i];
+      const z = tint && tint[redGreen(a0[i], a1[i], a2[i])],
+        e0 = b0[i] - a0[i] - (z ? z[0] : 0),
+        e1 = b1[i] - a1[i] - (z ? z[1] : 0),
+        e2 = b2[i] - a2[i] - (z ? z[2] : 0);
       let m = Math.max(Math.abs(e0), Math.abs(e1), Math.abs(e2));
       if (m > 4) {
         m -=
@@ -1999,7 +2032,7 @@ const MODEL = 110,
   NEEDLE = 14,
   TIPADJ = 0; // px, uppmätt systematiskt fel
 // Söker den raka linje som täcker mest av pilen (spets-barrel-skaft) och går sedan till änden närmast tavlan
-function locateDart(dm, M, w, h, G, occ, dim) {
+function locateDart(dm, M, w, h, G, occ, dim, light) {
   const { D, T, R: Rw } = dm,
     s = G.s,
     lab = new Uint8Array(w * h),
@@ -2155,11 +2188,18 @@ function locateDart(dm, M, w, h, G, occ, dim) {
       b = 0;
     while (b < Q && !c[Q + b] && !c[Q - b]) b++;
     i = c[Q + b] ? Q + b : Q - b;
+    // efter ett glapp ska det som följer vara en riktig bit av pilen, inte några brusiga punkter
+    const run = Math.max(6, Math.round(7 * s)),
+      solid = (j) => {
+        let n = 0;
+        for (let q = 0; q < run; q++) n += c[j - q] || 0;
+        return n >= run * 0.4;
+      };
     let lo = i,
       hi = i,
       gp = 0;
     for (let j = i - 1; j >= 0 && gp <= g && i - j < El * 1.3; j--) {
-      if (c[j] && (c[j - 1] || c[j + 1])) {
+      if (c[j] && (c[j - 1] || c[j + 1]) && (gp < 3 * s + 2 || solid(j))) {
         lo = j;
         gp = 0;
       } else gp += soft(j - Q) ? 0.2 : 1;
@@ -2319,11 +2359,157 @@ function locateDart(dm, M, w, h, G, occ, dim) {
   }
   tip += TIPADJ;
   const nd = needle((t, o) => [smp(Bc, t, o), smp(A, t, o)], tip, El, s, T),
-    [x, y] = nd ? [at(nd.t)[0] - uy * nd.o, at(nd.t)[1] + ux * nd.o] : at(tip),
     [fx, fy] = at(hi);
+  let [x, y] = nd ? [at(nd.t)[0] - uy * nd.o, at(nd.t)[1] + ux * nd.o] : at(tip);
+  // skuggan på tavlan börjar precis där spetsen sitter
+  const sh = shadeStart(dm, w, h, at, [ux, uy], Math.min(tip - 14 * s, hi - 1.12 * El), tip + 12 * s, s, tip);
+  if (sh && lit(sh, G, light)) {
+    [x, y] = sh.p;
+    // spetsen syntes tydligt i skuggan: då spelar det mindre roll att resten av pilen var svår att se
+    conf = Math.max(conf, 0.75);
+    sh.used = true;
+  }
   if (strong && hi - lo < El * 0.6) conf *= 0.45;
   if (fit && Math.abs(tip - mt) > 9 * s) conf *= 0.6;
-  return { x, y, fx, fy, conf, area: n, fit };
+  return { x, y, fx, fy, conf, area: n, fit, sh };
+}
+
+// Är det verkligen en skugga? Den ska vara lång, sammanhängande och tydligt mörkare än tavlan bredvid.
+// light: åt vilket håll (grader på tavlan) säkra skuggor har fallit förut. Då räcker en svagare skugga åt samma håll.
+function lit(q, G, light = []) {
+  if (!q.e) return false;
+  const a = G.toBoard(...q.p),
+    b = G.toBoard(q.p[0] + q.e[0] * 9, q.p[1] + q.e[1] * 9);
+  q.dir = Math.atan2(b[1] - a[1], b[0] - a[0]) * 57.2958;
+  if (Math.hypot(...a) > 1.36) return false;
+  const off = (d) => Math.abs(((d - q.dir + 540) % 360) - 180);
+  q.sure = q.v > 0.185 && q.med > 0.14 && q.cov > 0.9;
+  if (light.length < 3) return q.sure;
+  const near = light.filter((d) => off(d) < 45).length / light.length;
+  if (near > 0.6) return q.sure || (q.v > 0.13 && q.med > 0.07 && q.cov > 0.6);
+  return q.sure && near > 0.25;
+}
+
+// Pilen kastar en smal skugga på tavlan, och den börjar i spetsen. Leta längs pilens linje efter punkten där
+// ett mörkt streck startar åt något håll. Syns ofta även på svarta fält, där själva nålen är osynlig.
+function shadeStart(dm, w, h, at, [ux, uy], from, to, s, t0) {
+  const [a0, a1, a2] = dm.a,
+    [b0, b1, b2] = dm.b,
+    dark = (x, y) => {
+      const u = Math.floor(x),
+        v = Math.floor(y);
+      if (u < 1 || v < 1 || u >= w - 2 || v >= h - 2) return 0;
+      const p = x - u,
+        q = y - v,
+        i = v * w + u,
+        f = (i) => Math.max(-0.15, Math.min(0.45, Math.log((a0[i] + a1[i] + a2[i] + 18) / (b0[i] + b1[i] + b2[i] + 18))));
+      return (f(i) * (1 - p) + f(i + 1) * p) * (1 - q) + (f(i + w) * (1 - p) + f(i + w + 1) * p) * q;
+    };
+  const R = Math.max(9, 15 * s),
+    st = Math.max(0.5, 0.5 * s),
+    dirs = [];
+  for (let a = 0; a < 360; a += 6) {
+    const c = Math.cos((a * Math.PI) / 180),
+      d = Math.sin((a * Math.PI) / 180);
+    if (Math.abs(c * ux + d * uy) < 0.86) dirs.push([c, d, a]); // inte pilen själv eller nålen
+  }
+  const all = [];
+  for (let t = from; t <= to; t += st) {
+    const P = at(t);
+    let b = null;
+    for (const [c, d, a] of dirs) {
+      let S = 0,
+        W = 0,
+        B = 0,
+        n = 0;
+      for (let r = 1.6 * s + 0.8; r <= R; r += 1) {
+        const x = P[0] + c * r,
+          y = P[1] + d * r,
+          o = 1.6 + 1.2 * s + 0.26 * r,
+          g = dark(x, y) - 0.5 * (dark(x - d * o, y + c * o) + dark(x + d * o, y - c * o)),
+          k = 1 - (0.5 * r) / R;
+        S += k * Math.max(-0.1, Math.min(0.25, g));
+        W += k;
+      }
+      for (let r = 2 * s + 1; r <= 7 * s + 2; r += 1) {
+        const x = P[0] - c * r,
+          y = P[1] - d * r,
+          o = 1.6 + 1.2 * s;
+        B += Math.max(0, Math.min(0.25, dark(x, y) - 0.5 * (dark(x - d * o, y + c * o) + dark(x + d * o, y - c * o))));
+        n++;
+      }
+      const v = S / W - (0.8 * B) / n;
+      if (!b || v > b.v) b = { v, a, t, p: P };
+    }
+    all.push(b);
+  }
+  all.sort((p, q) => q.v - p.v);
+  const b = all[0],
+    o = { ...b, dt: b.t - t0, cov: 0, med: 0 };
+  // Skuggans mittlinje: tyngdpunkten i sidled på varje avstånd, en rät linje genom dem, och var den korsar pilen
+  let [c, d] = [Math.cos((b.a * Math.PI) / 180), Math.sin((b.a * Math.PI) / 180)],
+    P = b.p;
+  for (let it = 0; it < 3; it++) {
+    let n = 0,
+      sr = 0,
+      so = 0,
+      rr = 0,
+      ro = 0;
+    for (let r = 2.5 * s + 1; r <= R; r += 0.75) {
+      const m = 1.5 + 1.2 * s + 0.24 * r,
+        x = P[0] + c * r,
+        y = P[1] + d * r,
+        e = 0.5 * (dark(x - d * m, y + c * m) + dark(x + d * m, y - c * m));
+      let W = 0,
+        M = 0;
+      for (let q = -m; q <= m; q += 0.5) {
+        const z = Math.max(0, dark(x - d * q, y + c * q) - e) * (1 - (q / m) ** 2);
+        W += z;
+        M += z * q;
+      }
+      if (W < 0.12) continue;
+      const k = Math.min(W, 1.2) / (1 + (0.6 * r) / R);
+      n += k;
+      sr += k * r;
+      so += (k * M) / W;
+      rr += k * r * r;
+      ro += (k * r * M) / W;
+    }
+    const D = n * rr - sr * sr;
+    if (n < 2 || D < 1e-6) break;
+    const g = Math.max(-0.5, Math.min(0.5, (n * ro - sr * so) / D)),
+      f = (so - g * sr) / n,
+      A = [P[0] - d * f, P[1] + c * f],
+      l = Math.hypot(1, g),
+      e = [(c - d * g) / l, (d + c * g) / l],
+      X = e[0] * uy - e[1] * ux;
+    if (Math.abs(X) < 0.35) break;
+    // skärningen mellan skuggans linje (A, e) och pilens (at)
+    const Q = at(b.t),
+      z = ((A[0] - Q[0]) * e[1] - (A[1] - Q[1]) * e[0]) / (ux * e[1] - uy * e[0]);
+    if (Math.abs(z) > 6 * s + 1) break;
+    P = at(b.t + z);
+    [c, d] = e;
+    o.p = P;
+    o.t = b.t + z;
+    o.dt = o.t - t0;
+    o.a = (Math.atan2(d, c) * 180) / Math.PI;
+    o.w = n;
+    o.e = e;
+  }
+  // hur stor del av sträckan 3 till 22 mm som är mörkare än båda sidorna, och hur mycket
+  if (o.e) {
+    const L = [];
+    for (let r = 3 * s; r <= 22 * s; r += 1) {
+      const x = o.p[0] + c * r,
+        y = o.p[1] + d * r,
+        m = 1.6 + 1.2 * s + 0.26 * r;
+      L.push(dark(x, y) - 0.5 * (dark(x - d * m, y + c * m) + dark(x + d * m, y - c * m)));
+    }
+    o.cov = L.filter((q) => q > 0.03).length / L.length;
+    o.med = median(L);
+  }
+  return o;
 }
 
 // Nålen är smal och kan vara mörk mot vitt fast pilkroppen är ljus mot svart. Följ den från pilkroppen
@@ -2357,7 +2543,7 @@ function needle(smp, t0, El, s, T) {
       };
     for (let i = 0; i < N; i++) {
       const o = (i - O) / 2;
-      if (Math.abs(o) > 3 + 0.2 * (t0 - t)) continue;
+      if (Math.abs(o) > 1.2 + 1.2 * s + 0.12 * (t0 - t)) continue;
       let b = S[i],
         f = 0;
       for (const e of [-1, 1])
@@ -2499,6 +2685,7 @@ class Tracker {
   constructor(G) {
     this.G = G;
     this.wait = false;
+    this.light = [];
     this.reset();
   }
   reset() {
@@ -2723,6 +2910,11 @@ class Tracker {
     this.pair = { cur: f, ref: this.ref, w, h }; // bilden efter och före pilen, till närfoto och felrapport
     this.ref = f;
     this.odd = 0;
+    for (const q of Q)
+      if (q.sh?.used && q.sh.sure) {
+        this.light.push(q.sh.dir);
+        if (this.light.length > 15) this.light.shift();
+      }
     const out = Q.map((q) => this.hit(q, cr.area / s2));
     this.queue = out.slice(1);
     return out[0];
@@ -2873,7 +3065,7 @@ class Tracker {
   split(dr, cr, w, h, occ) {
     const s = this.G.s,
       s2 = s * s,
-      find = (M) => locateDart(dr, M, w, h, this.G, occ, this.dim),
+      find = (M) => locateDart(dr, M, w, h, this.G, occ, this.dim, this.light),
       // allt utom det som hör till pilen q
       without = (M, q) => {
         const o = M.slice(),
@@ -2925,7 +3117,9 @@ class Tracker {
       m = Math.hypot(b2[0] - bx, b2[1] - by) || 1,
       ax = (b2[0] - bx) / m / RMM,
       ay = (b2[1] - by) / m / RMM,
-      ad = this.adj || 0;
+      lit = !!q.sh?.used, // spetsen hittades med hjälp av skuggan: egen justering
+      ad = this.adj?.[lit ? 1 : 0] || 0,
+      raw = [bx, by];
     bx += ax * ad;
     by += ay * ad;
     this.darts++;
@@ -2937,6 +3131,8 @@ class Tracker {
       edge: edgeDist(bx, by) < 1.7 * Math.min(2, Math.cos((this.G.tilt * Math.PI) / 180) ** -0.6),
       ax,
       ay,
+      raw,
+      lit,
       img: [q.x, q.y, q.fx, q.fy],
       area,
     };

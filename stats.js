@@ -67,7 +67,7 @@ const Stats = {
       ...(a.rounds ? [["Cricket", nr(a.marks / a.rounds, 2), "märken per runda"]] : []),
     ];
     B.innerHTML = `<div class="chips">${chips}</div><div class="seg">${spans}</div>
-      <div class="hero"><b>${nr(A)}</b><span>i snitt på tre pilar<br><small>${a.darts} pilar i ${L.length} ${L.length === 1 ? "match" : "matcher"}</small></span></div>
+      <div class="hero f${Math.max(0, fl(S.names.findIndex((n) => key(n) === key(this.who))))}"><b>${nr(A)}</b><span>i snitt på tre pilar<br><small>${a.darts} pilar i ${L.length} ${L.length === 1 ? "match" : "matcher"}</small></span></div>
       <div class="cards">${cards.map(([t, v, s]) => `<div><small>${t}</small><b>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`).join("")}</div>
       ${this.trend(L)}${this.rounds(a)}${this.doubles(a)}${this.heat(a)}${this.list(L)}${this.camera()}`;
   },
@@ -82,11 +82,11 @@ const Stats = {
       H = 130,
       lo = Math.max(0, Math.floor((Math.min(...v.map((x) => x.a)) - 5) / 10) * 10),
       hi = Math.ceil((Math.max(...v.map((x) => x.a)) + 3) / 10) * 10,
-      X = (i) => 34 + (i / (v.length - 1)) * (W - 78),
+      X = (i) => 34 + (i / (v.length - 1)) * (W - 92),
       Y = (q) => H - 14 - ((q - lo) / (hi - lo)) * (H - 28),
       last = v.at(-1);
     return `<h3>Snittet match för match</h3><svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Snitt per match, senast ${nr(last.a)}">
-      ${[lo, (lo + hi) / 2, hi].map((q) => `<path d="M34 ${Y(q)}H${W - 40}" class="gr"/><text x="28" y="${Y(q) + 4}" text-anchor="end">${q}</text>`).join("")}
+      ${[lo, (lo + hi) / 2, hi].map((q) => `<path d="M34 ${Y(q)}H${W - 54}" class="gr"/><text x="28" y="${Y(q) + 4}" text-anchor="end">${q}</text>`).join("")}
       <path d="M${v.map((x, i) => `${X(i).toFixed(1)} ${Y(x.a).toFixed(1)}`).join("L")}" class="ln"/>
       ${v.map((x, i) => `<g data-tip="${day(x.r.date)}: ${nr(x.a)}"><circle cx="${X(i)}" cy="${Y(x.a)}" r="14" fill="transparent"/><circle cx="${X(i)}" cy="${Y(x.a)}" r="4.5" class="pt"/></g>`).join("")}
       <text x="${X(v.length - 1) + 9}" y="${Y(last.a) + 5}" class="lb">${nr(last.a)}</text></svg><p class="tipr" aria-live="polite">Tryck på en punkt för datum och snitt.</p>`;
@@ -118,7 +118,7 @@ const Stats = {
   heat(a) {
     if (a.xy.length < 6) return "";
     const p = a.xy.slice(-600);
-    return `<h3>Så sitter pilarna</h3><svg class="map" viewBox="-190 -190 380 380" role="img" aria-label="Träffbild för ${p.length} pilar">${boardArt(true)}${p
+    return `<h3>Så sitter pilarna</h3><svg class="map" viewBox="-190 -190 380 380" role="img" aria-label="Träffbild för ${p.length} pilar">${boardArt()}${p
       .filter(([x, y]) => Math.hypot(x, y) < 1.1)
       .map(([x, y]) => `<circle cx="${(x * 170).toFixed(1)}" cy="${(y * 170).toFixed(1)}" r="4"/>`)
       .join("")}</svg><p class="tipr">${p.length} pilar som kameran läst.</p>`;
@@ -173,6 +173,8 @@ const Stats = {
       info.push({ bild: n, ...rest });
     }
     F.push(["fel.json", JSON.stringify(info, null, 1)]);
+    // alla lästa pilar, även de som var rätt: utan dem går det inte att se hur ofta det blir fel
+    F.push(["kast.json", JSON.stringify({ version: VERSION, justering: S.adj, vinkel: S.adjT, pilar: S.tips || [] })]);
     await saveFile("pilraknaren-fel.zip", await makeZip(F));
   },
 };

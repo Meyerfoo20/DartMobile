@@ -35,6 +35,11 @@ class Engine {
     // varken siffror eller sensor: siffrornas bästa förslag slår en ren gissning
     return { pts: ring && ring.margin > 0.12 ? turn36(pts, ring.k) : byUp, how: "guess" };
   }
+  // Kamerans zoom har ändrats: gamla bilder går inte att räkna med
+  fresh() {
+    this.full = [];
+    return true;
+  }
   // Dra fyra ungefärliga punkter till trådarna
   refine(m, img) {
     this.keep(img);
@@ -64,6 +69,7 @@ class Engine {
     this.size = [w, h];
     this.crop = cropFor(pts, lens, w, h, 1000);
     this.tr = new Tracker(this.crop.G);
+    this.tr.light = this.light ||= []; // åt vilket håll skuggorna faller, gäller så länge lampan är densamma
     this.base = { pts, lens, size: this.size, crop: this.crop };
     this.pending = false;
     this.gen++;
@@ -71,6 +77,7 @@ class Engine {
   // Siffrorna satt fel: vrid tavlan k steg om 36 grader utan att glömma pilarna som sitter i
   turn(m) {
     if (!this.tr) return null;
+    this.light.length = 0;
     const G = (o) => cropFor(o.pts, o.lens, ...o.size, 1000, o.crop).G,
       B = this.base;
     this.pts = turn36(this.pts, m.k);
