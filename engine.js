@@ -40,6 +40,52 @@ class Engine {
     this.full = [];
     return true;
   }
+  // Vi vet ungefär var tavlan är: dra in linjerna därifrån. Mycket snabbare än att leta i hela bilden.
+  follow(m, img) {
+    const { w, h } = img,
+      k = Math.min(1, 960 / Math.max(w, h)),
+      S = k < 1 ? this.shrink(img, Math.round(w * k), Math.round(h * k)) : img,
+      C = colorMap(S.data, S.w, S.h),
+      c = [w / 2, h / 2];
+    // först precis där den borde vara
+    const H0 = homography(
+        CAL,
+        m.pts.map((p) => [p[0] * k, p[1] * k]),
+      ),
+      start = [];
+    let best = H0 && climb(C, S.w, S.h, H0, boardScore(C, S.w, S.h, H0));
+    // Zoomen blir inte alltid exakt så stor som man ber om, och byter mobilen objektiv hoppar bilden i sidled:
+    // jämför färgerna på många platser runt om och finjustera de bästa
+    if (m.zoomed && !(best?.score > 0.5))
+      for (const z of [1, 0.96, 1.04, 0.92, 1.08]) {
+        const P = m.pts.map((p) => p.map((v, i) => (c[i] + (v - c[i]) * z) * k));
+        for (let y = -110; y <= 110; y += 5)
+          for (let x = -110; x <= 110; x += 5) {
+            const H = homography(
+              CAL,
+              P.map((p) => [p[0] + x, p[1] + y]),
+            );
+            if (H) start.push([boardScore(C, S.w, S.h, H), H]);
+          }
+      }
+    start.sort((a, b) => b[0] - a[0]);
+    for (const [sc, H] of start.slice(0, 3)) {
+      const r = climb(C, S.w, S.h, H, sc);
+      if (!best || r.score > best.score) best = r;
+      if (best.score > 0.55) break;
+    }
+    if (!best || best.score < 0.36) return null;
+    const q = calibrate(
+      [img.data],
+      w,
+      h,
+      best.pts.map((p) => [p[0] / k, p[1] / k]),
+    );
+    if (!q || q.used < 250) return null;
+    if (m.zoomed) this.full = [];
+    this.keep(img);
+    return { pts: q.pts, lens: q.lens, fine: true };
+  }
   // Dra fyra ungefärliga punkter till trådarna
   refine(m, img) {
     this.keep(img);

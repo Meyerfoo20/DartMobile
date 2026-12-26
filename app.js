@@ -1138,7 +1138,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-27",
+const VERSION = "2026-12-27 b",
   EYE = "2026-12-27"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1336,12 +1336,9 @@ $("cam").onclick = async () => {
     return fail("Webbläsaren släpper inte fram kameran här. Öppna sidan i Chrome eller Safari via en https-adress.");
   $("cam").disabled = true;
   try {
-    const v = { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } },
-      ask = (video) => navigator.mediaDevices.getUserMedia({ audio: false, video });
-    // zoom: true ber om att få styra kamerans zoom. Säger webbläsaren nej av det skälet går det bra utan.
-    stream = await ask({ ...v, zoom: true }).catch((e) => {
-      if (["NotFoundError", "NotReadableError"].includes(e.name)) throw e;
-      return ask(v);
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } },
     });
   } catch (e) {
     return fail(
@@ -1368,7 +1365,7 @@ $("cam").onclick = async () => {
   const cap = track.getCapabilities?.() || {};
   $("torch").hidden = !cap.torch;
   $("zoomw").hidden = !cap.zoom;
-  zoomer = { n: 0, back: null, own: false };
+  zoomer = { n: 0, own: false, start: track.getSettings?.().zoom || 1 };
   if (cap.zoom) {
     const z = $("zoom");
     z.min = cap.zoom.min;
@@ -1380,7 +1377,7 @@ $("cam").onclick = async () => {
 };
 // ---------- Zoom ----------
 // Kameran zoomar själv in tills tavlan fyller bilden. Fler bildpunkter per millimeter ger säkrare poäng.
-let zoomer = { n: 0, back: null, own: false }; // antal försök, zoomen dessförinnan, spelaren har dragit själv
+let zoomer = { n: 0, own: false, start: 1 }; // antal inzoomningar, spelaren har dragit själv, zoomen från början
 async function setZoom(z) {
   try {
     await track.applyConstraints({ advanced: [{ zoom: z }] });
@@ -1388,9 +1385,6 @@ async function setZoom(z) {
     return false;
   }
   $("zoom").value = z;
-  touched = false;
-  pts = null;
-  await Vision.ask({ t: "fresh" });
   return true;
 }
 // Hur många gånger större tavlan kan bli innan den eller pilarna hamnar utanför bild. mid: om den stod mitt i bilden
@@ -1403,29 +1397,55 @@ function room(mid) {
     ? Math.min(W / (x1 - x0), H / (y1 - y0))
     : Math.min(W / 2 / Math.max(W / 2 - x0, x1 - W / 2), H / 2 / Math.max(H / 2 - y0, y1 - H / 2));
 }
+const nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+// Vi vet var tavlan är, och därmed var den hamnar efter zoomningen. Följ med dit i stället för att leta från noll.
+// Går det inte (oskarpt, fel objektiv) backar zoomen, och tavlan är fortfarande hittad.
 async function autoZoom() {
   const c = track?.getCapabilities?.().zoom;
-  if (!c || zoomer.own || zoomer.n > 4) return false;
+  if (!c || zoomer.own || zoomer.n > 2) return;
   const now = track.getSettings().zoom || 1,
     g = geom(),
-    want = Math.min(1200 / Math.max(g.cw, g.ch), room(), 2.2),
-    z = Math.max(c.min, Math.min(c.max, now * want));
-  if (z / now < 1.12 && (z / now > 0.94 || !zoomer.n)) return false;
+    want = Math.min(1200 / Math.max(g.cw, g.ch), room(), 3.5),
+    z = Math.max(Math.min(c.min, now), Math.min(c.max, now * want)),
+    f = z / now;
+  if (f < (zoomer.n ? 1.25 : 1.15)) return;
   zoomer.n++;
-  zoomer.back = now;
-  if (!(await setZoom(z))) {
-    zoomer.n = 9;
-    return false;
+  const id = run,
+    old = { pts, lens, fine },
+    mid = [vw() / 2, vh() / 2],
+    goal = pts.map((p) => p.map((v, i) => mid[i] + (v - mid[i]) * f)),
+    stop = () => id !== run || $("calib").hidden || touched || drag || zoomer.own;
+  say("Tavlan är hittad", "Zoomar in, så att spetsarna syns tydligare.");
+  $("caldone").disabled = true;
+  $("caldone").textContent = "Zoomar in …";
+  if (await setZoom(z)) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < 4000) {
+      await nap(300);
+      if (stop()) return;
+      const r = await Vision.ask({ t: "follow", pts: goal, zoomed: true }, wholeFrame());
+      if (stop()) return;
+      if (r) {
+        ({ pts, lens, fine } = r);
+        return autoZoom(); // inzoomad syns läget bättre: räcker det, eller ett steg till?
+      }
+    }
+    await setZoom(now);
+    await nap(500);
+    await Vision.ask({ t: "fresh" });
+    if (stop()) return;
   }
-  say("Zoomar in", "Så att varje millimeter på tavlan syns tydligt.");
-  await new Promise((ok) => setTimeout(ok, 700)); // kameran ställer om skärpa och ljus
-  return true;
+  ({ pts, lens, fine } = old);
+  zoomer.n = 9;
 }
-$("zoom").oninput = (e) => {
+$("zoom").oninput = async (e) => {
   zoomer.own = true;
-  setZoom(+e.target.value);
+  touched = false;
+  pts = null;
   say("Letar efter tavlan", "");
   draw();
+  await setZoom(+e.target.value);
+  Vision.ask({ t: "fresh" });
 };
 let torch = false;
 $("torch").onclick = () => {
@@ -1486,7 +1506,7 @@ function openCal() {
   touched = false;
   dir20 = null;
   tries = 0;
-  if (!zoomer.own) zoomer = { n: 0, back: null, own: false };
+  if (!zoomer.own) zoomer.n = 0;
   show("calib");
   lock();
   guard();
@@ -1501,32 +1521,30 @@ async function seek() {
   if ($("calib").hidden) return;
   if (vw() && !drag && !touched) {
     const dim = vw() + "x" + vh(),
-      f = await Vision.ask({ t: "find", dir20, up: Tilt.up() }, wholeFrame());
+      // hittad med säkra siffror: följ den bara, det går mycket fortare än att leta igen
+      sure = pts && fine && tries < 2 && (how === "digits" || how === "tap") && !ask20,
+      f = await Vision.ask(sure ? { t: "follow", pts } : { t: "find", dir20, up: Tilt.up() }, wholeFrame());
     if (id !== run || $("calib").hidden) return;
     if (drag || touched || dim !== vw() + "x" + vh()) {
       if (!touched) dir20 = null;
     } else if (f) {
       tries = 0;
-      ({ pts, lens, fine, how } = f);
-      ask20 = f.ask;
-      if (await autoZoom()) {
-        if (id !== run || $("calib").hidden) return;
-        draw();
-        timer = setTimeout(seek, 50);
-        return;
-      }
-      zoomer.back = null;
-      verdict();
-    } else if (!pts || ++tries > 3) {
+      ({ pts, lens, fine } = f);
+      if (!sure) ((how = f.how), (ask20 = f.ask));
+      await autoZoom();
+      if (id !== run || $("calib").hidden) return;
+      if (pts && !touched) verdict();
+    } else if (++tries > 4 || !pts) {
       pts = null;
-      // hittas den inte efter en inzoomning: backa och nöj dig med det
-      if (zoomer.back && ++tries > 3) {
-        const z = zoomer.back;
-        zoomer = { n: 9, back: null, own: false };
+      say("Letar efter tavlan", "Hela tavlan ska synas i bra ljus. Du kan också dra de fyra punkterna till dubbelringens ytterkant.");
+      // inzoomad och tavlan är borta: mobilen har nog flyttats, börja om utzoomad
+      if (tries > 2 && !zoomer.own && (track?.getSettings?.().zoom || 1) > zoomer.start * 1.05) {
+        await setZoom(zoomer.start);
+        await nap(400);
+        await Vision.ask({ t: "fresh" });
+        zoomer.n = 0;
         tries = 0;
-        await setZoom(z);
-      } else if (!zoomer.own && !zoomer.back && tries++ === 6) await setZoom(track?.getCapabilities?.().zoom?.min || 1); // mobilen har flyttats: börja om utzoomad
-      say("Hittar inte tavlan än", "Hela tavlan ska synas i bra ljus. Du kan också dra de fyra punkterna till dubbelringens ytterkant.");
+      }
     }
     draw();
   }
@@ -1537,16 +1555,19 @@ function verdict() {
   const c = geom(),
     g = c.G;
   say(
-    ...(Math.max(c.cw, c.ch) < 800 && track?.getCapabilities?.().zoom && room(true) / room() > 1.25
-      ? ["Få in tavlan i mitten", "Vrid mobilen lite så att tavlan hamnar mitt i bilden. Då kan kameran zooma in mer."]
-      : g.s < 1
-        ? ["Flytta mobilen närmare", "Tavlan är liten i bild. Då är det svårt att se exakt var spetsen sitter."]
-        : g.tilt > 76
-          ? ["För snett", "Kameran ser tavlan nästan från kanten. Flytta den lite mer framför."]
-          : how === "guess" || ask20
-            ? ["Stämmer siffrorna?", "Jämför de gula siffrorna med tavlans. Om de är fel: tryck på 20 på tavlan."]
-            : !fine
-              ? ["Tänd mer ljus", "Trådarna syns dåligt. Det går att spela, men poängen blir osäkrare."]
+    ...(g.s < 1
+      ? ["Flytta mobilen närmare", "Tavlan är liten i bild. Då är det svårt att se exakt var spetsen sitter."]
+      : g.tilt > 76
+        ? ["För snett", "Kameran ser tavlan nästan från kanten. Flytta den lite mer framför."]
+        : how === "guess" || ask20
+          ? ["Stämmer siffrorna?", "Jämför de gula siffrorna med tavlans. Om de är fel: tryck på 20 på tavlan."]
+          : !fine
+            ? ["Tänd mer ljus", "Trådarna syns dåligt. Det går att spela, men poängen blir osäkrare."]
+            : Math.max(c.cw, c.ch) < 800 && track?.getCapabilities?.().zoom && room(true) / room() > 1.25
+              ? [
+                  "Tavlan är hittad",
+                  "Ta bort alla pilar och tryck på Spela. Ännu säkrare blir det om du vrider mobilen så att tavlan står i mitten.",
+                ]
               : ["Tavlan är hittad", "Ta bort alla pilar och tryck på Spela. Fel siffror? Tryck på 20 på tavlan."]),
   );
 }
