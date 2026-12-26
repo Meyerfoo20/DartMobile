@@ -1,7 +1,8 @@
 // ===== Skärmen, spelet och kameran =====
 const $ = (i) => document.getElementById(i),
   esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const KEY = "pilraknaren1";
+const KEY = "pilraknaren1",
+  TAG = document.currentScript?.src.match(/\?.*/)?.[0] || ""; // ?v=... från index.html, så att bakgrundstråden får samma version
 let S = {
   game: "501",
   out: "double",
@@ -487,11 +488,6 @@ function sizes() {
     else fit(big, W * 0.26, Math.min(26, band * 0.5), 100);
   }
 }
-document.fonts?.ready.then(() => {
-  widths.clear();
-  sizes();
-  if (!$("setup").hidden) fitNames();
-});
 function drawHist() {
   const M = S.match,
     c = calc(M);
@@ -1095,7 +1091,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-27 d",
+const VERSION = "2026-12-27 e",
   EYE = "2026-12-27"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1190,7 +1186,7 @@ const Vision = {
       const t = setTimeout(direct, 6000);
       if (location.protocol === "file:") return direct();
       try {
-        const w = (this.worker = new Worker("worker.js"));
+        const w = (this.worker = new Worker("worker.js" + TAG));
         w.onerror = direct;
         w.onmessage = ({ data: { id, r, err } }) => {
           if (err) this.fault(err);

@@ -1,5 +1,5 @@
 // Bakgrundstråd: räknar på kamerabilderna så att skärmen aldrig hackar
-importScripts("vision.js", "engine.js");
+importScripts("vision.js" + location.search, "engine.js" + location.search); // samma ?v= som resten av sidan
 const E = new Engine();
 let cv, cx;
 onmessage = ({ data: { id, m, bmp, buf, w, h } }) => {

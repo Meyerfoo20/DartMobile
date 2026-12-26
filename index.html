@@ -9,7 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="font/anybody.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<!-- ?v= gör att webbläsaren hämtar nya filer i stället för sparade. Ändra på alla ställen, och i VERSION i app.js, när något uppdateras. -->
+<link rel="stylesheet" href="style.css?v=2026-12-27e">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -134,18 +135,31 @@
 <dialog id="stats"><header><h2>Statistik</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="stb"></div></dialog>
 <dialog id="onematch"><header><h2 id="mt"></h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="mb"></div></dialog>
 
-<script src="vision.js"></script>
-<script src="engine.js"></script>
-<script src="game.js"></script>
-<script src="board.js"></script>
-<script src="modes.js"></script>
-<script src="bot.js"></script>
-<script src="store.js"></script>
-<script src="stats.js"></script>
-<script src="audio.js"></script>
-<script src="cup.js"></script>
-<script src="app.js"></script>
-<script src="cupview.js"></script>
-<script src="lobby.js"></script>
+<script src="vision.js?v=2026-12-27e"></script>
+<script src="engine.js?v=2026-12-27e"></script>
+<script src="game.js?v=2026-12-27e"></script>
+<script src="board.js?v=2026-12-27e"></script>
+<script src="modes.js?v=2026-12-27e"></script>
+<script src="bot.js?v=2026-12-27e"></script>
+<script src="store.js?v=2026-12-27e"></script>
+<script src="stats.js?v=2026-12-27e"></script>
+<script src="audio.js?v=2026-12-27e"></script>
+<script src="cup.js?v=2026-12-27e"></script>
+<script src="app.js?v=2026-12-27e"></script>
+<script src="cupview.js?v=2026-12-27e"></script>
+<script src="lobby.js?v=2026-12-27e"></script>
+<script>
+// Har webbläsaren ändå blandat gamla och nya filer? Hämta sidan igen, en gång.
+{
+  const v = "2026-12-27 e";
+  if (typeof VERSION !== "string" || VERSION !== v || !$("tabs").children.length)
+    try {
+      if (sessionStorage.getItem("hämtad") !== v) {
+        sessionStorage.setItem("hämtad", v);
+        location.reload();
+      }
+    } catch {}
+}
+</script>
 </body>
 </html>

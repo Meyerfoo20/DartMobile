@@ -348,6 +348,12 @@ $("addbot").onclick = () => {
   openPlayer(S.names.length - 1);
 };
 
+// Mät om texten när typsnittet är på plats
+document.fonts?.ready.then(() => {
+  widths.clear();
+  sizes();
+  if (!$("setup").hidden) fitNames();
+});
 $("ver").textContent = "Version " + VERSION;
 setup();
 loadPast();
