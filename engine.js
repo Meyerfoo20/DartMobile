@@ -58,6 +58,7 @@ class Engine {
     return { pts, lens, gen: this.gen };
   }
   aim(pts, lens, w, h) {
+    this.sc = 0;
     this.pts = pts;
     this.lens = lens;
     this.size = [w, h];
@@ -77,8 +78,64 @@ class Engine {
     // pilarna räknas i det läge mobilen hade när tavlan var tom
     B.pts = turn36(B.pts, m.k);
     this.tr.G = G(B);
-    const { x0, y0, cw, ch } = B.crop;
-    return { pts: this.pts, lens: this.lens, base: { pts: B.pts, lens: B.lens, size: B.size, crop: { x0, y0, cw, ch } } };
+    return this.geo();
+  }
+  // Lås rutnätet mot den tomma bild som pilarna mäts i. Mobilen rubbas lätt när man trycker på skärmen, och då ligger
+  // läget från inriktningen snett. Ger nytt läge, eller null om tavlan inte går att känna igen i bilden.
+  lock() {
+    const T = this.tr,
+      B = this.base,
+      { x0, y0, k } = B.crop,
+      [w, h] = T.E,
+      [W, H] = B.size,
+      opt = { cx: (W / 2 - x0) * k, cy: (H / 2 - y0) * k, L: 0.78 * Math.max(W, H) * k },
+      P0 = B.pts.map((p) => [(p[0] - x0) * k, (p[1] - y0) * k]),
+      C = colorMap(T.empty, w, h),
+      fit = (P) => {
+        const c = calibrate([T.empty], w, h, P, opt);
+        return c && { ...c, sc: boardScore(C, w, h, homography(CAL, c.pts)) };
+      };
+    let c = fit(P0);
+    // första gången, eller om färgerna inte stämmer lika bra som förut: leta också upp tavlan från noll i den här bilden,
+    // behåll vridningen som ligger närmast och ta det läge som passar bäst
+    if (!this.sc || !c || c.used < 380 || c.sc < 0.92 * this.sc) {
+      const p = this.locate({ data: T.empty, w, h });
+      if (p) {
+        const far = (Q) => Q.reduce((s, q, i) => s + Math.hypot(q[0] - P0[i][0], q[1] - P0[i][1]), 0),
+          all = [...Array(10).keys()].map((i) => turn36(p, i)).sort((a, b) => far(a) - far(b)),
+          d = fit(all[0]);
+        if (d && (!c || d.sc - 0.05 * d.rms > c.sc - 0.05 * c.rms)) c = d;
+      }
+    }
+    if (!c || c.used < 250 || c.sc < 0.3) return null;
+    this.sc = Math.max(c.sc, 0.97 * (this.sc || 0));
+    const move = Math.max(...c.pts.map((p, i) => Math.hypot(p[0] - P0[i][0], p[1] - P0[i][1]))),
+      pts = c.pts.map((p) => [p[0] / k + x0, p[1] / k + y0]),
+      lens = { ...c.lens, L: c.lens.L / k, field: c.lens.field.map(([x, y, a, b, d]) => [x / k + x0, y / k + y0, a, b, d / k]) };
+    this.moved = move / T.G.s;
+    // långt ifrån: då behövs ett nytt utsnitt också
+    if (this.moved > 22) this.aim(pts, lens, W, H);
+    else {
+      this.pts = B.pts = pts;
+      this.lens = B.lens = lens;
+      this.crop.G = B.crop.G = T.G = cropFor(pts, lens, W, H, 1000, B.crop).G;
+    }
+    return this.geo();
+  }
+  geo() {
+    const B = this.base,
+      { x0, y0, cw, ch } = B.crop;
+    return {
+      pts: this.pts,
+      lens: this.lens,
+      gen: this.gen,
+      mm: this.moved,
+      base: { pts: B.pts, lens: B.lens, size: B.size, crop: { x0, y0, cw, ch } },
+    };
+  }
+  // Rättningen låg långt från träffen: kolla rutnätet en gång till
+  relock() {
+    return this.tr?.empty && !this.tr.pre ? this.lock() : null;
   }
   frame(m, img) {
     const T = this.tr;
@@ -89,6 +146,25 @@ class Engine {
       fresh = !r.sent;
     r.sent = true;
     const o = { ...r, fresh, darts: T.darts, pre: T.pre, gen: this.gen, hand: T.hand, dbg: [T.level, T.tol, T.noise, T.area] };
+    // tavlan är tom och mobilen har rubbats en bit: börja om med ett nytt utsnitt där tavlan ligger rätt i bild
+    if (r.type === "cleared" && fresh && !r.rest && !T.pre && Math.hypot(...T.drift) > 9) {
+      const { k } = this.base.crop;
+      this.aim(
+        this.base.pts.map((p) => [p[0] + T.drift[0] / k, p[1] + T.drift[1] / k]),
+        this.base.lens,
+        ...this.base.size,
+      );
+      return { ...o, gen: this.gen, geo: this.geo() };
+    }
+    // ny tom bild: lås rutnätet mot den innan nästa pil
+    if (T.empty !== this.held && !T.darts && !T.pre && (r.type === "ready" || r.type === "cleared")) {
+      this.held = T.empty;
+      o.geo = this.lock();
+      if (o.geo) this.lost = 0;
+      else if ((this.lost = (this.lost || 0) + 1) < 3 && r.type === "ready") return { ...o, type: "moved" };
+      o.gen = this.gen;
+      if (this.tr !== T) return o;
+    }
     if (r.type === "dart" && fresh) o.shot = this.cut(r.img);
     // nytt läge och tom tavla: börja om med färsk bild för den nya vinkeln
     if (this.pending && (r.type === "cleared" || r.type === "ready") && !T.darts && !r.rest) this.aim(this.pts, this.lens, ...this.dim);
@@ -136,7 +212,7 @@ class Engine {
       b = app(H, 0, -1),
       r = this.orient({ up: m.how === "up" ? m.up : null }, img, c.pts),
       pts = r.how === "guess" ? upright(c.pts, b[0] - a[0], b[1] - a[1]) : r.pts;
-    if (this.tr.darts) {
+    if (this.tr.darts || this.tr.skew) {
       this.pts = pts;
       this.lens = c.lens;
       this.dim = this.size = [w, h];

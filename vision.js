@@ -1021,6 +1021,15 @@ function makeGeom(H, imgW, imgH, cx, cy, lens) {
       q = 1 + kk * (a * a + b * b);
     return app(Hi, cx + a * q, cy + b * q);
   };
+  // Tvärtom: var i bilden en punkt på tavlan syns
+  const toImage = (x, y) => {
+    const p = app(H, x, y),
+      a = p[0] - cx,
+      b = p[1] - cy;
+    let q = 1;
+    for (let i = 0; i < 4; i++) q = 1 + kk * ((a / q) ** 2 + (b / q) ** 2);
+    return [cx + a / q, cy + b / q];
+  };
   // Som toBoard, men rättad efter var trådarna närmast punkten verkligen går i bilden
   const fine = (x, y) => {
     if (!lens?.field?.length) return toBoard(x, y);
@@ -1055,6 +1064,7 @@ function makeGeom(H, imgW, imgH, cx, cy, lens) {
     proj,
     unproj,
     toBoard,
+    toImage,
     fine,
     tilt: (Math.acos(Math.min(1, Math.abs(n[0] * t[0] + n[1] * t[1] + n[2] * t[2]) / l / Math.hypot(...t))) * 180) / Math.PI,
   };
@@ -1114,7 +1124,8 @@ function cropFor(P, lens, W, H, max, same) {
 
 // --- Finjustera inriktningen mot trådarna ---
 // Letar upp färggränserna längs ringar och ekrar och anpassar tavla + linsfel med minsta kvadrat
-function calibrate(frames, w, h, P) {
+// opt: linsens mitt och skala när bilden är ett utsnitt ur kamerabilden
+function calibrate(frames, w, h, P, opt = {}) {
   const n = frames.length,
     px = (X, Y, c) => {
       const k = (Y * w + X) * 4 + c;
@@ -1130,9 +1141,9 @@ function calibrate(frames, w, h, P) {
       q = y - Y;
     return (px(X, Y, c) * (1 - p) + px(X + 1, Y, c) * p) * (1 - q) + (px(X, Y + 1, c) * (1 - p) + px(X + 1, Y + 1, c) * p) * q;
   };
-  const cx = w / 2,
-    cy = h / 2,
-    L = 0.78 * Math.max(w, h),
+  const cx = opt.cx ?? w / 2,
+    cy = opt.cy ?? h / 2,
+    L = opt.L ?? 0.78 * Math.max(w, h),
     S = [];
   for (const r of [162, 170, 99, 107])
     for (let i = 0; i < 20; i++)
@@ -1360,12 +1371,44 @@ function align(A, B, w, h) {
     while (k < 255 && (s += H[k]) < n / 2) k++;
     if (n > 50) g[c] = (k + (H[k] ? (n / 2 - s + H[k]) / H[k] : 0.5)) / 64;
   }
+  // Först grovt i en förminskad bild, så att även en rejäl knuff hittas
+  const Z = 4,
+    zw = (w / Z) | 0,
+    zh = (h / Z) | 0,
+    small = (I) => {
+      const o = new Float32Array(zw * zh);
+      for (let y = 0; y < zh; y++)
+        for (let x = 0; x < zw; x++) {
+          let s = 0;
+          for (let j = 0; j < Z; j += 2) for (let i = 0; i < Z; i += 2) s += I[((y * Z + j) * w + x * Z + i) * 4 + 1];
+          o[y * zw + x] = s / 4;
+        }
+      return o;
+    },
+    a4 = small(A),
+    b4 = small(B),
+    M4 = 14;
   let best = 1e12,
     dx = 0,
     dy = 0;
+  for (let v = -M4; v <= M4; v++)
+    for (let u = -M4; u <= M4; u++) {
+      let s = 0;
+      for (let y = M4; y < zh - M4 && s < best; y += 2)
+        for (let x = M4 + (y & 1); x < zw - M4; x += 2) s += Math.min(36, Math.abs(b4[(y + v) * zw + x + u] - a4[y * zw + x] * g[1]));
+      // står det lika bra till utan förskjutning är det ingen förskjutning
+      if (!u && !v) s *= 0.97;
+      if (s < best) {
+        best = s;
+        dx = u * Z;
+        dy = v * Z;
+      }
+    }
+  best = 1e12;
+  const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? -1 : B[(y * w + x) * 4 + 1]);
   for (const [st, R] of [
-    [3, 9],
-    [1, 2],
+    [2, 4],
+    [1, 1],
   ]) {
     const X = dx,
       Y = dy;
@@ -1374,7 +1417,8 @@ function align(A, B, w, h) {
         let s = 0;
         for (let y = 14; y < h - 14; y += 9)
           for (let x = 14; x < w - 14; x += 9) {
-            const e = Math.abs(B[((y + Y + v) * w + x + X + u) * 4 + 1] - A[(y * w + x) * 4 + 1] * g[1]);
+            const b = at(x + X + u, y + Y + v),
+              e = b < 0 ? 20 : Math.abs(b - A[(y * w + x) * 4 + 1] * g[1]);
             s += e > 40 ? 40 : e;
           }
         if (s < best || (u === 0 && v === 0 && s <= best)) {
@@ -2460,6 +2504,7 @@ class Tracker {
   reset() {
     this.occ = null;
     this.each = []; // de tjocka partierna för varje pil som sitter i
+    this.skew = 0;
     this.hand = false; // har något stort rört sig framför tavlan sedan senaste pilen?
     this.dim = { L: 1, W: 0.95, sL: 0.06, sW: 0.15 };
     this.pre = null;
@@ -2585,6 +2630,7 @@ class Tracker {
       // något nytt i bild redan, till exempel nästa pil: ha kvar den gamla tomma bilden och titta igen direkt
       const rest = ce.full > 4 && this.thing(f, ce, w, h, this.empty) > 2.6;
       if (!rest) this.empty = asIs(raw, f, w, h);
+      this.drift = [f.pose_[0], f.pose_[3]]; // så långt har mobilen rubbats sedan utsnittet valdes (bildpunkter)
       this.ref = this.empty;
       this.occ = null;
       this.each = [];
@@ -2655,6 +2701,12 @@ class Tracker {
     // ljuset ändrades samtidigt: behåll bara det som hänger ihop med något tjockt
     if (cr.core < 0.35 * cr.area) near(cr, w, h, Math.round(5 * this.G.s));
     const occ = same ? null : this.occ;
+    // allt runt pilen skiljer sig också: mobilen rubbades i kastet. Rikta in på nytt innan pilen mäts.
+    if (this.skew < 2 && this.trace(f, cr.C, w, h, this.ref)?.base > 17.5) {
+      this.skew++;
+      return idle("moved");
+    }
+    this.skew = 0;
     const Q = this.split(dr, cr, w, h, occ);
     if (!Q.length) {
       // något ändrades, men det var ingen pil: en ljusfläck, en skugga eller något bakom tavlan
@@ -2854,7 +2906,7 @@ class Tracker {
     for (let k = 0; k < 2 && rest.core > 150 && rest.core * s2 > cr.core * 0.2 && this.darts + Q.length < 3; k++) {
       const b = find(rest.M);
       if (!b) break;
-      if (b.conf < 0.5 || !ok(b, 0.5)) break;
+      if (b.conf < 0.4 || !ok(b, 0.5)) break;
       Q.push(b);
       rest = without(rest.M, b);
     }
@@ -2896,7 +2948,7 @@ function alternatives(x, y) {
     me = scoreAt(x, y),
     key = (d) => d.n + "/" + d.m,
     seen = new Set([key(me)]);
-  for (let r = 0.5; r <= 9 && out.length < 3; r += 0.5)
+  for (let r = 0.5; r <= 14 && out.length < 4; r += 0.5)
     for (let a = 0; a < 360; a += 15) {
       const t = (a * Math.PI) / 180,
         s = scoreAt(x + (r / RMM) * Math.cos(t), y + (r / RMM) * Math.sin(t));
@@ -2905,5 +2957,5 @@ function alternatives(x, y) {
         out.push(s);
       }
     }
-  return out.slice(0, 3);
+  return out.slice(0, 4);
 }

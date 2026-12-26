@@ -289,7 +289,7 @@ function drawHist() {
 
 // ---------- Ändra en pil ----------
 // Förslag: det kameran läste först, sedan de närmaste fälten
-const options = (d) => (d?.c ? [d, ...alternatives(d.c[0], d.c[1]).filter((a) => !same(a, d))].slice(0, 4) : []);
+const options = (d) => (d?.c ? [d, ...alternatives(d.c[0], d.c[1]).filter((a) => !same(a, d))].slice(0, 5) : []);
 const photos = new Map();
 let et = 0,
   ei = 0,
@@ -331,12 +331,31 @@ function openEdit(ti, i) {
   pad();
   if (!$("edit").open) $("edit").showModal();
 }
+// Rita tavlans trådar. to: mm på tavlan -> punkt på ritytan
+function wires(x, to) {
+  x.beginPath();
+  for (const r of [170, 162, 107, 99, 15.9, 6.35])
+    for (let i = 0; i <= 120; i++) x[i ? "lineTo" : "moveTo"](...to(r * Math.sin(i / 19.0986), -r * Math.cos(i / 19.0986)));
+  for (let i = 0; i < 20; i++) {
+    const g = (i * 18 + 9) / 57.29578;
+    x.moveTo(...to(15.9 * Math.sin(g), -15.9 * Math.cos(g)));
+    x.lineTo(...to(170 * Math.sin(g), -170 * Math.cos(g)));
+  }
+  x.stroke();
+}
 function drawPhoto() {
   if (!cross) return;
   const x = $("phc").getContext("2d"),
     X = cross.x * 480,
-    Y = cross.y * 480;
-  x.drawImage(cross.ph.cv, 0, 0, 480, 480);
+    Y = cross.y * 480,
+    ph = cross.ph;
+  x.drawImage(ph.cv, 0, 0, 480, 480);
+  x.strokeStyle = "rgba(255, 210, 63, 0.75)";
+  x.lineWidth = 1.5;
+  wires(x, (u, v) => {
+    const [a, b] = ph.at(u / RMM, v / RMM);
+    return [240 + ((a - ph.cx) / ph.w) * 480, 240 + ((b - ph.cy) / ph.w) * 480];
+  });
   for (const [c, w] of [
     ["#000", 7],
     ["#ffd23f", 3],
@@ -412,15 +431,17 @@ function learn(d, nw) {
 // Lästes 13 när det var 12? Då är det inte spetsen som är fel utan var 20 sitter, och alla pilar blir fel.
 let twist = null;
 function askTwist(d, nw, ti) {
-  if (!d?.r || !stream || !crop || nw.n > 20 || !nw.n || d.r[0] > 20 || !d.r[0] || ti !== S.match.turns.length - 1) return;
+  if (!d?.r || !stream || !crop || nw.n > 20 || !nw.n || d.r[0] > 20 || !d.r[0] || ti !== S.match.turns.length - 1) return false;
   const from = ORDER.indexOf(d.r[0]),
     to = ORDER.indexOf(nw.n),
     diff = (from - to + 20) % 20;
-  if (diff % 2 || diff === 0 || nw.m !== d.r[1]) return;
+  if (diff % 2 || diff === 0 || nw.m !== d.r[1]) return false;
+  if (gap(d.c, nw) < 15) return false; // grannfält eller nära bullen: ingen vridning
   twist = { k: diff / 2, skip: d.k };
   $("tw1").textContent =
     `Kameran läste ${d.r[0]} men det var ${nw.n}. Då är siffrorna troligen vridna på hela tavlan, och varje pil blir fel.`;
   setTimeout(() => $("twist").showModal(), 60);
+  return true;
 }
 $("twyes").onclick = async () => {
   $("twist").close();
@@ -429,11 +450,8 @@ $("twyes").onclick = async () => {
   if (!t || !crop) return;
   const r = await Vision.ask({ t: "turn", k: t.k });
   if (!r) return;
-  ({ pts, lens } = r);
   how = "tap";
-  crop.G = cropFor(pts, lens, vw(), vh(), 1000, crop).G;
-  const b = r.base;
-  G0 = cropFor(b.pts, b.lens, ...b.size, 1000, b.crop).G;
+  newGeo(r);
   // räkna om rundans övriga pilar som ingen har rättat
   const a = (-t.k * Math.PI) / 5,
     c = Math.cos(a),
@@ -487,8 +505,9 @@ function setDart(nw, ti = et, i = ei) {
     return;
   }
   mark();
-  learn(old, nw);
-  askTwist(old, nw, ti);
+  const off = old?.c && old.r && !nw.at && nw.n ? gap(old.c, nw) : 0;
+  if (off < 7) learn(old, nw);
+  if (!askTwist(old, nw, ti) && off > 6 && stream && crop && ti === M.turns.length - 1) recheck(old.k);
   const d = { n: nw.n, m: nw.m, k: old?.k || ++kid };
   if (old?.r) d.r = old.r;
   if (old?.c) d.c = nw.at ? [nw.at[0], nw.at[1], old.c[2], old.c[3]] : old.c;
@@ -820,7 +839,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-25 natt";
+const VERSION = "2026-12-26";
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
   v: null,
@@ -1332,6 +1351,46 @@ async function reAim() {
   return true;
 }
 
+// Motorn har låst rutnätet mot bilden: använd samma läge här
+let nudge = 0;
+function newGeo(g) {
+  ({ pts, lens } = g);
+  nudge = g.mm || 0;
+  if (g.gen !== cam.gen) return; // nytt utsnitt: aim() tar hand om det
+  crop.G = cropFor(pts, lens, vw(), vh(), 1000, crop).G;
+  const b = g.base;
+  G0 = cropFor(b.pts, b.lens, ...b.size, 1000, b.crop).G;
+}
+// Avståndet i mm från en träff till närmaste punkt i ett fält
+function gap([x, y], f) {
+  if (same(scoreAt(x, y), f)) return 0;
+  for (let r = 1; r < 80; r++)
+    for (let a = 0; a < 6.28; a += 0.13) if (same(scoreAt(x + (r / RMM) * Math.cos(a), y + (r / RMM) * Math.sin(a)), f)) return r;
+  return 99;
+}
+// Rättades pilen till ett fält långt bort? Då kan rutnätet ligga snett: kolla det mot bilden och räkna om rundans andra pilar.
+async function recheck(skipK) {
+  const g = await Vision.ask({ t: "relock" });
+  if (!g || !crop) return;
+  newGeo(g);
+  if (g.gen !== cam.gen) return aim(g.gen);
+  if (g.mm < 2) return;
+  for (const d of turn().d) {
+    const p = photos.get(d.k);
+    if (!p || !d.c || !d.r) continue;
+    const [x, y] = G0.fine(p.cx, p.cy),
+      D = scoreAt(x, y);
+    d.c = [x, y, d.c[2], d.c[3]];
+    if (d.k === skipK || !same(d, { n: d.r[0], m: d.r[1] })) continue;
+    d.n = D.n;
+    d.m = D.m;
+    d.r = [D.n, D.m];
+  }
+  save();
+  render();
+  status("Rutnätet är rättat", "on");
+}
+
 // ---------- Följ spelet ----------
 function status(t, c) {
   const s = $("stat");
@@ -1351,21 +1410,12 @@ function drawCloseup() {
   x.fillRect(0, 0, 260, 260);
   const q = p.w / 480;
   x.drawImage(p.cv, 240 - 130 / s / q, 240 - 130 / s / q, 260 / s / q, 260 / s / q, 0, 0, 260, 260);
-  const to = (u, v) => {
-    const [a, b] = app(G0.H, u / RMM, v / RMM);
-    return [130 + (a - p.cx) * s, 130 + (b - p.cy) * s];
-  };
   x.strokeStyle = "#ffd23f";
   x.lineWidth = 2;
-  x.beginPath();
-  for (const q of [170, 162, 107, 99, 15.9, 6.35])
-    for (let i = 0; i <= 120; i++) x[i ? "lineTo" : "moveTo"](...to(q * Math.sin(i / 19.0986), -q * Math.cos(i / 19.0986)));
-  for (let i = 0; i < 20; i++) {
-    const g = (i * 18 + 9) / 57.29578;
-    x.moveTo(...to(15.9 * Math.sin(g), -15.9 * Math.cos(g)));
-    x.lineTo(...to(170 * Math.sin(g), -170 * Math.cos(g)));
-  }
-  x.stroke();
+  wires(x, (u, v) => {
+    const [a, b] = p.at(u / RMM, v / RMM);
+    return [130 + (a - p.cx) * s, 130 + (b - p.cy) * s];
+  });
   x.lineWidth = 5;
   x.strokeStyle = "#000";
   x.beginPath();
@@ -1431,7 +1481,8 @@ function snap(k, r) {
     cx,
     cy,
     w: box,
-    board: (u, v) => G.toBoard(u, v),
+    board: (u, v) => G0.fine(u, v),
+    at: (u, v) => G0.toImage(u, v),
     jpg: Promise.all([jpg(a), jpg(b)]),
     meta: {
       hit: [f(r.x), f(r.y)],
@@ -1478,6 +1529,7 @@ async function loop() {
       silent = 0;
       const old = cam.gen;
       cam = { darts: r.darts, pre: r.pre, gen: old, hand: r.hand };
+      if (r.geo) newGeo(r.geo);
       await react(r);
       if (id !== run) return;
       if (r.gen !== old) aim(r.gen);
@@ -1544,7 +1596,7 @@ function drawCam(r) {
   x.beginPath();
   for (const q of [170, 162, 107, 99, 15.9])
     for (let i = 0; i <= 72; i++) {
-      const [u, v] = app(crop.G.H, (q / RMM) * Math.cos(i / 11.459), (q / RMM) * Math.sin(i / 11.459));
+      const [u, v] = crop.G.toImage((q / RMM) * Math.cos(i / 11.459), (q / RMM) * Math.sin(i / 11.459));
       x[i ? "lineTo" : "moveTo"](u * k, v * k);
     }
   x.stroke();
@@ -1554,7 +1606,7 @@ function drawCam(r) {
   x.fillStyle = "#ffd23f";
   x.lineWidth = 4;
   ORDER.forEach((n, i) => {
-    const [u, v] = app(crop.G.H, 0.79 * Math.sin(i * 0.314159), -0.79 * Math.cos(i * 0.314159));
+    const [u, v] = crop.G.toImage(0.79 * Math.sin(i * 0.314159), -0.79 * Math.cos(i * 0.314159));
     x.font = `800 ${n === 20 ? 30 : 21}px sans-serif`;
     x.strokeText(n, u * k, v * k);
     x.fillText(n, u * k, v * k);
@@ -1639,6 +1691,7 @@ $("camtest").onclick = async () => {
           lens,
           fine,
           how,
+          rubbad: nudge,
           up: Tilt.up(),
           vriden: screen.orientation?.angle,
           area,
