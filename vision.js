@@ -1363,7 +1363,7 @@ function calibrate(frames, w, h, P, opt = {}) {
         }
       }
       rms = Math.sqrt(e2 / used);
-      const pr = (sg / 0.03) ** 2;
+      const pr = opt.flat ? 1e9 : (sg / 0.03) ** 2;
       A[8][8] += pr;
       B[8] -= pr * v[8];
       for (let i = 0; i < 8; i++) A[i][i] += 1e-3;
@@ -1383,13 +1383,19 @@ function calibrate(frames, w, h, P, opt = {}) {
         return [q[0], q[1], ux, uy, d - (q[0] - p[0]) * ux - (q[1] - p[1]) * uy - dl[gr + 9] * sm];
       });
     }
+  // Jämför där punkterna syns i bilden, med linsfelet inräknat: långt från bildens mitt skiljer det mycket
   const Q = pts(v),
-    mv = Math.max(...Q.map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])));
-  if (mv > S0(P) * 0.12 || used < 150 || Math.abs(v[8]) > 0.2) return null;
+    Hq = homography(CAL, Q),
+    seen = CAL.map(([x, y]) => proj(Hq, v[8], x, y)),
+    mv = Math.max(...seen.map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])));
+  if (mv > S0(P) * 0.12 || used < 150) return null;
+  // orimligt linsfel: passa in en gång till och räkna med en rak lins
+  if (Math.abs(v[8]) > 0.2) return opt.flat ? null : calibrate(frames, w, h, P, { ...opt, flat: true });
   // Det som är kvar när hela tavlan passats in: böjda trådar och lins som inte är perfekt. Sparas som små pilar
   // [x, y, riktning x, y, avvikelse] i bildpunkter, så att varje träff kan rättas efter trådarna närmast.
   const field = rest.filter((q) => Math.abs(q[4]) < Math.max(3 * rms, 1.2));
-  return { pts: Q, lens: { k1: v[8], L, field }, used, rms, mm: rms / s };
+  // seen: punkterna där de syns i bilden, linsfelet inräknat
+  return { pts: Q, seen, lens: { k1: v[8], L, field }, used, rms, mm: rms / s };
 }
 
 // --- Lägg en ny bild exakt ovanpå den tomma tavlan ---
@@ -1552,6 +1558,8 @@ function rectify(A, B, w, h) {
       const X = (x - w / 2) / S;
       let U = x + p[0] + p[1] * X + p[2] * Y,
         V = y + p[3] + p[4] * X + p[5] * Y;
+      // utanför kamerabilden finns inget att jämföra med
+      const out = U < -0.5 || V < -0.5 || U > w - 0.5 || V > h - 0.5;
       U = U < 0 ? 0 : U > w - 1.001 ? w - 1.001 : U;
       V = V < 0 ? 0 : V > h - 1.001 ? h - 1.001 : V;
       const u = U | 0,
@@ -1566,7 +1574,7 @@ function rectify(A, B, w, h) {
         a3 = a * c,
         D = w * 4;
       for (let q = 0; q < 3; q++) o[i + q] = (B[k + q] * a0 + B[k + 4 + q] * a1 + B[k + D + q] * a2 + B[k + D + 4 + q] * a3) / g[q] + 0.5;
-      if (B[k + 3] && B[k + 7] && B[k + D + 3] && B[k + D + 7]) o[i + 3] = 255;
+      if (!out && B[k + 3] && B[k + 7] && B[k + D + 3] && B[k + D + 7]) o[i + 3] = 255;
       else {
         o[i] = A[i];
         o[i + 1] = A[i + 1];
@@ -1858,6 +1866,57 @@ function clean(D, T, w, h, s = 1.5) {
   for (const n of B) if (n > q * q * 0.6) full++;
   return { M, C, area, core, full, B, W, q };
 }
+// Skärpan i vissa mobilkameror ger trådarna färgfransar som skiftar när bilden rör sig en bråkdel av en bildpunkt.
+// Fransarna ändrar färgen men knappt ljuset, och en ljusfläck är svag rakt igenom. En pil har alltid något parti som är
+// tydligt mörkare eller ljusare än tavlan. Ta bort små klumpar utan sådana partier.
+function real(d, c, A, w, h, s) {
+  const { M, C } = c,
+    [a0, a1, a2] = d.a,
+    [b0, b1, b2] = d.b,
+    seen = new Uint8Array(w * h),
+    hist = new Int32Array(256);
+  if (c.area < 20) return c;
+  for (let i = 0; i < w * h; i += 7) hist[((A[i * 4] * 3 + A[i * 4 + 1] * 6 + A[i * 4 + 2]) / 10) | 0]++;
+  const pct = (q) => {
+      let n = (w * h * q) / 7,
+        k = 0;
+      while (k < 255 && (n -= hist[k]) > 0) k++;
+      return k;
+    },
+    lim = Math.max(12, 0.13 * (pct(0.85) - pct(0.12)));
+  let area = 0,
+    core = 0;
+  for (let i = 0; i < w * h; i++) {
+    if (!M[i] || seen[i]) continue;
+    const G = [i];
+    seen[i] = 1;
+    let q = 0,
+      n = 0;
+    while (q < G.length) {
+      const p = G[q++];
+      for (let j = -2; j <= 2; j++)
+        for (let k = -2; k <= 2; k++) {
+          const t = p + j * w + k;
+          if (t >= 0 && t < w * h && M[t] && !seen[t]) {
+            seen[t] = 1;
+            G.push(t);
+          }
+        }
+    }
+    if (G.length < 900 * s * s) {
+      const L = G.map((p) => Math.abs((b0[p] - a0[p]) * 0.3 + (b1[p] - a1[p]) * 0.59 + (b2[p] - a2[p]) * 0.11)).sort((x, y) => x - y);
+      if (L[Math.floor(L.length * 0.9)] < lim) {
+        for (const p of G) M[p] = C[p] = 0;
+        continue;
+      }
+    }
+    area += G.length;
+    for (const p of G) core += C[p];
+  }
+  c.area = area;
+  c.core = core;
+  return c;
+}
 // Ta bort ändrade punkter som ligger längre än R från närmaste tjocka parti
 function near(c, w, h, R) {
   const N = w * h,
@@ -1879,11 +1938,64 @@ function near(c, w, h, R) {
   for (let i = 0; i < N; i++) if (c.M[i] && !(c.M[i] = t[i] ? 1 : 0) === false) area++;
   c.area = area;
 }
+// --- Vad vi vet om pilarna innan de mäts ---
+// Samma spelares pilar sitter i ungefär samma lutning. x, y: mm åt höger och neråt per mm ut från tavlan.
+const LEAN = { x: 0, y: -0.15, sx: 0.23, sy: 0.23, n: 0 };
+function leanOf(L) {
+  if (!L || L.length < 4) return LEAN;
+  const k = L.slice(-24),
+    mid = (i) => median(k.map((q) => q[i])),
+    x = mid(0),
+    y = mid(1),
+    // spridningen, men aldrig så liten att en ovanlig pil inte får plats
+    sd = (i, m) => Math.max(0.1, Math.min(0.23, (1.48 * median(k.map((q) => Math.abs(q[i] - m))) + 0.03) * (k.length < 8 ? 1.5 : 1.15)));
+  return { x, y, sx: sd(0, x), sy: sd(1, y), n: k.length };
+}
+// Lutningen hos en pil med spetsen i (x, y) och vingens bakkant i (fx, fy), båda i bilden
+function leaning(G, x, y, fx, fy) {
+  const t = G.toBoard(x, y).map((v) => v * RMM);
+  let best = null;
+  for (let z = 143; z > 70; z -= 1) {
+    const X = G.unproj(fx, fy, z),
+      e = Math.hypot(X[0] - t[0], X[1] - t[1], z) - 143,
+      o = [(X[0] - t[0]) / z, (X[1] - t[1]) / z];
+    if (e <= 0) return o;
+    if (!best || e < best.e) best = { e, o };
+  }
+  return best.e < 14 ? best.o : null;
+}
+// Hur väl skulle pilen synas mot olika färger? En svart pil syns inte mot ett svart fält, så där säger det ingenting
+// att inget har ändrats. Ger en funktion från plats i bilden till 0 (syns inte) .. 1 (skulle synas tydligt).
+function showing(dm, M, w, h, P) {
+  const { a, b, T } = dm,
+    memo = new Map();
+  if (!P) {
+    P = [];
+    let n = 0;
+    for (let i = 0; i < w * h; i++) if (M[i]) n++;
+    const st = Math.max(1, Math.floor(n / 160));
+    n = 0;
+    for (let i = 0; i < w * h; i++) if (M[i] && n++ % st === 0) P.push([b[0][i], b[1][i], b[2][i]]);
+  }
+  return (i) => {
+    const r = a[0][i],
+      g = a[1][i],
+      c = a[2][i],
+      k = ((r >> 4) << 8) | ((g >> 4) << 4) | (c >> 4);
+    let v = memo.get(k);
+    if (v === undefined) {
+      let m = 0;
+      for (const p of P) if (Math.max(Math.abs(p[0] - r), Math.abs(p[1] - g), Math.abs(p[2] - c)) > T * 1.5) m++;
+      memo.set(k, (v = P.length ? m / P.length : 1));
+    }
+    return v;
+  };
+}
 // --- Passa in en 3D-modell av en pil ---
 // Behövs när kameran står nästan framför tavlan: då syns vingen mer än spetsen.
 // F: vingens mitt i bilden, d: pilens lutning, ro: vingens vridning, L/W: längd och vingbredd relativt en standardpil
 const ZF = 126;
-function fitDart(dm, M, occ, w, h, G, box, dim) {
+function fitDart(dm, M, occ, w, h, G, box, dim, lean, seen) {
   const { T, R } = dm,
     s = G.s,
     st = Math.max(1, Math.round(s * 0.9)),
@@ -1898,7 +2010,8 @@ function fitDart(dm, M, occ, w, h, G, box, dim) {
       let a = 0,
         o = 0,
         q = 0,
-        n = 0;
+        n = 0,
+        e = 0;
       for (let j = 0; j < st; j++)
         for (let i = 0; i < st; i++) {
           const X = x * st + i,
@@ -1909,8 +2022,9 @@ function fitDart(dm, M, occ, w, h, G, box, dim) {
           if (M[p]) a++;
           else if (occ && occ[p]) o++;
           else if (R[p] > T) q++;
+          else e += Math.max(0.08, seen(p));
         }
-      E[y * gw + x] = n ? (a - (n - a - o - q) - 0.08 * o - 0.12 * q) / n : -1;
+      E[y * gw + x] = n ? (a - e - 0.08 * o - 0.12 * q) / n : -1;
     }
   const cell = (x, y, k) => {
     const X = (x / st) | 0,
@@ -1991,7 +2105,8 @@ function fitDart(dm, M, occ, w, h, G, box, dim) {
         }
       }
     }
-    const pr = (q[2] ** 2 + q[3] ** 2) / 0.05 + ((L - dim.L) / dim.sL) ** 2 + ((W - dim.W) / dim.sW) ** 2;
+    const pr =
+      ((q[2] - lean.x) / lean.sx) ** 2 + ((q[3] - lean.y) / lean.sy) ** 2 + ((L - dim.L) / dim.sL) ** 2 + ((W - dim.W) / dim.sW) ** 2;
     return S - ((pr * box.n) / st / st) * 0.02;
   };
   const C = [];
@@ -1999,7 +2114,7 @@ function fitDart(dm, M, occ, w, h, G, box, dim) {
     for (const dx of [-0.3, -0.15, 0, 0.15, 0.3])
       for (const dy of [-0.3, -0.15, 0, 0.15, 0.3])
         for (const ro of [0, 0.4, 0.8, 1.2]) {
-          const q = [fx, fy, dx, dy, ro, dim.L, dim.W];
+          const q = [fx, fy, lean.x + dx, lean.y + dy, ro, dim.L, dim.W];
           C.push([score(q), q]);
         }
   // startlägen där någon av silhuettens yttersta punkter är spetsen
@@ -2091,11 +2206,17 @@ function fitDart(dm, M, occ, w, h, G, box, dim) {
 
 // --- Hitta pilspetsen ---
 const MODEL = 110,
+  LINE = 72,
   NEEDLE = 14,
+  FLOOR = 0.08,
+  THIN = 1.6,
+  NEEDLEMM = 22,
+  BACK = 2.5, // så mycket av nålen som brukar sticka ut ur tavlan
   TIPADJ = 0; // px, uppmätt systematiskt fel
 // Söker den raka linje som täcker mest av pilen (spets-barrel-skaft) och går sedan till änden närmast tavlan
-function locateDart(dm, M, w, h, G, occ, dim, light) {
-  const { D, T, R: Rw } = dm,
+function locateDart(dm, M, w, h, G, occ, dim, light, lean = LEAN) {
+  const seen = showing(dm, M, w, h),
+    { D, T, R: Rw } = dm,
     s = G.s,
     lab = new Uint8Array(w * h),
     st = new Int32Array(w * h),
@@ -2132,8 +2253,12 @@ function locateDart(dm, M, w, h, G, occ, dim, light) {
     return [x / c.length, y / c.length];
   };
   const [cx, cy] = mid(cs[0]),
-    bc = G.unproj(cx, cy, 115).map((v) => Math.max(-1.3, Math.min(1.3, v / RMM))),
-    E = G.out(bc[0], bc[1], 140),
+    zl = 1 / Math.hypot(lean.x, lean.y, 1),
+    bc = G.unproj(cx, cy, 115 * zl).map((v, i) => Math.max(-1.3, Math.min(1.3, (v - (i ? lean.y : lean.x) * 115 * zl) / RMM))),
+    E = ((p, q) => [q[0] - p[0], q[1] - p[1]])(
+      G.proj(bc[0] * RMM, bc[1] * RMM, 0),
+      G.proj(bc[0] * RMM + lean.x * 140 * zl, bc[1] * RMM + lean.y * 140 * zl, 140 * zl),
+    ),
     El = Math.hypot(...E),
     R = Math.max(95 * s, El * 1.15);
   const X = [],
@@ -2148,7 +2273,8 @@ function locateDart(dm, M, w, h, G, occ, dim, light) {
       }
     }
   const n = X.length,
-    strong = El > MODEL * s,
+    // syns pilen så mycket från sidan att den går att följa som en linje?
+    strong = lean.n ? El > LINE * s : Math.hypot(...G.out(bc[0], bc[1], 140)) > MODEL * s,
     ea = Math.atan2(E[1], E[0]);
   let ux,
     uy,
@@ -2211,7 +2337,7 @@ function locateDart(dm, M, w, h, G, occ, dim, light) {
       const e = [cx + X[j], cy + Y[j]];
       if (ext.every((o) => Math.hypot(o[0] - e[0], o[1] - e[1]) > 5 * s)) ext.push(e);
     }
-    fit = fitDart(dm, M, occ, w, h, G, { n, ext, c: [[cx, cy], [cx + near[0] / near[2], cy + near[1] / near[2]], all] }, dim);
+    fit = fitDart(dm, M, occ, w, h, G, { n, ext, c: [[cx, cy], [cx + near[0] / near[2], cy + near[1] / near[2]], all] }, dim, lean, seen);
     let vx = fit.tail[0] - fit.tip[0],
       vy = fit.tail[1] - fit.tip[1],
       l = Math.hypot(vx, vy);
@@ -2222,6 +2348,18 @@ function locateDart(dm, M, w, h, G, occ, dim, light) {
     m = -(fit.tip[0] - cx) * uy + (fit.tip[1] - cy) * ux;
   }
   pr = X.map((x, i) => [x * ux + Y[i] * uy, -x * uy + Y[i] * ux]);
+  // Allt som ändrats nära linjen, även det som bara blivit mörkare: ett svart skaft ser ut som en skugga
+  const pr2 = [];
+  if (strong)
+    for (let y = 1; y < h - 1; y++)
+      for (let x = 1; x < w - 1; x++) {
+        const p = y * w + x;
+        if (Rw[p] <= T || (occ && occ[p])) continue;
+        const v = -(x - cx) * uy + (y - cy) * ux;
+        if (Math.abs(v - m) > 9 * s) continue;
+        const t = (x - cx) * ux + (y - cy) * uy;
+        if (Math.abs(t) < Q - 1) pr2.push([t, v]);
+      }
   // Täckning längs linjen
   const cover = () => {
     const c = new Uint8Array(Wd);
@@ -2235,13 +2373,13 @@ function locateDart(dm, M, w, h, G, occ, dim, light) {
   const mt = fit ? (fit.tip[0] - cx) * ux + (fit.tip[1] - cy) * uy : 0,
     mh = fit ? (fit.tail[0] - cx) * ux + (fit.tail[1] - cy) * uy : 0;
   // skugglikt eller skymt parti: kan vara pilens fortsättning, räknas inte som glapp
-  const soft = (t) => {
+  const soft = (t, see = seen, low = 0.15) => {
     const v = k * t + m,
       x = Math.round(cx + ux * t - uy * v),
       y = Math.round(cy + uy * t + ux * v);
-    if (x < 0 || y < 0 || x >= w || y >= h) return true;
+    if (x < 0 || y < 0 || x >= w || y >= h) return 0.2;
     const p = y * w + x;
-    return Rw[p] > T * 0.8 || (occ && occ[p]);
+    return Rw[p] > T * 0.8 || (occ && occ[p]) ? 0.2 : Math.max(low, see(p));
   };
   const ends0 = (z) => {
     const c = cover(),
@@ -2264,17 +2402,83 @@ function locateDart(dm, M, w, h, G, occ, dim, light) {
       if (c[j] && (c[j - 1] || c[j + 1]) && (gp < 3 * s + 2 || solid(j))) {
         lo = j;
         gp = 0;
-      } else gp += soft(j - Q) ? 0.2 : 1;
+      } else gp += soft(j - Q);
     }
     gp = 0;
     for (let j = i + 1; j < Wd && gp <= g; j++) {
       if (c[j]) {
         hi = j;
         gp = 0;
-      } else gp += soft(j - Q) ? 0.2 : 1;
+      } else gp += soft(j - Q);
     }
     if (strong && hi - lo > El * 1.25) lo = hi - El * 1.25;
     return [lo - Q, hi - Q];
+  };
+  // Var är spetsen, om vingens bakkant är vid hi? Väg ihop det som syns längs linjen, det som borde ha synts om pilen
+  // låg där, pilens längd och hur spelarens pilar brukar luta.
+  let guess = null;
+  const weigh = (hi) => {
+    const F = [cx + ux * hi - uy * (k * hi + m), cy + uy * hi + ux * (k * hi + m)],
+      z = 143 * zl,
+      X = G.unproj(F[0], F[1], z),
+      along = (lx, ly) => {
+        const q = G.proj(X[0] - lx * z, X[1] - ly * z, 0);
+        return (q[0] - cx) * ux + (q[1] - cy) * uy;
+      },
+      tp = along(lean.x, lean.y),
+      e = (hi - tp) / 143; // bildpunkter per mm längs pilen
+    if (!(e > 0.15 * s)) return null;
+    const sd = Math.hypot(along(lean.x + lean.sx, lean.y) - tp, along(lean.x, lean.y + lean.sy) - tp, 7 * e),
+      on = cover(),
+      sh = new Uint8Array(Wd);
+    for (const [t, v] of pr2)
+      if (Math.abs(v - k * t - m) < 1.6) {
+        const i = Math.round(t) + Q;
+        if (i >= 0 && i < Wd) sh[i] = 1;
+      }
+    // Skaftets och pipans färger, där de syns. Vingen har ofta andra färger och räknas inte.
+    const C = [];
+    for (let t = Math.floor(hi - 125 * e); t < hi - 48 * e; t++) {
+      if (!on[t + Q] && !sh[t + Q]) continue;
+      const q = k * t + m,
+        i = Math.round(cy + uy * t + ux * q) * w + Math.round(cx + ux * t - uy * q);
+      if (i >= 0 && i < w * h) C.push([dm.b[0][i], dm.b[1][i], dm.b[2][i]]);
+    }
+    const see = C.length > 8 ? showing(dm, M, w, h, C) : seen,
+      a = Math.max(-Q + 1, Math.floor(tp - 3 * sd)),
+      b = Math.min(Q - 1, Math.ceil(Math.min(hi - 55 * e, tp + 3 * sd))),
+      N = Math.ceil(28 * e), // nålen: smal och ofta osynlig, särskilt i en liten bild
+      thin = 0.3 + THIN * Math.max(0, s - 0.7),
+      from = Math.max(-Q, a - Math.ceil(60 * e)),
+      miss = new Float32Array(Wd + 1),
+      extra = new Float32Array(Wd + 1);
+    for (let t = from; t < Math.min(hi, Q); t++) {
+      const i = t + Q,
+        c = on[i] || on[i - 1] || on[i + 1];
+      miss[i + 1] = miss[i] + (c || sh[i] ? 0 : soft(t, see, FLOOR));
+      extra[i + 1] = extra[i] + (c ? 1 : sh[i] ? 0.22 : 0);
+    }
+    const top = Math.round(Math.min(hi, Q - 1)) + Q;
+    let best = null;
+    for (let t = a; t <= b; t++) {
+      const i = t + Q,
+        n = Math.min(top, i + N),
+        J =
+          (0.5 / e) * (miss[top] - miss[n] + extra[i] - extra[Math.max(from + Q, i - Math.ceil(60 * e))]) +
+          (thin * (miss[n] - miss[i])) / N +
+          (t - tp) ** 2 / 2 / sd / sd;
+      if (!best || J < best.J) best = { J, t };
+    }
+    if (!best) return null;
+    // det synliga slutet: första täckta biten räknat från spetsen
+    const run = Math.max(3, Math.round(3 * s));
+    let lo = null;
+    for (let t = Math.max(-Q, Math.floor(best.t - 2 * e)); t < hi && lo === null; t++) {
+      let n = 0;
+      for (let j = 0; j < run; j++) n += on[t + j + Q] || sh[t + j + Q] ? 1 : 0;
+      if ((on[t + Q] || sh[t + Q]) && n >= run * 0.6) lo = t;
+    }
+    return { t: best.t, lo: lo ?? best.t, e, tp, sd, see };
   };
   const ends = () => {
     if (fit) {
@@ -2288,8 +2492,10 @@ function locateDart(dm, M, w, h, G, occ, dim, light) {
         }
       return [lo === null ? mt : lo, mh];
     }
-    const r = ends0(1);
-    return r[1] - r[0] < El * 0.6 ? ends0(2) : r;
+    let r = ends0(1);
+    if (r[1] - r[0] < El * 0.6) r = ends0(2);
+    guess = weigh(r[1]);
+    return guess ? [guess.lo, r[1]] : r;
   };
   let [lo, hi] = ends();
   for (let it = 0; it < 3; it++) {
@@ -2297,7 +2503,7 @@ function locateDart(dm, M, w, h, G, occ, dim, light) {
     const end = lo + (hi - lo) * (fit ? 0.5 : 0.62),
       B = new Map(),
       lim = it ? 3.2 * s : 4.5 * s;
-    for (const [t, v] of pr)
+    for (const [t, v] of pr2.length ? pr.concat(pr2) : pr)
       if (t >= lo - 1 && t <= end) {
         const e = v - k * t - m;
         if (Math.abs(e) < Math.max(2.2, lim)) {
@@ -2420,9 +2626,12 @@ function locateDart(dm, M, w, h, G, occ, dim, light) {
     }
   }
   tip += TIPADJ;
+  // rakt framifrån ser skuggan alldeles vid spetsen ut som en bit av pilen (uppmätt på riktiga bilder)
+  const back = strong ? 0 : BACK * s;
+  const vis = tip;
   const nd = needle((t, o) => [smp(Bc, t, o), smp(A, t, o)], tip, El, s, T),
     [fx, fy] = at(hi);
-  let [x, y] = nd ? [at(nd.t)[0] - uy * nd.o, at(nd.t)[1] + ux * nd.o] : at(tip);
+  let [x, y] = nd ? [at(nd.t + back)[0] - uy * nd.o, at(nd.t + back)[1] + ux * nd.o] : at(tip + back);
   // skuggan på tavlan börjar precis där spetsen sitter
   const sh = shadeStart(dm, w, h, at, [ux, uy], Math.min(tip - 14 * s, hi - 1.12 * El), tip + 12 * s, s, tip);
   if (sh && lit(sh, G, light)) {
@@ -2431,9 +2640,15 @@ function locateDart(dm, M, w, h, G, occ, dim, light) {
     conf = Math.max(conf, 0.75);
     sh.used = true;
   }
+  // Inget av nålen syntes, men pilens längd säger att den fortsätter: räkna med att den sitter där ändå
+  if (guess && !nd && !sh?.used && vis - guess.t > 4 * guess.e) {
+    const far = vis - guess.t > 34 * guess.e; // även en bit av pipan är osynlig
+    [x, y] = at(far ? guess.t : Math.max(guess.t, vis - NEEDLEMM * guess.e));
+    conf = Math.min(conf, far ? 0.45 : 0.6);
+  }
   if (strong && hi - lo < El * 0.6) conf *= 0.45;
   if (fit && Math.abs(tip - mt) > 9 * s) conf *= 0.6;
-  return { x, y, fx, fy, conf, area: n, fit, sh };
+  return { x, y, fx, fy, conf, area: n, fit, sh, sharp: !!nd };
 }
 
 // Är det verkligen en skugga? Den ska vara lång, sammanhängande och tydligt mörkare än tavlan bredvid.
@@ -2748,6 +2963,7 @@ class Tracker {
     this.G = G;
     this.wait = false;
     this.light = [];
+    this.leans = []; // hur spelarens pilar brukar luta
     this.reset();
   }
   reset() {
@@ -2869,7 +3085,7 @@ class Tracker {
       idle = (t) => ({ type: t });
     const f = rectify(this.empty, raw, w, h),
       de = diffMap(this.empty, f, w, h),
-      ce = clean(de.D, de.T, w, h, this.G.s);
+      ce = real(de, clean(de.D, de.T, w, h, this.G.s), this.empty, w, h, this.G.s);
     // Tom igen? Antingen skiljer nästan inget, eller så är platsen tom för varje pil som kastats.
     const P = this.ref === this.empty ? [] : this.each.map((C) => this.trace(f, C, w, h)).filter(Boolean),
       off = P.some((p) => p.base > 17.5), // allt skiljer runt omkring: mobilen har rubbats
@@ -2906,7 +3122,7 @@ class Tracker {
     }
     const same = this.ref === this.empty,
       dr = same ? de : diffMap(this.ref, f, w, h),
-      cr = same ? ce : clean(dr.D, dr.T, w, h, this.G.s);
+      cr = same ? ce : real(dr, clean(dr.D, dr.T, w, h, this.G.s), this.ref, w, h, this.G.s);
     this.area = cr.area / s2;
     if (cr.area < MIN || cr.core < 40 * s2 || cr.core < 0.18 * cr.area) {
       this.odd = 0;
@@ -2977,6 +3193,12 @@ class Tracker {
         this.light.push(q.sh.dir);
         if (this.light.length > 15) this.light.shift();
       }
+    for (const q of Q) {
+      // lär bara av pilar där spetsen verkligen syntes
+      const o = q.conf > 0.7 && (q.sharp || q.sh?.used || (q.fit && q.fit.amb < 0.86)) && leaning(this.G, q.x, q.y, q.fx, q.fy);
+      if (o && Math.hypot(...o) < 0.9) this.leans.push(o);
+      if (this.leans.length > 40) this.leans.shift();
+    }
     const out = Q.map((q) => this.hit(q, cr.area / s2));
     this.queue = out.slice(1);
     return out[0];
@@ -3127,7 +3349,7 @@ class Tracker {
   split(dr, cr, w, h, occ) {
     const s = this.G.s,
       s2 = s * s,
-      find = (M) => locateDart(dr, M, w, h, this.G, occ, this.dim, this.light),
+      find = (M) => locateDart(dr, M, w, h, this.G, occ, this.dim, this.light, leanOf(this.leans)),
       // allt utom det som hör till pilen q
       without = (M, q) => {
         const o = M.slice(),

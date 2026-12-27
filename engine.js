@@ -118,6 +118,7 @@ class Engine {
     this.size = [w, h];
     this.crop = cropFor(pts, lens, w, h, 1000);
     this.tr = new Tracker(this.crop.G);
+    this.tr.leans = this.leans ||= []; // hur pilarna brukar luta, gäller hela matchen
     this.tr.light = this.light ||= []; // åt vilket håll skuggorna faller, gäller så länge lampan är densamma
     this.base = { pts, lens, size: this.size, crop: this.crop };
     this.pending = false;
@@ -126,7 +127,7 @@ class Engine {
   // Siffrorna satt fel: vrid tavlan k steg om 36 grader utan att glömma pilarna som sitter i
   turn(m) {
     if (!this.tr) return null;
-    this.light.length = 0;
+    this.light.length = this.leans.length = 0;
     const G = (o) => cropFor(o.pts, o.lens, ...o.size, 1000, o.crop).G,
       B = this.base;
     this.pts = turn36(this.pts, m.k);
@@ -150,9 +151,10 @@ class Engine {
       C = map(T.empty, w, h),
       fit = (P) => {
         const c = calibrate([T.empty], w, h, P, opt);
-        return c && { ...c, sc: score(C, w, h, homography(CAL, c.pts)) };
+        return c && { ...c, sc: score(C, w, h, homography(CAL, c.seen)) };
       };
-    let c = fit(P0);
+    let c = fit(P0),
+      found = null;
     // första gången, eller om färgerna inte stämmer lika bra som förut: leta också upp tavlan från noll i den här bilden,
     // behåll vridningen som ligger närmast och ta det läge som passar bäst
     if (!this.sc || !c || c.used < 380 || c.sc < 0.92 * this.sc) {
@@ -162,9 +164,22 @@ class Engine {
           all = [...Array(10).keys()].map((i) => turn36(p, i)).sort((a, b) => far(a) - far(b)),
           d = fit(all[0]);
         if (d && (!c || d.sc - 0.05 * d.rms > c.sc - 0.05 * c.rms)) c = d;
+        found = all[0];
       }
     }
-    if (!c || c.used < 250 || c.sc < 0.3) return null;
+    if (!c || c.used < 250 || c.sc < 0.3) {
+      // Trådarna gick inte att mäta, men färgerna visar tydligt att tavlan ligger någon annanstans: flytta rutnätet dit
+      const now = score(C, w, h, homography(CAL, P0)),
+        there = found ? score(C, w, h, homography(CAL, found)) : 0;
+      if (there < 0.5 || there < now + 0.15) return null;
+      this.aim(
+        found.map((p) => [p[0] / k + x0, p[1] / k + y0]),
+        null,
+        W,
+        H,
+      );
+      return this.geo();
+    }
     this.sc = Math.max(c.sc, 0.97 * (this.sc || 0));
     const move = Math.max(...c.pts.map((p, i) => Math.hypot(p[0] - P0[i][0], p[1] - P0[i][1]))),
       pts = c.pts.map((p) => [p[0] / k + x0, p[1] / k + y0]),
@@ -218,7 +233,8 @@ class Engine {
       this.held = T.empty;
       o.geo = this.lock();
       if (o.geo) this.lost = 0;
-      else if ((this.lost = (this.lost || 0) + 1) < 3 && r.type === "ready") return { ...o, type: "moved" };
+      // har rutnätet stämt förut ska det göra det nu också. Hellre rikta in en gång till än att räkna fel.
+      else if ((this.lost = (this.lost || 0) + 1) < (this.sc > 0.5 ? 12 : 3) && r.type === "ready") return { ...o, type: "moved" };
       o.gen = this.gen;
       if (this.tr !== T) return o;
     }
@@ -262,7 +278,7 @@ class Engine {
       p = this.locate(img);
     this.full = [];
     const c = p && calibrate([img.data], w, h, p);
-    if (!c || c.used < 450) return null;
+    if (!c || c.used < 380) return null;
     // samma håll som förut, om inte siffrorna eller sensorn (när den gällde från början) säger något säkrare
     const H = homography(CAL, this.pts),
       a = app(H, 0, 0),

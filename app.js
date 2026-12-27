@@ -664,7 +664,7 @@ function remember(t) {
   const L = (S.tips ||= []);
   for (const d of t.d) {
     if (!d.raw || !d.r) continue;
-    const q = { k: d.k, p: d.raw, l: d.lit ? 1 : 0, n: d.n, m: d.m };
+    const q = { k: d.k, p: d.raw, l: d.lit ? 1 : 0, n: d.n, m: d.m, c: d.r[0] === d.n && d.r[1] === d.m ? 0 : 1 };
     if (d.at) q.t = +(((d.at[0] - d.raw[0]) * d.raw[2] + (d.at[1] - d.raw[1]) * d.raw[3]) * RMM * RMM).toFixed(1);
     const i = L.findIndex((o) => o.k === d.k);
     i < 0 ? L.push(q) : (L[i] = q);
@@ -672,7 +672,8 @@ function remember(t) {
   if (L.length > 150) L.splice(0, L.length - 150);
   S.adj = [bias(0), bias(1)];
 }
-// Den förskjutning i mm längs pilen som bäst förklarar vad pilarna räknades som
+// Den förskjutning i mm längs pilen som bäst förklarar vad pilarna räknades som. En pil som spelaren själv rättat eller
+// märkt ut väger mest. En som bara släppts igenom säger mindre: då skulle appen lära sig av sina egna fel.
 function bias(lit) {
   const L = (S.tips || []).filter((q) => q.l === lit);
   if (L.length < 8) return 0;
@@ -682,13 +683,13 @@ function bias(lit) {
     let v = (-t * t) / 12.5;
     for (const q of L) {
       if (q.t != null && Math.abs(q.t) < 12) {
-        v -= Math.min(6, (t - q.t) ** 2 / 3);
+        v -= Math.min(5, (t - q.t) ** 2 / 6);
         continue;
       }
       const [x, y, ax, ay] = q.p;
       let p = 0;
       for (let e = -5; e <= 5; e++) if (same(scoreAt(x + ax * (t + e), y + ay * (t + e)), q)) p += Math.exp((-e * e) / 8) / 5.01;
-      v += Math.log(0.04 + 0.96 * Math.min(1, p));
+      v += (q.c ? 1 : 0.2) * Math.log(0.04 + 0.96 * Math.min(1, p));
     }
     if (v > top) ((top = v), (best = t));
   }
@@ -1127,8 +1128,8 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-27 m",
-  EYE = "2026-12-27"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
+const VERSION = "2026-12-27 n",
+  EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
   v: null,
