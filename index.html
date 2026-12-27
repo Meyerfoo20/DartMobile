@@ -10,7 +10,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="font/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <!-- ?v= gör att webbläsaren hämtar nya filer i stället för sparade. Ändra på alla ställen, och i VERSION i app.js, när något uppdateras. -->
-<link rel="stylesheet" href="style.css?v=2026-12-27e">
+<link rel="stylesheet" href="style.css?v=2026-12-27f">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -18,31 +18,43 @@
 <symbol id="i-mu" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L13 19V5L7.500 9.500zM16.500 9.500l5 5M21.500 9.500l-5 5"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
 <symbol id="i-ba" viewBox="0 0 24 24"><path d="M14.500 4.500L7 12l7.500 7.500"/></symbol>
+<symbol id="i-ho" viewBox="0 0 24 24"><path d="M3.500 11L12 4l8.500 7M6 9.500V20h12V9.500"/></symbol>
+<symbol id="i-tr" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.800"/><circle cx="12" cy="12" r="4.300"/><path d="M12 12h.1"/></symbol>
+<symbol id="i-cu" viewBox="0 0 24 24"><path d="M4 5h6v6H4M4 19h6v-6M10 12h10"/></symbol>
+<symbol id="i-st" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></symbol>
 <symbol id="i-pe" viewBox="0 0 24 24"><path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z"/></symbol>
 </svg>
 
 <main id="setup">
-  <header id="head"><h1>Pilräknaren</h1><div class="seg" id="tabs" role="group" aria-label="Vad vill du göra?"></div><button id="tostats">Statistik</button><button class="ic" id="more" aria-label="Ljud"><svg><use href="#i-sp"/></svg></button></header>
   <p class="err" id="err" role="alert" hidden></p>
-  <div id="lobby">
-    <section id="what">
-      <h2 id="whath">Spel</h2>
-      <div id="gcard"><div id="gpic"></div><div id="gtext"><b id="gamet"></b><p id="gsub"></p></div><div class="row"><button id="game">Byt spel</button><button id="rules">Regler</button></div></div>
-    </section>
-    <section id="whom">
-      <h2 id="whoh"></h2>
+  <section class="page" id="v-home">
+    <header id="head"><h1>Pilräknaren</h1><button class="ic" id="more" aria-label="Ljud"><svg><use href="#i-sp"/></svg></button></header>
+    <div id="tiles"></div>
+    <p id="ver"></p>
+  </section>
+  <section class="page" id="v-lobby" hidden>
+    <div id="gblock">
+      <div id="gpic"></div>
+      <div class="gtop"><button class="ic back" aria-label="Tillbaka"><svg><use href="#i-ba"/></svg></button><button id="game">Byt spel</button></div>
+      <h2 id="gamet"></h2><p id="gsub"></p>
+    </div>
+    <div id="lrules"></div>
+    <div id="lteam">
+      <h3 id="whoh"></h3>
       <div class="seg" id="whot" role="group" aria-label="Vem tränar?"></div>
       <div id="players"></div>
-      <div id="addrow" class="row"><button id="addp">Spelare</button><button id="addbot">Dator</button></div>
-    </section>
-    <p id="ver"></p>
-  </div>
-  <div id="cuptab" hidden></div>
-  <div id="startbar">
+      <div id="addrow"><button id="addp">Spelare</button><button id="addbot">Dator</button></div>
+    </div>
+  </section>
+  <section class="page" id="v-list" hidden><header class="ph" id="listh"></header><div id="gl"></div></section>
+  <section class="page" id="v-cup" hidden><header class="ph f3"><h2 data-big>Turnering</h2></header><div id="cuptab"></div></section>
+  <section class="page" id="stats" hidden><header class="ph"><h2 data-big>Statistik</h2></header><div id="stb"></div></section>
+  <div id="startbar" hidden>
     <p class="err" id="need" role="status" hidden></p>
     <div class="acts"><button class="go" id="cam"><span id="camw">Starta med kamera</span><small>Mobilen läser pilarna</small></button><button id="nocam">Räkna själv<small>Tryck in pilarna</small></button></div>
     <button id="fresh" hidden>Avsluta matchen</button>
   </div>
+  <nav id="nav" aria-label="Meny"><button data-go="home"><svg><use href="#i-ho"/></svg>Hem</button><button data-go="train"><svg><use href="#i-tr"/></svg>Träna</button><button data-go="cup"><svg><use href="#i-cu"/></svg>Turnering</button><button data-go="stats"><svg><use href="#i-st"/></svg>Statistik</button></nav>
 </main>
 
 <section id="calib" hidden>
@@ -81,14 +93,7 @@
   <div id="flights" role="group" aria-label="Flight"></div>
   <div class="row"><button id="pfirst">Kastar först</button><button id="pdrop">Ta bort</button></div>
   <button class="go" data-close>Klar</button></dialog>
-<dialog id="games"><header><h2 id="gamesh">Välj spel</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="gl"></div></dialog>
 <dialog id="cup"><header><h2>Turnering</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="cupb"></div></dialog>
-<dialog id="rule"><header><h2 id="rulen">Regler</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
-  <p id="about"></p>
-  <div id="focf"><h3>Ditt nummer</h3><div id="foc" role="group" aria-label="Nummer"></div></div>
-  <div id="outf"><h3>Sista pilen</h3><div class="seg" id="out"></div></div>
-  <div id="lenf"><h3>Matchens längd</h3><div id="len" class="len"></div></div>
-  <button class="go" data-close>Klar</button></dialog>
 <dialog id="help"><header><h2>Så ställer du mobilen</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
   <svg viewBox="0 0 360 170" role="img" aria-label="Uppifrån: mobilen kan stå till vänster, rakt framför eller till höger om tavlan">
     <path d="M0 0H360V12H0Z" class="wall"/><path d="M140 12H220V20H140Z" fill="#e4002b"/>
@@ -132,27 +137,26 @@
   <div id="songs"></div>
   <p>Hörs inget? Höj mobilens medievolym. Egna låtar sparas bara på den här mobilen.</p></dialog>
 <dialog id="winner"><div id="rain" aria-hidden="true"></div><div id="wbox"><h2 id="wt"></h2><h3 id="wh"></h3><p id="ws"></p><div id="wb"></div></div><div class="acts"><button class="go" id="again">Nästa leg</button><button id="wfix">Fel poäng? Ändra sista pilen</button><button id="wstat" hidden>Statistik</button><button id="wend">Avsluta</button></div></dialog>
-<dialog id="stats"><header><h2>Statistik</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="stb"></div></dialog>
 <dialog id="onematch"><header><h2 id="mt"></h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="mb"></div></dialog>
 
-<script src="vision.js?v=2026-12-27e"></script>
-<script src="engine.js?v=2026-12-27e"></script>
-<script src="game.js?v=2026-12-27e"></script>
-<script src="board.js?v=2026-12-27e"></script>
-<script src="modes.js?v=2026-12-27e"></script>
-<script src="bot.js?v=2026-12-27e"></script>
-<script src="store.js?v=2026-12-27e"></script>
-<script src="stats.js?v=2026-12-27e"></script>
-<script src="audio.js?v=2026-12-27e"></script>
-<script src="cup.js?v=2026-12-27e"></script>
-<script src="app.js?v=2026-12-27e"></script>
-<script src="cupview.js?v=2026-12-27e"></script>
-<script src="lobby.js?v=2026-12-27e"></script>
+<script src="vision.js?v=2026-12-27f"></script>
+<script src="engine.js?v=2026-12-27f"></script>
+<script src="game.js?v=2026-12-27f"></script>
+<script src="board.js?v=2026-12-27f"></script>
+<script src="modes.js?v=2026-12-27f"></script>
+<script src="bot.js?v=2026-12-27f"></script>
+<script src="store.js?v=2026-12-27f"></script>
+<script src="stats.js?v=2026-12-27f"></script>
+<script src="audio.js?v=2026-12-27f"></script>
+<script src="cup.js?v=2026-12-27f"></script>
+<script src="app.js?v=2026-12-27f"></script>
+<script src="cupview.js?v=2026-12-27f"></script>
+<script src="lobby.js?v=2026-12-27f"></script>
 <script>
 // Har webbläsaren ändå blandat gamla och nya filer? Hämta sidan igen, en gång.
 {
-  const v = "2026-12-27 e";
-  if (typeof VERSION !== "string" || VERSION !== v || !$("tabs").children.length)
+  const v = "2026-12-27 f";
+  if (typeof VERSION !== "string" || VERSION !== v || !$("tiles").children.length)
     try {
       if (sessionStorage.getItem("hämtad") !== v) {
         sessionStorage.setItem("hämtad", v);

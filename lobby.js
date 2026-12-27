@@ -2,11 +2,7 @@
 const names = () => S.names.map((n, i) => n.trim() || "Spelare " + (i + 1));
 const unnamed = (n) => /^Spelare \d$/.test(n);
 let past = []; // sparade matcher, för snitt och kända namn
-const TABS = [
-  ["Match", "match"],
-  ["Träning", "train"],
-  ["Turnering", "cup"],
-];
+let view = "home"; // sidan som visas: home, lobby, games, train, cup, stats, paused eller play
 const curGame = () => (S.tab === "train" ? S.train : S.game);
 // Den som tränar: vald i listan, annars den första människan
 const trainee = () =>
@@ -26,77 +22,239 @@ const standing = (M, c, i) =>
   (c.X ? c.P[i].rem + " kvar" : MODES[M.game]?.live?.(c.P[i]) || c.P[i].pts + " poäng") + (legsWon(M, i) ? ", " + legsWon(M, i) : "");
 const legsWon = (M, i) => (M.needS > 1 ? `${M.sets[i]} set och ${M.legs[i]} leg` : M.needL > 1 ? `${M.legs[i]} leg` : "");
 
+// ---------- Gå mellan sidorna ----------
+const PAGES = {
+  home: ["v-home", () => drawHome()],
+  lobby: ["v-lobby", () => drawLobby(null)],
+  paused: ["v-lobby", () => drawLobby(S.match)],
+  games: ["v-list", () => drawList()],
+  train: ["v-list", () => drawList()],
+  cup: ["v-cup", () => drawCup($("cuptab"))],
+  stats: ["stats", () => Stats.all && Stats.draw()],
+};
+const NAV = ["home", "train", "cup", "stats"];
+function go(v) {
+  view = v;
+  $("err").hidden = true;
+  // mobilens bakåtknapp ska gå ett steg tillbaka i appen
+  try {
+    if (v !== "home" && !history.state) history.pushState("sida", "");
+  } catch {}
+  setup();
+  const p = $(PAGES[view][0]);
+  p.scrollTop = 0;
+  p.classList.remove("in");
+  void p.offsetWidth;
+  p.classList.add("in");
+}
+function back() {
+  if (view === "home") return history.state && history.back();
+  go(view === "games" ? "lobby" : view === "lobby" && S.tab === "train" ? "train" : "home");
+}
 function setup() {
-  // En påbörjad turneringsmatch väntar under fliken Turnering. En match utan kast finns inte kvar.
+  // En påbörjad turneringsmatch väntar på turneringens sida. En match utan kast finns inte kvar.
   if (S.match?.cup != null) {
-    if (S.cup) {
-      if (started()) S.cup.now = S.match;
-      S.tab = "cup";
-    }
+    if (S.cup && started()) S.cup.now = S.match;
     S.match = null;
   } else if (!started()) S.match = null;
-  const M = S.match,
-    tab = M ? "paused" : S.tab;
-  $("setup").className = tab;
-  $("tabs").hidden = !!M;
-  $("tabs").innerHTML = segs(TABS, S.tab);
-  $("cuptab").hidden = tab !== "cup";
-  $("lobby").hidden = $("startbar").hidden = tab === "cup";
+  if (!PAGES[view] || (view === "paused" && !S.match)) view = "home";
+  for (const [id] of Object.values(PAGES)) $(id).hidden = id !== PAGES[view][0];
+  $("setup").className = "at-" + view;
+  $("nav").hidden = !NAV.includes(view);
+  for (const b of $("nav").children) b.setAttribute("aria-current", b.dataset.go === view ? "page" : "false");
+  $("startbar").hidden = view !== "lobby" && view !== "paused";
   soundUI();
   tint(null);
-  if (tab === "cup") return drawCup($("cuptab"));
-  drawGame(M);
-  drawLineup(M);
-  rules();
-  const need = M ? 0 : MODES[curGame()]?.min || 1,
-    few = lineup().length < need;
+  PAGES[view][1]();
+  fitNames();
+}
+$("nav").onclick = (e) => {
+  const v = e.target.closest("button")?.dataset.go;
+  if (v === "stats") Stats.open(names()[trainee()]);
+  else if (v) go(v);
+};
+$("setup").addEventListener("click", (e) => e.target.closest(".back") && back());
+
+// ---------- Hem ----------
+// Bilden på rutan Mot datorn: tre pilar tätt på trippel 20
+const BOT_PIC = `<svg class="gp" viewBox="-102 -102 204 204" aria-hidden="true"><circle r="100"/><path class="gr" d="${ORDER.map((_, i) => wedge(41, 61, i) + wedge(81, 100, i)).join("")}"/><path class="gl" d="${wedge(41, 61, 0)}"/><g class="hd"><circle cx="-7" cy="-56" r="8"/><circle cx="8" cy="-48" r="8"/><circle cx="30" cy="-62" r="8"/></g></svg>`,
+  CUP_PIC =
+    '<svg class="gp cp" viewBox="0 0 100 100" aria-hidden="true"><path d="M4 10H36V38H4M4 62H36V90H4M36 24H68V76H36M68 50H100"/></svg>';
+const listed = (L) => (L.length > 1 ? L.slice(0, -1).join(", ") + " och " + L.at(-1) : L[0]);
+function drawHome() {
+  const M = S.match,
+    c = M && calc(M),
+    team = S.team === "bot" ? S.teams?.match || { names: [] } : S,
+    known = team.names.filter((n) => n.trim() && !unnamed(n)),
+    C = S.cup && cupWinner(S.cup) == null ? S.cup : null,
+    x = C && C.m[cupNext(C)],
+    bots = S.team === "bot" ? S.bots : S.teams?.bot?.bots,
+    lv = bots?.find((b) => b) || botLevel();
+  const tile = (id, cls, title, sub, art) =>
+    `<button class="tile ${cls}" data-id="${id}"><b data-w="${id === "play" ? 0.5 : id === "on" || id === "bot" ? 0.54 : 0.8}">${title}</b><small>${sub}</small>${art}</button>`;
+  $("tiles").className = M ? "on" : "";
+  $("tiles").innerHTML =
+    (M
+      ? tile(
+          "on",
+          "f5",
+          "Fortsätt",
+          `${gname(M.game)}: ${esc(listed(M.names.map((n, i) => `${n} ${c.X ? c.P[i].rem : (MODES[M.game]?.live?.(c.P[i]) ?? c.P[i].pts)}`)))}`,
+          `<div class="art">${gamePic(M.game)}</div>`,
+        )
+      : "") +
+    tile(
+      "play",
+      "f0",
+      "Spela",
+      known.length > 1 ? `${gname(S.game)} med ${esc(listed(known))}` : "501, cricket och sju spel till",
+      `<div class="art">${flight(0)}</div>`,
+    ) +
+    tile("bot", "f1", "Mot datorn", `${BOT_NAMES[lv]}, snitt ${lv}`, `<div class="art">${BOT_PIC}</div>`) +
+    tile("train", "f2", "Träna", "Fem övningar", `<div class="art">${gamePic("bob")}</div>`) +
+    tile(
+      "cup",
+      "f3",
+      "Turnering",
+      x ? `${C.now ? "Pausad" : "Nästa"}: ${esc(C.P[x.a].n)} mot ${esc(C.P[x.b].n)}` : "3 till 8 spelare",
+      `<div class="art">${CUP_PIC}</div>`,
+    );
+}
+$("tiles").onclick = (e) => {
+  const id = e.target.closest("button")?.dataset.id;
+  if (id === "on") {
+    useTeam(S.match.team || "match");
+    go("paused");
+  }
+  if (id === "play" || id === "bot") {
+    S.tab = "match";
+    useTeam(id === "bot" ? "bot" : "match");
+    go("lobby");
+  }
+  if (id === "train" || id === "cup") go(id);
+};
+// Uppställningen med kompisar och den mot datorn ligger kvar var för sig
+function useTeam(t) {
+  if ((S.team || "match") === t) return;
+  const me = trainee(),
+    fresh = { names: [S.names[me]], bots: [0], fl: [S.fl[me], ...S.fl.filter((_, i) => i !== me)] };
+  S.teams = { ...S.teams, [S.team || "match"]: { names: S.names, bots: S.bots, fl: S.fl } };
+  if (t === "bot") {
+    fresh.names.push("Datorn");
+    fresh.bots.push(botLevel());
+  }
+  Object.assign(S, S.teams[t] || fresh, { team: t, me: null });
+  save();
+}
+
+// ---------- Välj spel eller övning ----------
+function drawList() {
+  const train = view === "train",
+    now = train ? S.train : S.game;
+  $("listh").className = "ph" + (train ? " f2" : "");
+  $("listh").innerHTML =
+    (train ? "" : '<button class="ic back" aria-label="Tillbaka"><svg><use href="#i-ba"/></svg></button>') +
+    `<h2 data-big>${train ? "Träna" : "Välj spel"}</h2>`;
+  $("gl").innerHTML = GROUPS[view]
+    .map(
+      ([t, L]) =>
+        `${t && `<h3>${t}</h3>`}<div class="games">${L.map((g) => {
+          const q = train && results(past, names()[trainee()], g, g === "focus" ? S.focus : 0);
+          return `<button data-g="${g}"${train ? "" : ` aria-pressed="${g === now}"`}>${gamePic(g)}<span><b>${gname(g)}</b><small>${gameOf(g).short}</small></span>${q ? `<i>${q.best}<small>bäst</small></i>` : ""}</button>`;
+        }).join("")}</div>`,
+    )
+    .join("");
+}
+$("gl").onclick = (e) => {
+  const g = e.target.closest("button")?.dataset.g;
+  if (!g) return;
+  S.tab = view === "train" ? "train" : "match";
+  S[S.tab === "train" ? "train" : "game"] = g;
+  save();
+  go("lobby");
+};
+$("game").onclick = () => go(S.tab === "train" ? "train" : "games");
+
+// ---------- Uppställningen inför en match, eller en pausad match ----------
+function drawLobby(M) {
+  const train = !M && S.tab === "train",
+    g = M ? M.game : curGame(),
+    best = train && results(past, names()[trainee()], g, g === "focus" ? S.focus : 0),
+    few = !M && lineup().length < (MODES[g]?.min || 1);
+  $("gblock").className = M || !train ? "f5" : "f2";
+  $("gpic").innerHTML = gamePic(g);
+  $("gamet").textContent = gname(g);
+  $("gsub").textContent = M
+    ? [
+        "Pausad",
+        isX01(g) && outText(M.out).toLowerCase(),
+        M.needS > 1 ? `set ${M.setNo + 1}, leg ${M.legNo + 1}` : M.needL > 1 && `leg ${M.legNo + 1}`,
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : gameOf(g).about + (best ? ` Ditt bästa är ${best.best}${g === "clock" ? " pilar" : ""}.` : "");
+  $("game").textContent = train ? "Byt övning" : "Byt spel";
+  $("game").hidden = !!M;
+  $("lrules").innerHTML = M ? "" : rules(g, train);
+  drawTeam(M);
   $("need").hidden = !few;
-  $("need").textContent = few ? `${gname(curGame())} kräver minst två spelare. Lägg till en spelare eller en dator.` : "";
+  $("need").textContent = few ? `${gname(g)} kräver minst två. Lägg till en spelare eller en dator.` : "";
   $("camw").textContent = M ? "Fortsätt med kamera" : "Starta med kamera";
   $("cam").disabled = $("nocam").disabled = few;
   $("fresh").hidden = !M;
-  fitNames();
 }
-// Kortet med spelet
-function drawGame(M) {
-  const train = !M && S.tab === "train",
-    g = M ? M.game : curGame(),
-    [L, T] = matchLen(g),
-    len = cap(T > 1 ? `först till ${T} set, ${L} leg per set` : L > 1 ? `först till ${L} leg` : "ett leg"),
-    best = train && results(past, names()[trainee()], g, g === "focus" ? S.focus : 0);
-  $("whath").textContent = M ? "Pausad match" : train ? "Övning" : "Spel";
-  $("gpic").innerHTML = gamePic(g);
-  $("gamet").textContent = gname(g);
-  $("gsub").innerHTML = (
-    M
-      ? [
-          isX01(g) && outText(M.out),
-          M.needS > 1 ? `Set ${M.setNo + 1}, leg ${M.legNo + 1}` : M.needL > 1 ? `Leg ${M.legNo + 1}, först till ${M.needL}` : "",
-        ]
-      : train
-        ? [
-            g === "focus" ? `Tio rundor mot ${S.focus === 25 ? "bull" : S.focus}` : gameOf(g).short,
-            best ? `Ditt bästa: ${best.best}${g === "clock" ? " pilar" : ""}` : "",
-          ]
-        : isX01(g)
-          ? [outText(S.out), len]
-          : [gameOf(g).short, MODES[g] && L < 2 ? "" : len]
-  )
-    .filter(Boolean)
-    .map((t) => `<span>${t}</span>`)
-    .join("");
-  $("game").textContent = train ? "Byt övning" : "Byt spel";
-  $("rules").textContent = !train ? "Regler" : g === "focus" ? "Byt nummer" : "Så funkar det";
-  $("game").parentElement.hidden = !!M;
+// Reglerna ligger framme, så att de går att ändra med ett tryck
+function rules(g, train) {
+  const [L, T] = matchLen(g),
+    out = isX01(g)
+      ? `<div class="seg" data-k="out">${segs(
+          [
+            ["Dubbel ut", "double"],
+            ["Rak ut", "single"],
+          ],
+          S.out,
+        )}</div>`
+      : "",
+    foc =
+      g === "focus"
+        ? `<div id="foc" role="group" aria-label="Nummer">${[...Array(20)]
+            .map((_, i) => i + 1)
+            .concat(25)
+            .map((n) => `<button data-n="${n}" aria-pressed="${n === S.focus}">${n === 25 ? "Bull" : n}</button>`)
+            .join("")}</div>`
+        : "",
+    lvl =
+      !train && S.team === "bot" && S.bots.filter((b) => b).length === 1
+        ? `<div class="seg" id="lvlin" role="group" aria-label="Datorns snitt">${segs(
+            BOTS.map(([v]) => [v, v]),
+            S.bots.find((b) => b),
+          )}</div><p>Datorns nivå: ${BOT_NAMES[S.bots.find((b) => b)].toLowerCase()}, snitt ${S.bots.find((b) => b)} i 501.</p>`
+        : "",
+    len = train
+      ? ""
+      : `<div class="pills">${MODES[g] ? pill("modeL", "leg", S.modeL, 10) : pill("needL", "leg", S.needL, 10) + pill("needS", "set", S.needS, 6)}</div>
+      <p>${T > 1 ? `Först till ${T} set vinner. Ett set är först till ${L} leg.` : L > 1 ? `Först till ${L} leg vinner.` : "Ett leg avgör."}</p>`;
+  return lvl + out + foc + len;
 }
+const pill = (k, w, v, max) =>
+  `<div class="pill"><button data-k="${k}" data-d="-1" aria-label="Färre ${w}" ${v < 2 ? "disabled" : ""}>−</button><span><b>${v}</b> ${w}</span><button data-k="${k}" data-d="1" aria-label="Fler ${w}" ${v > max ? "disabled" : ""}>+</button></div>`;
+$("lrules").onclick = (e) => {
+  const d = e.target.closest("button")?.dataset;
+  if (!d) return;
+  if (d.n) change(() => (S.focus = +d.n));
+  else if (d.d) change(() => (S[d.k] += +d.d));
+  else if (e.target.closest("#lvlin")) change(() => (S.bots[S.bots.findIndex((b) => b)] = S.botLv = +d.v));
+  else change(() => (S.out = d.v));
+};
 // Spelarna, en färgad rad var
-function drawLineup(M) {
+function drawTeam(M) {
   const c = M && calc(M),
     train = !M && S.tab === "train",
     list = M ? M.names : lineup().map((i) => names()[i]),
     mode = M && MODES[M.game],
     humans = S.names.map((_, i) => i).filter((i) => !S.bots[i] && (!unnamed(names()[i]) || i === trainee()));
-  $("whoh").innerHTML = M ? "Ställning" : train ? "Spelare" : `Spelare <small>${list.length} av 4</small>`;
+  $("whoh").hidden = train;
+  $("whoh").innerHTML = M ? "Ställning" : `Spelare <small>${list.length} av 4</small>`;
   $("whot").hidden = !train || humans.length < 2;
   $("whot").innerHTML = segs(
     humans.map((i) => [esc(names()[i]), i]),
@@ -130,14 +288,25 @@ function drawLineup(M) {
   $("addrow").hidden = !!M || train || S.names.length >= 4;
 }
 function fitNames() {
-  fit($("gamet"), $("gtext").clientWidth, 30, 125, 74);
+  const W = $("setup").clientWidth;
+  for (const e of $("setup").querySelectorAll("[data-big]"))
+    if (e.offsetParent) fit(e, Math.min(W, 620) - (view === "games" ? 100 : 36), 54, 150, 74);
+  if (view === "games" || view === "train") for (const b of $("gl").querySelectorAll("b")) fit(b, b.parentElement.clientWidth, 21, 88, 66);
+  if (view === "home")
+    for (const b of $("tiles").children) {
+      const t = b.firstElementChild,
+        w = b.clientWidth,
+        h = b.clientHeight;
+      fit(t, Math.min(w * t.dataset.w, h * 1.9), h * (t.dataset.w > 0.7 ? 0.24 : b.dataset.id === "play" ? 0.36 : 0.32), 150, 74);
+    }
+  if (view !== "lobby" && view !== "paused") return;
+  fit($("gamet"), $("gblock").clientWidth - 176, 58, 150, 74);
   for (const b of $("players").children) {
     const w = b.clientWidth,
       h = b.clientHeight,
       sc = b.querySelector("i");
-    if (!h) continue;
     if (sc) fit(sc, w * 0.4, Math.min(h * 0.5, 64), 120, 70);
-    fit(b.querySelector("b"), w - (sc ? w * 0.4 + 18 : Math.min(h * 0.95, w * 0.42)) - 34, Math.min(h * 0.34, 84), 150, 74);
+    fit(b.querySelector("b"), w - (sc ? w * 0.4 + 18 : Math.min(h * 0.95, w * 0.42)) - 34, Math.min(h * 0.36, 84), 150, 74);
   }
 }
 const loadPast = () =>
@@ -145,80 +314,17 @@ const loadPast = () =>
     past = all;
     if (!$("setup").hidden) setup();
   });
-$("tabs").onclick = (e) => {
-  if (!e.target.dataset.v) return;
-  S.tab = e.target.dataset.v;
-  save();
-  setup();
-  $("lobby").scrollTop = 0;
-};
 $("fresh").onclick = () => {
   keepScore();
   S.match = null;
   save();
-  setup();
+  go("home");
   loadPast();
 };
 const change = (f) => {
   f();
   save();
   setup();
-};
-// ---------- Välj spel ----------
-$("game").onclick = () => {
-  const now = curGame();
-  $("gamesh").textContent = S.tab === "train" ? "Välj övning" : "Välj spel";
-  $("gl").innerHTML = GROUPS[S.tab]
-    .map(
-      ([t, L]) =>
-        `${t && `<h3>${t}</h3>`}<div class="games">${L.map((g) => {
-          const q = S.tab === "train" && results(past, names()[trainee()], g, g === "focus" ? S.focus : 0);
-          return `<button data-g="${g}" aria-pressed="${g === now}">${gamePic(g)}<span><b>${gname(g)}</b><small>${gameOf(g).short}${q ? `. Bäst: ${q.best}` : ""}</small></span></button>`;
-        }).join("")}</div>`,
-    )
-    .join("");
-  $("games").showModal();
-  $("games").scrollTop = 0;
-};
-$("gl").onclick = (e) => {
-  const g = e.target.closest("button")?.dataset.g;
-  if (!g) return;
-  change(() => (S[S.tab === "train" ? "train" : "game"] = g));
-  $("games").close();
-};
-// ---------- Regler ----------
-function rules() {
-  const g = curGame();
-  $("rulen").textContent = gname(g);
-  $("about").textContent = gameOf(g).about;
-  $("focf").hidden = g !== "focus";
-  $("foc").innerHTML = [...Array(20)]
-    .map((_, i) => i + 1)
-    .concat(25)
-    .map((n) => `<button data-n="${n}" aria-pressed="${n === S.focus}">${n === 25 ? "Bull" : n}</button>`)
-    .join("");
-  $("lenf").hidden = S.tab === "train";
-  $("out").innerHTML = segs(
-    [
-      ["Dubbel ut", "double"],
-      ["Rak ut", "single"],
-    ],
-    S.out,
-  );
-  $("outf").hidden = !isX01(g);
-  $("len").innerHTML = MODES[g]
-    ? stepper("modeL", "leg", "Leg för att vinna", S.modeL, 10)
-    : stepper("needL", "leg", S.needS > 1 ? "Leg för att vinna ett set" : "Leg för att vinna", S.needL, 10) +
-      stepper("needS", "set", "Set för att vinna", S.needS, 6);
-}
-const stepper = (k, w, t, v, max) =>
-  `<div><span>${t}<small>${v === 1 ? `Ett ${w} avgör` : `Bäst av ${v * 2 - 1}`}</small></span><button data-k="${k}" data-d="-1" aria-label="Färre ${w}" ${v < 2 ? "disabled" : ""}>−</button><b>${v}</b><button data-k="${k}" data-d="1" aria-label="Fler ${w}" ${v > max ? "disabled" : ""}>+</button></div>`;
-$("foc").onclick = (e) => e.target.dataset.n && change(() => (S.focus = +e.target.dataset.n));
-$("rules").onclick = () => $("rule").showModal();
-$("out").onclick = (e) => e.target.dataset.v && change(() => (S.out = e.target.dataset.v));
-$("len").onclick = (e) => {
-  const { k, d } = e.target.dataset;
-  if (k) change(() => (S[k] += +d));
 };
 // ---------- Spelare: namn, flight och ordning ----------
 let who = 0;
@@ -267,7 +373,8 @@ function drawPlayer() {
   $("pdrop").hidden = fixed || S.names.length < 2 || (!bot && S.bots.filter((b) => !b).length < 2);
 }
 // Ändringar följer med in i en pausad match
-const inMatch = () => (S.match?.lu || S.match?.names.map((_, i) => i) || []).indexOf(who);
+const inMatch = () =>
+  (S.match?.team || "match") === (S.team || "match") ? (S.match?.lu || S.match?.names.map((_, i) => i) || []).indexOf(who) : -1;
 function rename(n) {
   S.names[who] = n;
   if (inMatch() >= 0) S.match.names[inMatch()] = names()[who];

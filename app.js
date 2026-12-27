@@ -33,6 +33,7 @@ S.bots = S.names.map((_, i) => (BOT_NAMES[S.bots?.[i]] ? S.bots[i] : 0));
 if (isTraining(S.game)) Object.assign(S, { train: S.game, tab: "train", game: "501" });
 if (!MODES[S.game] && !CLASSIC[S.game]) S.game = "501";
 if (!MODES[S.train]) S.train = "bob";
+if (S.tab !== "train") S.tab = "match";
 const save = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
@@ -318,10 +319,10 @@ $("wfix").onclick = () => {
 function leave() {
   const M = S.match;
   if (M && calc(M).win >= 0 && outcome(M, calc(M).win).match) {
-    if (toCup(M, calc(M).win)) S.tab = "cup";
+    view = toCup(M, calc(M).win) ? "cup" : S.tab === "train" ? "train" : "home";
     keepScore();
     S.match = null;
-  }
+  } else view = "home";
   $("winner").close();
   won = false;
   stopCam();
@@ -837,7 +838,7 @@ $("edit").addEventListener("close", () => {
   else if (c) armAuto(c);
 });
 for (const b of document.querySelectorAll("[data-close]")) b.onclick = () => b.closest("dialog").close();
-for (const i of ["edit", "hist", "sp", "menu", "rule", "player", "help", "cams", "games"])
+for (const i of ["edit", "hist", "sp", "menu", "player", "help", "cams"])
   $(i).addEventListener("click", (e) => {
     if (e.target === $(i)) $(i).close();
   });
@@ -931,7 +932,6 @@ $("snd").onclick = $("more").onclick = () => {
 $("sp").addEventListener("close", () => Sound.stopTune());
 
 // ---------- Statistik ----------
-$("tostats").onclick = () => Stats.open(names()[trainee()]);
 $("stats").onclick = async (e) => {
   const b = e.target.closest("button, [data-tip]");
   if (!b) return;
@@ -959,7 +959,6 @@ $("stats").onclick = async (e) => {
       await Store.del("matches", +d.del);
       if (S.match?.id === +d.del) S.match = null;
       save();
-      setup();
       Stats.open(Stats.who);
     }
   }
@@ -982,6 +981,12 @@ $("stats").onclick = async (e) => {
 // ---------- Spela, pausa och meny ----------
 const started = () => !!S.match && (S.match.done.length > 0 || S.match.turns.some((t) => t.d.length));
 function begin() {
+  // från uppställningen börjar alltid en ny match, en pausad sparas i statistiken
+  if (view === "lobby") {
+    keepScore();
+    S.match = null;
+  }
+  view = "play";
   const fresh = !started();
   if (!S.match) {
     const L = lineup(),
@@ -996,6 +1001,7 @@ function begin() {
       bots: L.map((i) => S.bots[i]),
       focus: game === "focus" ? S.focus : 0,
       lu: L,
+      team: S.team,
     });
   }
   hist = [];
@@ -1016,7 +1022,7 @@ function guard() {
   } catch {}
 }
 addEventListener("popstate", () => {
-  if ($("play").hidden && $("calib").hidden) return;
+  if ($("play").hidden && $("calib").hidden) return back();
   guard();
   if (!$("play").hidden && !document.querySelector("dialog[open]")) openMenu();
 });
@@ -1079,6 +1085,7 @@ $("quit").onclick = () => {
   try {
     wl?.release();
   } catch {}
+  view = S.match?.cup != null ? "cup" : "home";
   show("setup");
   setup();
   loadPast();
@@ -1091,7 +1098,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-27 e",
+const VERSION = "2026-12-27 f",
   EYE = "2026-12-27"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1268,6 +1275,7 @@ let stream = null,
 function fail(t) {
   $("err").textContent = t;
   $("err").hidden = false;
+  if (view === "play") view = "home";
   stopCam();
   show("setup");
   setup();

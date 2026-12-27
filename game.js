@@ -4,7 +4,7 @@ const val = (d) => d.n * d.m,
 const same = (a, b) => a && b && a.n === b.n && a.m === b.m;
 const CN = [20, 19, 18, 17, 16, 15, 25];
 
-function newMatch({ game, out, names, needL, needS, start = 0, bots, focus, fl, cup, lu }) {
+function newMatch({ game, out, names, needL, needS, start = 0, bots, focus, fl, cup, lu, team }) {
   const zero = names.map(() => 0);
   return {
     v: 2,
@@ -28,6 +28,7 @@ function newMatch({ game, out, names, needL, needS, start = 0, bots, focus, fl, 
     ...(focus ? { focus } : {}),
     ...(fl ? { fl: [...fl] } : {}),
     ...(lu ? { lu: [...lu] } : {}), // spelarnas platser på startsidan
+    ...(team ? { team } : {}), // uppställningen matchen startades från
     ...(cup != null ? { cup } : {}), // vilken match i turneringen
   };
 }

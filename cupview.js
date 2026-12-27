@@ -14,7 +14,7 @@ let draft = null; // turneringen innan den är lottad
 // På startsidan ligger turneringen under sin flik. Mellan två matcher öppnas den ovanpå spelet.
 function openCup() {
   if ($("play").hidden) {
-    S.tab = "cup";
+    view = "cup";
     return setup();
   }
   if (!$("cup").open) $("cup").showModal();
@@ -33,7 +33,7 @@ function drawCup(host) {
     };
   if ($("cupb").parentElement !== host) {
     host.append($("cupb"));
-    host.scrollTop = 0;
+    host.closest(".page, #cup").scrollTop = 0;
   }
   $("cupb").innerHTML = S.cup ? cupView(S.cup) : cupForm(draft);
   const w = S.cup && cupWinner(S.cup);
@@ -83,7 +83,7 @@ function cupForm(D) {
           )}</div>`
         : ""
     }
-    <div class="len">${stepper("needL", "leg", "Leg för att vinna en match", D.needL, 6)}</div>
+    <div class="pills">${pill("needL", "leg för att vinna", D.needL, 6)}</div>
     <button class="go" data-act="draw" ${few || !human ? "disabled" : ""}>${few ? "Lägg till minst tre spelare" : human ? "Lotta och börja" : "Lägg till minst en människa"}</button>`;
 }
 function cupView(C) {
@@ -165,7 +165,7 @@ $("cupb").onclick = (e) => {
     S.cup = newCup(D);
     cupSkip(S.cup);
     draft = null;
-    b.closest("#cuptab, #cup").scrollTop = 0;
+    b.closest(".page, #cup").scrollTop = 0;
   } else if (d.act === "bot") {
     S.botLv = +$("cupl").value;
     enter(botName(D.players.map((p) => p.n)), S.botLv);

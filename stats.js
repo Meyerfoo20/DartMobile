@@ -25,9 +25,7 @@ const Stats = {
     for (const r of this.all) r.names.forEach((n, i) => r.bots?.[i] || count.set(key(n), [n, (count.get(key(n))?.[1] || 0) + 1]));
     this.people = [...count.values()].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
     this.who = [who, this.who, this.people[0]].find((n) => n && count.has(key(n))) || null;
-    this.draw();
-    if (!$("stats").open) $("stats").showModal();
-    $("stats").scrollTop = 0;
+    go("stats");
   },
   mine() {
     const from = this.span ? Date.now() - this.span * 864e5 : 0;

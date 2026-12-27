@@ -215,122 +215,415 @@ button.go {
   stroke: #555;
 }
 
-/* ===== Startsidan ===== */
+/* ===== Sidorna: hem, uppställning, listor, turnering och statistik ===== */
 #setup {
   height: 100dvh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  max-width: 720px;
-  margin: auto;
+}
+.page {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.page.in {
+  animation: in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes in {
+  from {
+    transform: translateX(28px);
+    opacity: 0.4;
+  }
+}
+.err {
+  background: #ffcb00;
+  color: #000;
+  padding: 14px 16px;
+  font-weight: 600;
+}
+/* Menyn längst ner */
+#nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #000;
+  border-top: 1px solid #2c2c2c;
+  padding-bottom: var(--safe);
+}
+#nav button {
+  background: none;
+  border-radius: 0;
+  min-height: 70px;
+  padding: 6px 2px;
+  font-size: 14px;
+  color: #a8a8a8;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+}
+#nav svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#nav [aria-current="page"] {
+  color: #fff;
+}
+#nav [aria-current="page"] svg {
+  stroke-width: 3;
+}
+/* Hem: rutor kant i kant som fyller skärmen */
+#v-home {
+  display: flex;
+  flex-direction: column;
 }
 #head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  padding: max(4px, env(safe-area-inset-top, 0px)) 4px 0 16px;
+  padding: max(2px, env(safe-area-inset-top, 0px)) 4px 2px 18px;
 }
 #head h1 {
   flex: 1;
 }
-#tostats {
-  background: none;
+#tiles {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template: minmax(190px, 1.7fr) minmax(112px, 1fr) minmax(136px, 1.15fr) / 1fr 1fr;
 }
-#tabs {
-  order: 9;
-  flex: 0 0 calc(100% - 4px);
-  margin: 2px 0 0 -4px;
+#tiles.on {
+  grid-template-rows: minmax(120px, 1fr) minmax(150px, 1.3fr) minmax(96px, 0.8fr) minmax(120px, 1fr);
 }
-#tabs button {
-  font: 800 17px/1 var(--num);
-  font-stretch: 84%;
-}
-.err {
-  margin: 0 12px 10px;
-  background: #ffcb00;
-  color: #000;
-  border-radius: 10px;
-  padding: 12px 14px;
-  font-weight: 600;
-}
-#head + .err {
-  margin-top: 10px;
-}
-#lobby {
-  flex: 1;
-  overflow: auto;
+.tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0;
+  background: var(--c);
+  color: var(--i);
+  text-align: left;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 6px;
 }
-#lobby h2,
-#cupb h3:first-child {
-  font-size: 19px;
-  padding: 16px 16px 9px;
+.tile[data-id="on"],
+.tile[data-id="play"],
+.tile[data-id="bot"] {
+  grid-column: 1/-1;
 }
-#lobby h2 small,
+.tile:active {
+  opacity: 1;
+  filter: brightness(0.85);
+}
+.tile:focus-visible {
+  outline-offset: -7px;
+}
+.tile[data-id="play"] {
+  justify-content: flex-start;
+}
+.tile b {
+  position: relative;
+  z-index: 1;
+  font: 900 40px/0.9 var(--num);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.tile small {
+  position: relative;
+  z-index: 1;
+  max-width: 54%;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.tile .art {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  aspect-ratio: 1;
+}
+.tile .art svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.tile[data-id="play"] .art svg {
+  transform: translate(17%, 3%) rotate(-32deg) scale(0.98);
+}
+.tile[data-id="on"] .art svg {
+  transform: translate(30%, 0) scale(1.35);
+}
+.tile[data-id="bot"] .art svg {
+  transform: translate(20%, 34%) scale(1.6);
+}
+.tile[data-id="train"] .art,
+.tile[data-id="cup"] .art {
+  height: 58%;
+}
+.tile[data-id="train"] small,
+.tile[data-id="cup"] small {
+  max-width: none;
+}
+.tile[data-id="train"] .art svg {
+  transform: translate(26%, -32%) scale(1.15);
+}
+.tile[data-id="cup"] .art svg {
+  transform: translate(8%, -16%) scale(0.6);
+}
+.gp {
+  flex: none;
+}
+.gp circle:first-child {
+  fill: #000;
+}
+.gp .gr {
+  fill: #454545;
+}
+.gp .gl {
+  fill: #ffcb00;
+}
+.f2 .gp .gl {
+  fill: #fff;
+}
+.gp .hd circle {
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 2.5;
+}
+.cp path {
+  fill: none;
+  stroke: #ffcb00;
+  stroke-width: 11;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#ver {
+  padding: 8px;
+  text-align: center;
+  font-size: 12px;
+  color: #8a8a8a;
+}
+/* Rubriken på en sida */
+.ph {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 116px;
+  padding: max(24px, env(safe-area-inset-top, 0px)) 18px 16px;
+  background: var(--c);
+  color: var(--i);
+}
+.ph h2,
+#gamet {
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+  white-space: nowrap;
+}
+.back {
+  width: 56px;
+  min-height: 56px;
+}
+.ph .back {
+  margin-left: -12px;
+}
+.back svg {
+  width: 32px;
+  height: 32px;
+  stroke-width: 3;
+}
+/* Välj spel */
+#gl h3 {
+  margin: 0;
+  padding: 24px 18px 8px;
+  font-size: 22px;
+}
+.games button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 104px;
+  padding: 12px 18px;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  border-bottom: 1px solid #2c2c2c;
+}
+.games button[aria-pressed="true"] {
+  background: #fff;
+  color: #000;
+}
+.games .gp {
+  width: 78px;
+  height: 78px;
+}
+.games .gp circle:first-child {
+  stroke: #4a4a4a;
+  stroke-width: 2;
+}
+.games span {
+  flex: 1;
+}
+.games b {
+  display: block;
+  font: 900 30px/1.05 var(--num);
+  font-stretch: 88%;
+  letter-spacing: -0.01em;
+}
+.games small {
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.games i {
+  text-align: right;
+  font: 900 34px/0.9 var(--num);
+  font-stretch: 80%;
+}
+.games i small {
+  font:
+    500 14px/1 "Familjen Grotesk",
+    sans-serif;
+}
+/* Uppställningen */
+#gblock {
+  position: relative;
+  overflow: hidden;
+  background: var(--c);
+  color: var(--i);
+  padding: max(4px, env(safe-area-inset-top, 0px)) 18px 18px;
+  display: grid;
+  justify-items: start;
+}
+.gtop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 12px -14px;
+  min-height: 56px;
+}
+#gsub {
+  margin-top: 10px;
+  max-width: calc(100% - 134px);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+#game {
+  background: #000;
+  color: #fff;
+  font-size: 18px;
+  padding-inline: 22px;
+}
+#gpic {
+  position: absolute;
+  right: -76px;
+  top: 50%;
+  width: 224px;
+  height: 224px;
+  transform: translateY(-50%);
+}
+#gpic .gp {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#lrules {
+  padding: 14px 12px;
+  display: grid;
+  gap: 10px;
+}
+#lrules:empty {
+  display: none;
+}
+#lrules p {
+  padding: 0 6px;
+  color: var(--dim);
+}
+#lrules .seg button,
+#whot button {
+  min-height: 56px;
+  font-size: 18px;
+}
+#lvlin button {
+  font: 800 21px/1 var(--num) !important;
+  font-stretch: 80% !important;
+}
+.pills {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.pill {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 58px;
+  align-items: center;
+  background: var(--gray);
+  border-radius: 10px;
+}
+.pill button {
+  min-height: 64px;
+  padding: 0;
+  background: none;
+  font-size: 30px;
+  font-weight: 500;
+}
+.pill span {
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.pill b {
+  font: 900 30px/1 var(--num);
+  vertical-align: -3px;
+}
+#foc {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+#foc button {
+  min-height: 54px;
+  padding: 2px;
+  font: 800 20px/1 var(--num);
+  font-stretch: 78%;
+}
+#lteam h3 {
+  margin: 0;
+  padding: 4px 18px 10px;
+  font-size: 22px;
+}
+.at-paused #lteam h3 {
+  padding-top: 16px;
+}
+#lteam h3 small,
 #cupb h3 small {
   font:
-    500 15px/1 "Familjen Grotesk",
+    500 16px/1 "Familjen Grotesk",
     sans-serif;
   color: var(--dim);
   margin-left: 6px;
 }
-/* Spelet */
-#gcard {
-  margin: 0 12px;
-  padding: 14px;
-  border-radius: 14px;
-  background: var(--gray);
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 14px 16px;
-}
-#gcard .gp {
-  display: block;
-  width: 78px;
-  height: 78px;
-}
-#gamet {
-  display: block;
-  font: 900 40px/0.95 var(--num);
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-#gsub {
-  margin-top: 7px;
-  line-height: 1.3;
-}
-#gsub span {
-  display: block;
-}
-#gsub span + span {
-  color: var(--dim);
-}
-#gcard .row {
-  grid-column: 1/-1;
-}
-#gcard .row button {
-  background: #3d3d3d;
-}
-/* Spelarna */
-#whom {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-}
 #whot {
-  margin: 0 12px 10px;
-}
-#players {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
+  margin: 14px 12px 12px;
 }
 .pc {
   position: relative;
-  flex: 1 1 0;
-  min-height: 76px;
-  max-height: 170px;
+  width: 100%;
+  height: 94px;
   border-radius: 0;
   background: var(--c);
   color: var(--i);
@@ -339,17 +632,23 @@ button.go {
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
-  gap: 4px;
-  padding: 8px 16px;
+  gap: 6px;
+  padding: 8px 18px;
   overflow: hidden;
 }
-#players.n4 .pc {
-  min-height: 60px;
-  gap: 2px;
-  padding-block: 4px;
+.n1 .pc {
+  height: 150px;
+}
+.n3 .pc,
+.n4 .pc {
+  height: 84px;
+}
+.at-paused .pc {
+  height: 130px;
 }
 .pc:active {
   opacity: 1;
+  filter: brightness(0.85);
 }
 .pc:focus-visible {
   outline-offset: -6px;
@@ -363,7 +662,7 @@ button.go {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1.2;
 }
@@ -383,7 +682,7 @@ button.go {
 }
 .pc i {
   position: absolute;
-  right: 16px;
+  right: 18px;
   top: 50%;
   transform: translateY(-50%);
   font: 900 56px/0.72 var(--num);
@@ -391,30 +690,26 @@ button.go {
   white-space: nowrap;
 }
 #addrow {
-  padding: 8px 12px 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+}
+#addrow button {
+  min-height: 72px;
+  border-radius: 0;
+  font-size: 19px;
 }
 #addrow button::before {
   content: "+";
-  font-size: 26px;
+  font-size: 30px;
   line-height: 0;
-  margin-right: 8px;
-  vertical-align: -3px;
+  margin-right: 10px;
+  vertical-align: -4px;
 }
-#ver {
-  padding: 12px;
-  text-align: center;
-  font-size: 13px;
-  color: var(--dim);
-}
-/* Start ligger alltid kvar längst ner */
+/* Start ligger alltid kvar längst ner, kant i kant */
 #startbar {
-  display: grid;
-  gap: 8px;
-  padding: 12px 12px calc(12px + var(--safe));
-  border-top: 1px solid #333;
-}
-#startbar .err {
-  margin: 0;
+  padding-bottom: var(--safe);
+  background: #000;
 }
 .acts {
   display: grid;
@@ -422,29 +717,37 @@ button.go {
 }
 #startbar .acts,
 #cupb > .acts {
-  grid-template-columns: 1.55fr 1fr;
+  grid-template-columns: 1.7fr 1fr;
+  gap: 0;
 }
 #startbar .acts button,
 #cupb > .acts button {
-  min-height: 68px;
+  min-height: 88px;
   padding: 8px;
+  border-radius: 0;
   line-height: 1.2;
+  font-size: 18px;
+}
+#startbar .acts .go,
+#cupb > .acts .go {
+  font-size: 22px;
 }
 #startbar .acts small,
 #cupb > .acts small {
   display: block;
-  margin-top: 2px;
-  font-size: 14px;
+  margin-top: 3px;
+  font-size: 15px;
   font-weight: 500;
 }
-#fresh {
-  background: none;
-  min-height: 44px;
+#startbar .acts :disabled {
+  opacity: 1;
+  background: #333;
+  color: #9a9a9a;
 }
-#cuptab {
-  flex: 1;
-  overflow: auto;
-  padding: 0 16px calc(16px + var(--safe));
+#fresh {
+  width: 100%;
+  background: none;
+  min-height: 56px;
 }
 
 /* ===== Rikta in kameran ===== */
@@ -1166,42 +1469,54 @@ button.go {
     align-content: center;
     overflow: auto;
   }
-  #setup {
+  #tiles,
+  #tiles.on {
+    grid-template: minmax(200px, 1fr) / 1.5fr 1fr 1fr 1fr;
+  }
+  #tiles.on {
+    grid-template-columns: 1.2fr 1.3fr 1fr 1fr 1fr;
+  }
+  .tile[data-id] {
+    grid-column: auto;
+  }
+  .tile[data-id] small {
     max-width: none;
   }
-  #head {
-    flex-wrap: nowrap;
+  .tile[data-id] {
+    justify-content: flex-end;
   }
-  #head h1 {
-    flex: none;
+  .tile[data-id] .art {
+    height: 54%;
   }
-  #tabs {
-    order: 0;
-    flex: 1;
-    margin: 4px 12px 0 24px;
+  .tile[data-id="play"] .art {
+    height: 68%;
   }
-  #lobby {
+  .tile[data-id="bot"] .art svg {
+    transform: translate(18%, -20%) scale(1.2);
+  }
+  #nav button {
+    min-height: 48px;
+    grid-auto-flow: column;
+    justify-content: center;
+    gap: 10px;
+  }
+  #nav svg {
+    width: 24px;
+    height: 24px;
+  }
+  .ph {
+    min-height: 72px;
+  }
+  #v-lobby {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
+    grid-template: max-content max-content / 1fr 1fr;
+    align-content: start;
   }
-  #lobby h2 {
-    padding-top: 10px;
-  }
-  #ver {
-    grid-column: 1/-1;
-  }
-  #startbar {
-    padding-block: 8px;
+  #lteam {
+    grid-area: 1/2/3/3;
   }
   #startbar .acts button {
-    min-height: 54px;
-  }
-  #fresh {
-    min-height: 36px;
-  }
-  #setup.paused #startbar {
-    grid-template-columns: 1fr auto;
+    min-height: 62px;
   }
 }
 
@@ -1315,73 +1630,28 @@ dialog > .row {
   color: #000;
 }
 
-/* Välj spel */
-.games {
-  display: grid;
-}
-.games button {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 72px;
-  margin: 0 -16px;
-  padding: 8px 16px;
-  border-radius: 0;
-  background: none;
-  text-align: left;
-}
-.games button[aria-pressed="true"] {
-  background: #fff;
-  color: #000;
-}
-.games b {
-  display: block;
-  font: 900 23px/1.1 var(--num);
-  font-stretch: 88%;
-}
-.games small {
-  display: block;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.3;
-  opacity: 0.8;
-}
-.gp {
-  flex: none;
-  width: 54px;
-  height: 54px;
-}
-.gp circle:first-child {
-  fill: #000;
-  stroke: #5a5a5a;
-  stroke-width: 3;
-}
-.gp .gr {
-  fill: #3a3a3a;
-}
-.gp .gl {
-  fill: #ffcb00;
-}
-
 /* Turnering */
 #cup {
   max-width: 720px;
+  padding-inline: 18px;
   height: 100dvh;
   max-height: none;
   margin: auto;
   border-radius: 0;
   background: #000;
 }
-#cupb h3:first-child {
-  margin: 0;
-  padding-inline: 0;
+#cuptab {
+  padding: 0 18px 18px;
+}
+#cupb h3 {
+  font-size: 22px;
 }
 #cuptab .cnow {
   margin-top: 16px;
 }
 #cupb > .go {
   position: sticky;
-  bottom: 0;
+  bottom: 12px;
   box-shadow: 0 0 0 14px #000;
 }
 #cupb > .go:disabled {
@@ -1452,8 +1722,8 @@ dialog > .row {
 #cupb .seg + .seg {
   margin-top: 8px;
 }
-#cupb .len {
-  margin-top: 16px;
+#cupb .pills {
+  margin-top: 10px;
 }
 #cupb > button {
   width: 100%;
@@ -1465,12 +1735,12 @@ dialog > .row {
 }
 .cvs,
 .cwin {
-  margin: 0 -16px;
+  margin: 0 -18px;
 }
 .cvs div {
   background: var(--c);
   color: var(--i);
-  padding: 20px 16px;
+  padding: 24px 18px;
 }
 .cvs b,
 .cwin b {
@@ -1480,7 +1750,7 @@ dialog > .row {
   white-space: nowrap;
 }
 #cupb > .acts {
-  margin: 12px 0 28px;
+  margin: 0 -18px 28px;
 }
 #cupb > .acts button:only-child {
   grid-column: 1/-1;
@@ -1590,51 +1860,6 @@ dialog > .row {
   background: var(--c);
   margin-right: 8px;
   vertical-align: -1px;
-}
-
-/* Regler */
-#about {
-  color: #fff;
-  margin-bottom: 6px;
-}
-#foc {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-}
-#foc button {
-  min-height: 46px;
-  padding: 2px;
-  font: 800 18px/1 var(--num);
-  font-stretch: 78%;
-}
-#rule h3 {
-  margin-top: 12px;
-}
-.len > div {
-  display: grid;
-  grid-template-columns: 1fr 56px 52px 56px;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-.len span {
-  font-weight: 600;
-  line-height: 1.25;
-}
-.len small {
-  display: block;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--dim);
-}
-.len b {
-  font: 900 30px/1 var(--num);
-  text-align: center;
-}
-.len button {
-  font-size: 26px;
-  padding: 0;
 }
 
 /* Hjälp */
@@ -2015,28 +2240,16 @@ dialog > .row {
 }
 
 /* ===== Statistiken ===== */
-#stats {
-  max-width: 640px;
-  height: 100dvh;
-  max-height: none;
+#stb {
+  padding: 0 18px 24px;
+  max-width: 720px;
   margin: auto;
-  border-radius: 0;
-  background: #000;
-  padding-top: 0;
-}
-#stats header {
-  position: sticky;
-  top: 0;
-  background: #000;
-  z-index: 1;
-  padding: 8px 0;
-  margin-bottom: 0;
 }
 #stats .chips {
   flex-wrap: nowrap;
   overflow-x: auto;
-  margin: 0 -16px 10px;
-  padding: 4px 16px;
+  margin: 0 -18px 10px;
+  padding: 4px 18px;
 }
 .chips button {
   flex: none;
@@ -2051,8 +2264,8 @@ dialog > .row {
   gap: 16px;
   background: var(--c);
   color: var(--i);
-  margin: 14px -16px 0;
-  padding: 22px 16px;
+  margin: 14px -18px 0;
+  padding: 26px 18px;
 }
 .hero b {
   font: 900 92px/0.76 var(--num);
@@ -2205,5 +2418,59 @@ dialog > .row {
   }
   #rain {
     display: none;
+  }
+}
+@media (min-width: 900px) and (min-height: 621px) {
+  #tiles {
+    grid-template: 1.5fr 1fr / repeat(6, 1fr);
+  }
+  #tiles.on {
+    grid-template-rows: 1fr 1.3fr 1fr;
+  }
+  .tile[data-id="on"],
+  .tile[data-id="play"] {
+    grid-column: 1/-1;
+  }
+  .tile[data-id="bot"],
+  .tile[data-id="train"],
+  .tile[data-id="cup"] {
+    grid-column: span 2;
+  }
+  .tile[data-id="play"] {
+    justify-content: center;
+  }
+  .tile[data-id="play"] .art {
+    right: 8%;
+  }
+  .tile[data-id="bot"] .art {
+    height: 62%;
+  }
+  .tile[data-id="bot"] .art svg {
+    transform: translate(16%, -22%) scale(1.2);
+  }
+  .games {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #v-lobby {
+    display: grid;
+    grid-template: max-content max-content / 1fr 1fr;
+    align-content: start;
+  }
+  #lteam {
+    grid-area: 1/2/3/3;
+  }
+  #lrules {
+    padding: 20px 18px;
+  }
+  #cuptab {
+    max-width: 760px;
+    margin: auto;
+  }
+  .cvs,
+  .cwin,
+  #cupb > .acts,
+  .hero {
+    margin-inline: 0;
   }
 }

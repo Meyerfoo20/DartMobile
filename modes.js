@@ -358,8 +358,8 @@ const CLASSIC = {
 };
 // Det som går att välja under Match och under Träning
 const GROUPS = {
-  match: [
-    ["Klassiska spel", ["501", "301", "701", "cricket"]],
+  games: [
+    ["Klassiska", ["501", "301", "701", "cricket"]],
     ["Fler spel", Object.keys(MODES).filter((k) => MODES[k].kind === "fun")],
   ],
   train: [["", ["bob", "outs", "focus", "clock", "high"]]],
