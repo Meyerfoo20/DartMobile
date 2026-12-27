@@ -14,6 +14,10 @@ const Sound = {
     if (!this.ctx) {
       const C = window.AudioContext || window.webkitAudioContext;
       if (!C) return null;
+      // iPhone: låt speakern höras även när ringknappen står på ljudlöst
+      try {
+        if (navigator.audioSession) navigator.audioSession.type = "playback";
+      } catch {}
       const c = (this.ctx = new C()),
         out = c.createDynamicsCompressor();
       out.threshold.value = -10;

@@ -123,6 +123,54 @@ function boardScore(C, w, h, H) {
     }
   return s / n;
 }
+// Tavlor utan rött och grönt: hur ljus varje punkt är jämfört med trakten runt om
+function lightMap(d, w, h) {
+  const N = w * h,
+    L = new Float32Array(N),
+    W = w + 1,
+    I = new Float64Array(W * (h + 1)),
+    R = Math.round(Math.max(w, h) * 0.08);
+  for (let y = 0, i = 0; y < h; y++)
+    for (let x = 0, s = 0; x < w; x++, i++) {
+      s += L[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3;
+      I[(y + 1) * W + x + 1] = I[y * W + x + 1] + s;
+    }
+  const o = new Float32Array(N);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - R),
+      y1 = Math.min(h, y + R + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - R),
+        x1 = Math.min(w, x + R + 1),
+        m = (I[y1 * W + x1] - I[y0 * W + x1] - I[y1 * W + x0] + I[y0 * W + x0]) / ((x1 - x0) * (y1 - y0));
+      o[y * w + x] = Math.max(-1, Math.min(1.5, (L[y * w + x] - m) / (m + 25)));
+    }
+  }
+  return o;
+}
+// Hur väl mönstret stämmer: varannan sektor ljus, och ringarna ljusare än de mörka fälten men mörkare än de ljusa
+function lightScore(C, w, h, H) {
+  let s = 0,
+    q = 0;
+  const at = (r, a) => {
+      const [x, y] = app(H, (r / RMM) * Math.sin(a), (-r / RMM) * Math.cos(a)),
+        X = Math.round(x),
+        Y = Math.round(y);
+      return X < 0 || Y < 0 || X >= w || Y >= h ? 0 : C[Y * w + X];
+    },
+    lim = (v) => Math.max(-1, Math.min(1, v));
+  for (let i = 0; i < 20; i++)
+    for (const o of [-6, 0, 6]) {
+      const a = ((i * 18 + o) * Math.PI) / 180,
+        sg = i % 2 ? 1 : -1,
+        A = at(90, a),
+        B = at(116, a),
+        D = at(153, a);
+      for (const v of [at(65, a), A, B, at(134, a), D]) s += sg * lim(v / 0.35);
+      q -= sg * lim((at(103, a) - (A + B) / 2) / 0.2) + sg * lim((at(166, a) - D) / 0.2);
+    }
+  return s / 600 + q / 240;
+}
 // Anpassa en ellips Ax²+Bxy+Cy²+Dx+Ey=1 till punkter
 function fitConic(pts) {
   const M = Array.from({ length: 5 }, () => Array(5).fill(0)),
@@ -212,7 +260,7 @@ function colorBlobs(d, C, w, h, sg, thr) {
   return out.sort((p, q) => q.n - p.n).slice(0, 60);
 }
 // Ellipser som går genom många gröna fläckar som dessutom ligger längs med den
-function blobEllipses(B, w, h) {
+function blobEllipses(B, w, h, long = 1.6) {
   const res = [],
     S = Math.max(w, h) / 2,
     P = B.map((b) => [(b.x - w / 2) / S, (b.y - h / 2) / S]);
@@ -239,7 +287,7 @@ function blobEllipses(B, w, h) {
         dist = Math.abs(q[0] * x * x + q[1] * x * y + q[2] * y * y + q[3] * x + q[4] * y - 1) / g;
       if (dist * S > Math.max(2.5, S * 0.012)) continue;
       // fältet ska ligga tangentiellt
-      if (B[i].el > 1.6 && Math.abs(B[i].ux * gx + B[i].uy * gy) / g > 0.5) continue;
+      if (B[i].el > long && Math.abs(B[i].ux * gx + B[i].uy * gy) / g > 0.5) continue;
       I.push(i);
     }
     return I;
@@ -257,7 +305,7 @@ function blobEllipses(B, w, h) {
     oy = S5.reduce((n, i) => n + P[i][1], 0) / 5;
     let q = fitConic(S5.map(at));
     if (!q || q.some((v) => !isFinite(v)) || !conicMap(q)) continue;
-    if (S5.some((i) => B[i].el > 1.6 && !along(q, i))) continue;
+    if (S5.some((i) => B[i].el > long && !along(q, i))) continue;
     let I = inliers(q);
     if (I.length < 6) continue;
     const q2 = fitConic(I.map(at)),
@@ -378,10 +426,12 @@ function ringEllipses(d, C, w, h) {
   }
   return res;
 }
-function findBoard(d, w, h) {
+// plain: leta efter ljusa och mörka fält i stället för rött och grönt
+function findBoard(d, w, h, plain) {
   const cand = [],
     seen = [],
-    C = colorMap(d, w, h);
+    C = (plain ? lightMap : colorMap)(d, w, h),
+    score = plain ? lightScore : boardScore;
   // Prova en ellips som dubbelringens ytterkant, med och utan bullen som ledtråd till perspektivet
   const test = (Af, B, grid) => {
     let vs = [];
@@ -409,24 +459,36 @@ function findBoard(d, w, h) {
       for (let t = 0; t < 36; t += 1.5) {
         const r = (t * Math.PI) / 180,
           H = mul(AB, [Math.cos(r), -Math.sin(r), 0, Math.sin(r), Math.cos(r), 0, 0, 0, 1]),
-          sc = boardScore(C, w, h, H);
+          sc = score(C, w, h, H);
         if (!best || sc > best.sc) best = { sc, H };
       }
     }
     if (best) cand.push({ ...best, Af });
   };
-  for (const thr of [0.12, 0.07, 0.04]) {
-    const G = colorBlobs(d, C, w, h, -1, thr),
-      R = colorBlobs(d, C, w, h, 1, thr);
-    for (const B of [G, R])
-      for (const M of blobEllipses(B, w, h))
-        for (const k of [170 / 166, 170 / 103]) {
+  // de ljusa fälten utanför trippelringen, siffrorna och de ljusa fälten innanför ligger på var sin ellips
+  if (plain)
+    for (const thr of [0.3, 0.15]) {
+      for (const M of blobEllipses(colorBlobs(d, C, w, h, 1, thr), w, h, 2.6))
+        for (const k of [170 / 136, 170 / 197, 170 / 67]) {
           const A = [...M];
           for (const i of [0, 1, 3, 4]) A[i] *= k;
-          if (Math.hypot(A[0], A[3]) < Math.max(w, h) * 1.2) test(A, [...G, ...R]);
+          if (Math.hypot(A[0], A[3]) < Math.max(w, h) * 1.2) test(A, []);
         }
-    if (cand.some((c) => c.sc > 0.45)) break;
-  }
+      if (cand.some((c) => c.sc > 0.4)) break;
+    }
+  else
+    for (const thr of [0.12, 0.07, 0.04]) {
+      const G = colorBlobs(d, C, w, h, -1, thr),
+        R = colorBlobs(d, C, w, h, 1, thr);
+      for (const B of [G, R])
+        for (const M of blobEllipses(B, w, h))
+          for (const k of [170 / 166, 170 / 103]) {
+            const A = [...M];
+            for (const i of [0, 1, 3, 4]) A[i] *= k;
+            if (Math.hypot(A[0], A[3]) < Math.max(w, h) * 1.2) test(A, [...G, ...R]);
+          }
+      if (cand.some((c) => c.sc > 0.45)) break;
+    }
   // syns inte bullen: prova olika perspektiv för de mest lovande ellipserna
   if (!cand.some((c) => c.sc > 0.3)) for (const c of [...cand].sort((a, b) => b.sc - a.sc).slice(0, 10)) test(c.Af, null, true);
   let win = null;
@@ -434,20 +496,20 @@ function findBoard(d, w, h) {
     cand.sort((a, b) => b.sc - a.sc);
     for (const c of cand.splice(0).slice(0, 4)) {
       if (c.sc < 0.08) break;
-      const r = climb(C, w, h, c.H, c.sc);
+      const r = climb(C, w, h, c.H, c.sc, score);
       if (!win || r.score > win.score) win = r;
       if (win.score > 0.6) break;
     }
   };
   climbAll();
-  if (!win || win.score < 0.4) {
+  if (!plain && (!win || win.score < 0.4)) {
     for (const { A, bull } of ringEllipses(d, C, w, h)) test(A, bull);
     climbAll();
   }
-  return win && win.score > 0.36 ? { pts: upright(win.pts), score: win.score } : null;
+  return win && win.score > (plain ? 0.5 : 0.36) ? { pts: upright(win.pts), score: win.score } : null;
 }
 // Finjustera de fyra punkterna mot färgerna
-function climb(C, w, h, H0, sc) {
+function climb(C, w, h, H0, sc, score = boardScore) {
   let P = CAL.map(([x, y]) => app(H0, x, y));
   const cross = [
     [1, 0],
@@ -471,7 +533,7 @@ function climb(C, w, h, H0, sc) {
       for (const Q of moves) {
         const H = homography(CAL, Q);
         if (!H) continue;
-        const s = boardScore(C, w, h, H);
+        const s = score(C, w, h, H);
         if (s > sc + 1e-5) {
           sc = s;
           P = Q;

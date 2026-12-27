@@ -1127,7 +1127,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-27 l",
+const VERSION = "2026-12-27 m",
   EYE = "2026-12-27"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1137,11 +1137,10 @@ const Tilt = {
     if (this.on || !("DeviceMotionEvent" in window)) return;
     this.on = true;
     // iPhone räknar åt andra hållet än alla andra
-    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     addEventListener("devicemotion", (e) => {
       const g = e.accelerationIncludingGravity;
       if (g?.x == null || g.y == null || g.z == null) return;
-      const s = ios ? -1 : 1,
+      const s = IOS ? -1 : 1,
         n = [g.x * s, g.y * s, g.z * s];
       if (Math.hypot(...n) < 5) return;
       this.v = this.v ? this.v.map((q, i) => q * 0.85 + n[i] * 0.15) : n;
@@ -1195,7 +1194,8 @@ const Vision = {
           s += Math.abs(p[i] - q[i]);
           t += Math.abs(q[i] - m);
         }
-      if (s > t * 0.5 + 1728 * 6) {
+      // äldre Safari struntar i storleken man ber om
+      if (b.width !== 240 || b.height !== 240 || s > t * 0.5 + 1728 * 6) {
         this.bitmaps = false;
         this.fault("Direktklippning ur videon stämmer inte, använder canvas");
       }

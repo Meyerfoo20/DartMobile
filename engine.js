@@ -17,6 +17,8 @@ class Engine {
     if (!p) return null;
     const c = calibrate([img.data], w, h, p),
       o = { pts: c ? c.pts : p, lens: c ? c.lens : null, fine: !!c };
+    // reservsökningen är mindre kräsen, så där måste trådarna också stämma
+    if (this.plain && !(c?.used > 300)) return null;
     return Object.assign(o, this.orient(m, img, o.pts));
   }
   // Var sitter 20? Säkrast först: där spelaren tryckt, sedan siffrorna på själva tavlan, sedan mobilens lutningssensor.
@@ -45,7 +47,8 @@ class Engine {
     const { w, h } = img,
       k = Math.min(1, 960 / Math.max(w, h)),
       S = k < 1 ? this.shrink(img, Math.round(w * k), Math.round(h * k)) : img,
-      C = colorMap(S.data, S.w, S.h),
+      [map, score] = this.eyes(),
+      C = map(S.data, S.w, S.h),
       c = [w / 2, h / 2];
     // först precis där den borde vara
     const H0 = homography(
@@ -53,7 +56,7 @@ class Engine {
         m.pts.map((p) => [p[0] * k, p[1] * k]),
       ),
       start = [];
-    let best = H0 && climb(C, S.w, S.h, H0, boardScore(C, S.w, S.h, H0));
+    let best = H0 && climb(C, S.w, S.h, H0, score(C, S.w, S.h, H0), score);
     // Zoomen blir inte alltid exakt så stor som man ber om, och byter mobilen objektiv hoppar bilden i sidled:
     // jämför färgerna på många platser runt om och finjustera de bästa
     if (m.zoomed && !(best?.score > 0.5))
@@ -65,12 +68,12 @@ class Engine {
               CAL,
               P.map((p) => [p[0] + x, p[1] + y]),
             );
-            if (H) start.push([boardScore(C, S.w, S.h, H), H]);
+            if (H) start.push([score(C, S.w, S.h, H), H]);
           }
       }
     start.sort((a, b) => b[0] - a[0]);
     for (const [sc, H] of start.slice(0, 3)) {
-      const r = climb(C, S.w, S.h, H, sc);
+      const r = climb(C, S.w, S.h, H, sc, score);
       if (!best || r.score > best.score) best = r;
       if (best.score > 0.55) break;
     }
@@ -143,16 +146,17 @@ class Engine {
       [W, H] = B.size,
       opt = { cx: (W / 2 - x0) * k, cy: (H / 2 - y0) * k, L: 0.78 * Math.max(W, H) * k },
       P0 = B.pts.map((p) => [(p[0] - x0) * k, (p[1] - y0) * k]),
-      C = colorMap(T.empty, w, h),
+      [map, score] = this.eyes(),
+      C = map(T.empty, w, h),
       fit = (P) => {
         const c = calibrate([T.empty], w, h, P, opt);
-        return c && { ...c, sc: boardScore(C, w, h, homography(CAL, c.pts)) };
+        return c && { ...c, sc: score(C, w, h, homography(CAL, c.pts)) };
       };
     let c = fit(P0);
     // första gången, eller om färgerna inte stämmer lika bra som förut: leta också upp tavlan från noll i den här bilden,
     // behåll vridningen som ligger närmast och ta det läge som passar bäst
     if (!this.sc || !c || c.used < 380 || c.sc < 0.92 * this.sc) {
-      const p = this.locate({ data: T.empty, w, h });
+      const p = this.locate({ data: T.empty, w, h }, this.plain);
       if (p) {
         const far = (Q) => Q.reduce((s, q, i) => s + Math.hypot(q[0] - P0[i][0], q[1] - P0[i][1]), 0),
           all = [...Array(10).keys()].map((i) => turn36(p, i)).sort((a, b) => far(a) - far(b)),
@@ -280,16 +284,27 @@ class Engine {
     this.full.push(img);
     if (this.full.length > 3) this.full.shift();
   }
-  // Sök först i en förminskad bild, sedan i full upplösning om tavlan är liten eller mycket sned
-  locate(img) {
-    const k = 960 / Math.max(img.w, img.h);
-    if (k < 1) {
-      const s = this.shrink(img, Math.round(img.w * k), Math.round(img.h * k)),
-        b = findBoard(s.data, s.w, s.h);
-      if (b) return b.pts.map((p) => [p[0] / k, p[1] / k]);
+  // Tavlan känns igen på rött och grönt, eller på ljusa och mörka fält om den har andra färger
+  eyes() {
+    return this.plain ? [lightMap, lightScore] : [colorMap, boardScore];
+  }
+  // Sök först i en förminskad bild, sedan i full upplösning om tavlan är liten eller mycket sned.
+  // Hittas ingen röd och grön ring provas mönstret av ljusa och mörka fält. plain: sök bara på det ena sättet.
+  locate(img, plain) {
+    const k = Math.min(1, 960 / Math.max(img.w, img.h)),
+      s = k < 1 ? this.shrink(img, Math.round(img.w * k), Math.round(img.h * k)) : img,
+      big = (b) => b.pts.map((p) => [p[0] / k, p[1] / k]);
+    if (!plain) {
+      this.plain = false;
+      let b = findBoard(s.data, s.w, s.h);
+      if (b) return big(b);
+      b = k < 1 && findBoard(img.data, img.w, img.h);
+      if (b) return b.pts;
+      if (plain === false) return null;
     }
-    const b = findBoard(img.data, img.w, img.h);
-    return b && b.pts;
+    const b = findBoard(s.data, s.w, s.h, true);
+    if (b) this.plain = true;
+    return b && big(b);
   }
   shrink({ data, w, h }, W, H) {
     const o = new Uint8ClampedArray(W * H * 4),

@@ -169,7 +169,7 @@ const Stats = {
       n = this.fails.length;
     if (!cam && !n) return "";
     return `<h3>Kamerans träffsäkerhet</h3><p class="cam">${cam ? `<b>${pct(cam - fix, cam)}</b> ${cam - fix} av ${cam} pilar lästes rätt. ` : ""}Varje pil du rättar sparas med bild på mobilen, så att avläsningen kan trimmas.</p>
-      ${n ? `<div class="two"><button class="go" data-act="zip">Dela ${n} ${n === 1 ? "felbild" : "felbilder"}</button><button data-act="wipe">Rensa</button></div>` : ""}`;
+      ${n ? `<div class="two"><button class="go" data-act="zip">Dela ${n} ${n === 1 ? "felbild" : "felbilder"}</button><button data-act="wipe">Rensa</button></div>${IOS ? '<p class="cam">Välj Mail eller Spara i Filer när du delar. Kopiera skickar bara filens adress.</p>' : ""}` : ""}`;
   },
   // Jämförelse mellan spelarna i en match
   table(R) {

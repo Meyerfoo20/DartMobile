@@ -1,4 +1,16 @@
 // ===== Lagring på mobilen (IndexedDB) och export av felbilder =====
+
+// Safari vägrar ibland (t.ex. i privat läge) att spara bild- och ljudfiler i databasen, men tar emot rena data
+async function toData(v) {
+  const o = { ...v };
+  for (const k in o) if (o[k] instanceof Blob) o[k] = { data: await o[k].arrayBuffer(), mime: o[k].type };
+  return o;
+}
+function fromData(v) {
+  if (v) for (const k in v) if (v[k]?.data instanceof ArrayBuffer) v[k] = new Blob([v[k].data], { type: v[k].mime });
+  return v;
+}
+
 const Store = {
   mem: { matches: new Map(), fails: new Map(), songs: new Map() },
   open() {
@@ -31,17 +43,20 @@ const Store = {
   },
   async put(s, v) {
     this.mem[s].set(v.id, v);
-    await this.run(s, "readwrite", (o) => o.put(v));
+    const p = await toData(v);
+    if (this.mem[s].get(v.id) === v) await this.run(s, "readwrite", (o) => o.put(p));
   },
   async del(s, id) {
     this.mem[s].delete(id);
     await this.run(s, "readwrite", (o) => o.delete(id));
   },
   async all(s) {
-    return (await this.run(s, "readonly", (o) => o.getAll())) || [...this.mem[s].values()];
+    const got = new Map(((await this.run(s, "readonly", (o) => o.getAll())) || []).map((v) => [v.id, fromData(v)]));
+    for (const [id, v] of this.mem[s]) got.set(id, v);
+    return [...got.values()].sort((a, b) => (a.id > b.id ? 1 : -1));
   },
   async get(s, id) {
-    return (await this.run(s, "readonly", (o) => o.get(id))) || this.mem[s].get(id);
+    return this.mem[s].get(id) || fromData(await this.run(s, "readonly", (o) => o.get(id)));
   },
   async clear(s) {
     this.mem[s].clear();
@@ -92,6 +107,7 @@ async function makeZip(files) {
   e.setUint32(16, pos, true);
   return new Blob([...parts, ...dir, new Uint8Array(e.buffer)], { type: "application/zip" });
 }
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 // Spara en fil: dela i mobilen om det går, annars ladda ner
 async function saveFile(name, blob) {
   const file = new File([blob], name, { type: blob.type });
@@ -101,7 +117,7 @@ async function saveFile(name, blob) {
   if (inClaude) return inClaude.save({ filename: name, data: blob });
   if (matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [file] })) {
     try {
-      return await navigator.share({ files: [file], title: name });
+      return await navigator.share({ files: [file] });
     } catch (e) {
       if (e.name === "AbortError") return;
     }
