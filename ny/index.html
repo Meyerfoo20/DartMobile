@@ -7,73 +7,51 @@
 <meta name="robots" content="noindex">
 <title>Pilräknaren, provmeny</title>
 <link rel="preload" href="../font/unbounded.woff2" as="font" type="font/woff2" crossorigin>
-<style>
-@font-face{font-family:Unbounded;src:url(../font/unbounded.woff2);font-weight:200 900}
-@font-face{font-family:Familjen;src:url(../font/familjen-grotesk.woff2);font-weight:400 700}
-*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#000;color:#fff;overscroll-behavior:none}
-body{font:500 17px/1.3 Familjen,system-ui,sans-serif;user-select:none;-webkit-user-select:none;position:fixed;inset:0}
-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;opacity:0;transition:opacity .5s}
-.klar canvas{opacity:1}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
-:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.lag{position:absolute;left:0;right:0;bottom:0;padding:0 16px max(20px,env(safe-area-inset-bottom));max-width:470px;margin:auto;display:grid;gap:12px;transition:opacity .3s,transform .45s cubic-bezier(.2,.8,.2,1)}
-.lag.bort{opacity:0;transform:translateY(40px);pointer-events:none;visibility:hidden;transition:opacity .25s,transform .3s,visibility 0s .3s}
-.glas{background:rgba(26,18,48,.62);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.28);border-radius:26px}
-@supports (backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px)){#val{-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);background:rgba(26,18,48,.42)}}
-#val{display:flex;height:86px;overflow:hidden}
-#val button{flex:1;display:grid;align-content:center;gap:4px;position:relative}
-#val button+button:before{content:"";position:absolute;left:0;top:24px;bottom:24px;width:1px;background:rgba(255,255,255,.18)}
-#val b{font:700 21px/1 Unbounded;letter-spacing:-.03em;white-space:nowrap}
-#val button.smal b{font-size:15px;line-height:21px}
-#val span{font-size:15px;color:#d5cdf0}
-#val button:active b{transform:scale(.92)}
-.krom{height:74px;border-radius:37px;font:700 21px/1 Unbounded;letter-spacing:-.03em;color:#170b33;background:linear-gradient(100deg,#fff 0%,#ffe3f2 12%,#ffb9a0 24%,#ff7fc4 38%,#b79bff 54%,#8fdcff 68%,#fff 82%,#ffd9ee 100%) 0 0/220% 100%;box-shadow:inset 0 2px 1px #fff,inset 0 -7px 14px rgba(98,40,200,.38),0 0 42px rgba(190,90,255,.42);animation:rinn 9s ease-in-out infinite alternate;transition:transform .15s}
-.krom:active{transform:scale(.97)}
-@keyframes rinn{to{background-position:100% 0}}
-#prickar{display:flex;justify-content:center}
-#prickar button{width:44px;height:28px;display:grid;place-items:center}
-#prickar i{width:8px;height:8px;border-radius:9px;background:rgba(255,255,255,.4);transition:width .3s,background .3s}
-#prickar [aria-current=true] i{width:28px;background:#fff}
-#stang{position:absolute;left:12px;top:max(10px,env(safe-area-inset-top));width:52px;height:52px;border-radius:50%;z-index:3;display:grid;place-items:center;transition:opacity .3s}
-#stang.bort{opacity:0;pointer-events:none;visibility:hidden}
-#stang svg{width:20px}
-#pilar{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-#pilar div{height:56px;border-radius:20px;display:grid;place-items:center;font:700 19px/1 Unbounded;letter-spacing:-.03em;background:rgba(20,13,38,.82)}
-#pilar .satt{color:#170b33;background:#fff}
-#pilar .tips{color:#ffc7e2;border-style:dashed}
-#folk{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#folk div{padding:11px 16px;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;border-radius:22px;transition:background .3s,color .3s}
-#folk b{font:700 24px/1 Unbounded;letter-spacing:-.04em;grid-row:span 2;order:1}
-#folk span{font-weight:700}#folk small{font-size:14px;color:#cfc6ea}
-#folk .tur{background:#fff;color:#170b33}#folk .tur small{color:#5b4c86}
-#gor{display:grid;grid-template-columns:1.6fr 1fr;gap:10px}
-#gor button{height:60px;border-radius:30px;font-size:17px}
-#gor .glas{font:700 16px/1 Unbounded;letter-spacing:-.03em}
-#rad{position:absolute;left:50%;top:max(24px,env(safe-area-inset-top));transform:translate(-50%,-90px);padding:13px 20px;border-radius:26px;background:#fff;color:#170b33;font-weight:700;transition:transform .35s cubic-bezier(.2,.9,.2,1);z-index:5;width:max-content;max-width:88vw;text-align:center}
-#rad.fram{transform:translate(-50%,0)}
-.spelar #rad{left:76px;right:12px;width:auto;max-width:none;transform:translateY(-90px);top:max(13px,env(safe-area-inset-top));padding:13px 14px}.spelar #rad.fram{transform:none}
-#fps{position:absolute;right:12px;top:12px;font-size:14px;z-index:9}
-.utan .lag{top:0;align-content:center}
-@media (max-height:760px){.lag{gap:8px;padding-bottom:max(12px,env(safe-area-inset-bottom))}#val{height:70px}.krom{height:62px}#pilar div{height:40px;border-radius:14px;font-size:16px}#folk div{padding:7px 14px}#folk b{font-size:20px}#gor button{height:50px}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+<link rel="stylesheet" href="ny.css?4">
 </head>
-<body>
+<body data-vy="hem">
 <canvas id="c" aria-hidden="true"></canvas>
-<button id="stang" class="glas bort" aria-label="Tillbaka till menyn"><svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M3 3l14 14M17 3L3 17"/></svg></button>
 <div id="rad" role="status"></div>
-<main class="lag" id="meny">
-  <div id="prickar"></div>
-  <div id="val" class="glas"></div>
-  <button id="kor" class="krom">Starta</button>
+
+<main class="vy" id="hem">
+  <header><h1>Pilräknaren</h1></header>
+  <div class="hal" id="halhem"></div>
+  <section id="snabb" class="kort">
+    <div><h2>Spela</h2><p id="snabbtext"></p></div>
+    <button class="ljus" id="andra">Ändra</button>
+    <button class="krom" id="start">Starta match</button>
+  </section>
+  <div id="val">
+    <button class="kort" data-l="1"><b>Mot datorn</b><span>Du väljer nivå</span><img src="robot.webp?4" alt=""></button>
+    <button class="kort" data-l="2"><b>Online</b><span>Spela med en kod</span><img src="mobiler.webp?4" alt=""></button>
+    <button class="kort" data-l="3"><b>Träna</b><span>Fem övningar</span><img src="traff.webp?4" alt=""></button>
+    <button class="kort" data-l="4"><b>Turnering</b><span>3 till 8 spelare</span><img src="pokal.webp?4" alt=""></button>
+  </div>
 </main>
-<section class="lag bort" id="match" aria-label="Match">
-  <div id="pilar"><div class="glas"></div><div class="glas"></div><div class="glas"></div></div>
-  <div id="folk"><div class="glas"><b></b><span>Neo</span><small></small></div><div class="glas"><b></b><span>Elias</span><small></small></div></div>
-  <div id="gor"><button class="krom" id="kast">Kasta en pil</button><button class="glas" id="max">Visa 180</button></div>
-</section>
-<script src="tunnel.js?1"></script>
-<script src="prov.js?1"></script>
+
+<main class="vy" id="stall">
+  <div class="topp"><button class="rund bak" aria-label="Tillbaka"><svg viewBox="0 0 20 20"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button></div>
+  <div class="hal" id="halstall"><h2 class="dold" id="rubrik"></h2></div>
+  <div id="fragor"></div>
+  <button class="krom" id="kor">Starta match</button>
+</main>
+
+<main class="vy" id="match">
+  <div class="topp"><button class="rund bak" aria-label="Avsluta matchen"><svg viewBox="0 0 20 20"><path d="m4 4 12 12M16 4 4 16"/></svg></button><p id="lage"></p><button class="ljus" id="ang">Ångra</button></div>
+  <div id="folk"></div>
+  <div class="hal" id="haltavla"></div>
+  <p class="dold" id="kvar" aria-live="polite"></p>
+  <div class="hal" id="haltal"></div>
+  <div id="rundan"><p><span id="rtext"></span><b id="rsum"></b></p><div id="pilar"><i></i><i></i><i></i></div></div>
+  <div id="gor"><button class="krom" id="kast">Kasta en pil</button><button class="ljus" id="max">Visa 180</button></div>
+</main>
+
+<nav id="nav" aria-label="Meny">
+  <button aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8.5H4z"/></svg>Hem</button>
+  <button data-sen="Matcher"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Matcher</button>
+  <button data-sen="Statistik"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20V9"/></svg>Statistik</button>
+</nav>
+<script src="tunnel.js?4"></script>
+<script src="prov.js?4"></script>
 </body>
 </html>

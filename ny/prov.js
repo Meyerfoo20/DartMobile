@@ -1,85 +1,117 @@
 "use strict";
-// Provmenyn: svep genom tunneln, välj, starta och kasta på tavlan med fingret.
+// Provsidan: allt man kan göra syns direkt, tunneln tar en dit.
 const $ = (s) => document.querySelector(s);
+const alla = (s) => [...document.querySelectorAll(s)];
 const RAD = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
-const spel = ["501", "301", "701", "170"];
+const SPEL = ["Spel", ["501", "301", "701", "170"]],
+  LEGS = ["Först till", ["1 leg", "2 legs", "3 legs", "5 legs"]];
 const LAGEN = [
-  {
-    namn: "Spela",
-    knapp: "Starta",
-    val: [
-      ["Spel", spel],
-      ["Legs", ["3", "5", "1"]],
-      ["Avslut", ["Dubbel", "Rakt"]],
-    ],
-  },
-  {
-    namn: "Mot datorn",
-    knapp: "Möt datorn",
-    val: [
-      ["Spel", spel],
-      ["Legs", ["3", "5", "1"]],
-      ["Datorns snitt", ["40", "50", "60", "30"]],
-    ],
-  },
+  { namn: "Spela", knapp: "Starta match", val: [SPEL, LEGS, ["Sista pilen", ["Dubbel", "Valfri"]]], nu: [0, 1, 0] },
+  { namn: "Mot datorn", knapp: "Starta match", val: [["Datorns snitt", ["30", "40", "50", "60", "80"]], SPEL, LEGS], nu: [1, 0, 1] },
   {
     namn: "Online",
-    knapp: "Skapa match",
+    knapp: "Fortsätt",
+    lista: true,
     val: [
-      ["Spel", spel],
-      ["Legs", ["3", "5", "1"]],
-      ["Kamera", ["Båda", "Bara jag"]],
+      [
+        "Hur vill ni spela?",
+        [
+          ["Skapa match", "Du får en kod att skicka till din motståndare"],
+          ["Gå med i match", "Skriv in koden du har fått"],
+          ["Samma rum", "En mobil vid tavlan, den andra rättar poängen"],
+        ],
+      ],
     ],
+    nu: [0],
     sen: true,
   },
   {
     namn: "Träna",
     knapp: "Börja träna",
+    lista: true,
     val: [
-      ["Övning", ["Dubblar", "Runt tavlan", "121"]],
-      ["Varv", ["1", "2", "3"]],
+      [
+        "Välj övning",
+        [
+          ["Bob's 27", "Dubblar, från D1 till bull"],
+          ["Runt klockan", "Träffa 1 till 20 i ordning"],
+          ["Skarpskytt", "Ett fält i taget"],
+          ["Utgångstrappan", "Stäng allt högre poäng"],
+          ["Flest poäng", "Så mycket du kan på tio rundor"],
+        ],
+      ],
     ],
+    nu: [0],
     sen: true,
   },
-  {
-    namn: "Turnering",
-    knapp: "Lotta matcher",
-    val: [
-      ["Spelare", ["4", "6", "8"]],
-      ["Spel", spel],
-      ["Legs", ["2", "3", "1"]],
-    ],
-    sen: true,
-  },
+  { namn: "Turnering", knapp: "Lotta matcherna", val: [["Spelare", ["3", "4", "5", "6", "8"]], SPEL, LEGS], nu: [1, 0, 0], sen: true },
 ];
-const valt = LAGEN.map((l) => l.val.map(() => 0));
-let lage = 0,
+let vy = "hem",
+  lage = 0,
   M = null;
 
-// ---- menyn ----
-function visaLage(i) {
-  lage = i;
-  $("#val").innerHTML = LAGEN[i].val
-    .map(
-      ([n, v], k) =>
-        `<button data-k="${k}" class="${v[valt[i][k]].length > 5 ? "smal" : ""}"><b>${v[valt[i][k]]}</b><span>${n}</span></button>`,
-    )
-    .join("");
-  $("#kor").textContent = LAGEN[i].knapp;
-  document.querySelectorAll("#prickar button").forEach((b, k) => b.setAttribute("aria-current", k === i));
+// ---- sidorna ----
+// platsen på sidan, oberoende av att vyn just glider in
+const ruta = (s) => {
+  const e = $(s);
+  return { top: e.offsetTop, height: e.offsetHeight, bottom: e.offsetTop + e.offsetHeight };
+};
+// 3D-scenen läggs i de tomma ytor som sidan lämnar åt den
+function scen(tid) {
+  if (vy === "hem") {
+    const h = ruta("#halhem"),
+      r = Math.min(h.height * 0.42, 105);
+    Tunnel.scene({ cy: h.top + h.height * 0.46, z: 8.6, r, tall: 0.86, k: 0.8, orb: 1 }, tid);
+    Tunnel.say(null);
+  } else if (vy === "stall") {
+    const h = ruta("#halstall"),
+      cy = h.top + h.height * 0.48;
+    Tunnel.scene({ cy, z: 24, r: 0, tall: 0.7, k: 0.42 }, tid);
+    Tunnel.say(LAGEN[lage].namn, innerWidth / 2, cy, Math.min(innerWidth - 56, 390), Math.min(58, h.height * 0.5));
+  } else {
+    const h = ruta("#haltavla"),
+      n = ruta("#haltal"),
+      r = Math.min(h.height / 2 - 4, (Math.min(innerWidth, 470) - 40) / 2);
+    Tunnel.scene(
+      {
+        cy: h.top + h.height / 2,
+        z: 6,
+        r,
+        base: n.bottom - n.height * 0.14,
+        numH: n.height * 0.78,
+        numW: Math.min(innerWidth, 470) - 70,
+        wide: 1.75,
+        tall: 1.6,
+        k: 0.6,
+      },
+      tid,
+    );
+  }
 }
-$("#prickar").innerHTML = LAGEN.map((l, i) => `<button data-i="${i}" aria-label="${l.namn}"><i></i></button>`).join("");
-$("#prickar").onclick = (e) => {
-  const b = e.target.closest("button");
-  if (b) Tunnel.to(+b.dataset.i);
-};
-$("#val").onclick = (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  const k = +b.dataset.k;
-  valt[lage][k] = (valt[lage][k] + 1) % LAGEN[lage].val[k][1].length;
-  visaLage(lage);
-};
+function visa(till, bakat) {
+  const fran = vy;
+  if (fran === till) return;
+  vy = till;
+  document.body.dataset.vy = till;
+  $("#rad").classList.remove("fram");
+  Tunnel.go(
+    till === "match" ? 9 : bakat ? (fran === "match" ? -7 : -3) : 3,
+    till === "hem" ? 0 : lage,
+    till === "match" || fran === "match" ? 1.2 : 0.75,
+  );
+  scen(till === "match" || fran === "match" ? 1.1 : 0.7);
+  navigator.vibrate?.(8);
+  if (!bakat) history.pushState({ vy: till }, "");
+}
+addEventListener("popstate", () => {
+  if (vy === "hem") return;
+  if (vy === "match") slapp();
+  visa("hem", true);
+});
+alla(".bak").forEach((b) => (b.onclick = () => history.back()));
+addEventListener("keydown", (e) => e.key === "Escape" && vy !== "hem" && history.back());
+addEventListener("resize", () => scen(0));
+
 let radT;
 function saga(t, ms = 2600) {
   $("#rad").textContent = t;
@@ -87,56 +119,62 @@ function saga(t, ms = 2600) {
   clearTimeout(radT);
   radT = setTimeout(() => $("#rad").classList.remove("fram"), ms);
 }
-$("#kor").onclick = () => {
-  if (LAGEN[lage].sen) return saga(`${LAGEN[lage].namn} kopplas in när resten av appen byggs om`);
-  borja();
+const sen = (n) => saga(`${n} kopplas in när resten av appen byggs om`);
+const svar = (l, fraga) => {
+  const k = l.val.findIndex((v) => v[0] === fraga);
+  return k < 0 ? null : l.val[k][1][l.nu[k]];
+};
+function hem() {
+  const l = LAGEN[0];
+  $("#snabbtext").textContent = `Neo mot Elias\n${svar(l, "Spel")}, först till ${svar(l, "Först till")}`;
+}
+function stall(i) {
+  lage = i;
+  fragor();
+  visa("stall");
+}
+function fragor() {
+  const l = LAGEN[lage];
+  $("#rubrik").textContent = l.namn;
+  $("#kor").textContent = l.knapp;
+  $("#fragor").innerHTML = l.val
+    .map(
+      ([q, v], k) =>
+        `<fieldset><legend>${q}</legend><div class="${l.lista ? "lista" : "rad"}">${v
+          .map(
+            (x, n) =>
+              `<button data-k="${k}" data-n="${n}" aria-pressed="${l.nu[k] === n}">${l.lista ? `<b>${x[0]}</b><span>${x[1]}</span>` : q === "Först till" ? x.split(" ")[0] : x}</button>`,
+          )
+          .join("")}</div></fieldset>`,
+    )
+    .join("");
+  alla("#fragor legend").forEach((g) => g.textContent === "Först till" && (g.textContent = "Först till antal legs"));
+}
+$("#fragor").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  LAGEN[lage].nu[+b.dataset.k] = +b.dataset.n;
+  alla(`#fragor [data-k="${b.dataset.k}"]`).forEach((x) => x.setAttribute("aria-pressed", x === b));
+  hem();
+};
+$("#val").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (b) stall(+b.dataset.l);
+};
+$("#andra").onclick = () => stall(0);
+$("#start").onclick = () => ((lage = 0), borja());
+$("#kor").onclick = () => (LAGEN[lage].sen ? sen(LAGEN[lage].namn) : borja());
+$("#nav").onclick = (e) => {
+  const b = e.target.closest("[data-sen]");
+  if (b) sen(b.dataset.sen);
 };
 
-// ---- fingret ----
-const cv = $("#c");
-let grepp = null;
-cv.onpointerdown = (e) => {
-  grepp = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: e.timeStamp, v: 0, far: 0 };
-  cv.setPointerCapture(e.pointerId);
+// fingret på tavlan
+$("#c").onpointerup = (e) => {
+  if (!M) return;
+  const [x, y] = Tunnel.aim(e.clientX, e.clientY);
+  if (Math.hypot(x, y) < 235) kasta(x, y);
 };
-cv.onpointermove = (e) => {
-  if (!grepp || M) return;
-  // uppåt eller åt vänster = framåt i tunneln
-  const d = -(e.clientX - grepp.x + (e.clientY - grepp.y)) / 120,
-    dt = Math.max(1, e.timeStamp - grepp.t);
-  grepp.v = grepp.v * 0.6 + (d / dt) * 1000 * 0.4;
-  grepp.far = Math.max(grepp.far, Math.hypot(e.clientX - grepp.x0, e.clientY - grepp.y0));
-  Object.assign(grepp, { x: e.clientX, y: e.clientY, t: e.timeStamp });
-  if (grepp.far > 8) Tunnel.drag(d);
-};
-cv.onpointerup = cv.onpointercancel = (e) => {
-  const g = grepp;
-  grepp = null;
-  if (!g) return;
-  if (M) {
-    if (e.type === "pointerup") {
-      const [x, y] = Tunnel.aim(e.clientX, e.clientY);
-      if (Math.hypot(x, y) < 235) kasta(x, y);
-    }
-    return;
-  }
-  if (g.far > 8) return Tunnel.settle(e.timeStamp - g.t > 90 ? 0 : g.v * 0.16);
-  const s = Tunnel.signAt(e.clientX, e.clientY);
-  if (s) Tunnel.go(s);
-  else if (s === 0) $("#kor").click();
-};
-let hjul = 0;
-addEventListener("wheel", (e) => {
-  if (M || e.timeStamp - hjul < 260 || Math.abs(e.deltaY) < 8) return;
-  hjul = e.timeStamp;
-  Tunnel.go(Math.sign(e.deltaY));
-});
-addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && M) return sluta();
-  if (M) return;
-  const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
-  if (d) Tunnel.go(d);
-});
 
 // ---- matchen ----
 const vanta = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -173,74 +211,93 @@ function vag(rest, kvar, dubbel) {
 }
 const namnPa = ([n, m]) => (n === 25 ? (m === 2 ? "Bull" : "25") : (m === 3 ? "T" : m === 2 ? "D" : "") + n);
 
+// Med dubbel ut går det inte att stänga om ingen väg finns; då visas inget förslag
+const ut = () =>
+  M.last && !M.kast.length ? null : M.kvar[M.vem] && M.kast.length < 3 ? vag(M.kvar[M.vem], 3 - M.kast.length, M.dubbel) : null;
+
 function borja() {
-  const v = LAGEN[lage].val.map(([, x], k) => x[valt[lage][k]]);
+  const l = LAGEN[lage],
+    start = +svar(l, "Spel");
   M = {
-    start: +v[0],
-    dubbel: v[2] !== "Rakt",
-    kvar: [+v[0], +v[0]],
+    start,
+    dubbel: svar(l, "Sista pilen") !== "Valfri",
+    till: parseInt(svar(l, "Först till")),
+    namn: ["Neo", lage === 1 ? "Datorn" : "Elias"],
+    snitt: lage === 1 ? +svar(l, "Datorns snitt") : 45,
+    kvar: [start, start],
+    legs: [0, 0],
     poang: [0, 0],
     pilar: [0, 0],
+    borjar: 0,
     vem: 0,
     kast: [],
-    fore: +v[0],
+    fore: start,
     last: true,
-    id: Math.random(),
+    minne: [],
   };
-  $("#folk div:last-child span").textContent = lage === 1 ? "Datorn" : "Elias";
-  M.snitt = lage === 1 ? +v[2] : 45;
-  $("#meny").classList.add("bort");
-  document.body.classList.add("spelar");
   Tunnel.clear();
   Tunnel.lift();
-  Tunnel.enter();
-  navigator.vibrate?.(12);
+  Tunnel.say(null);
+  rita();
+  // vyn måste ligga på plats innan 3D-delarna kan mätas in i den
+  visa("match");
   const m = M;
   setTimeout(() => {
     if (M !== m) return;
     Tunnel.turn(0);
-    Tunnel.number(M.kvar[0]);
-    rita();
-    $("#match").classList.remove("bort");
-    $("#stang").classList.remove("bort");
+    Tunnel.number(start);
     M.last = false;
+    rita();
     saga("Tryck på tavlan där pilen ska sitta");
-  }, 1050);
+  }, 950);
 }
-function sluta() {
+function slapp() {
   M = null;
-  $("#match").classList.add("bort");
-  $("#stang").classList.add("bort");
-  $("#meny").classList.remove("bort");
-  $("#rad").classList.remove("fram");
-  document.body.classList.remove("spelar");
-  Tunnel.leave();
+  Tunnel.lift();
+  Tunnel.clear();
+  Tunnel.say(null);
+  Tunnel.turn(null);
 }
-$("#stang").onclick = sluta;
 function rita() {
-  const rest = M.kvar[M.vem],
-    kvar = 3 - M.kast.length,
-    ut = kvar && rest ? vag(rest, kvar, M.dubbel) : null;
-  document.querySelectorAll("#pilar div").forEach((d, i) => {
+  const u = M.last && !M.kast.length ? null : ut(),
+    sum = M.kast.reduce((a, k) => a + k.n * k.m, 0);
+  $("#lage").textContent = M.till > 1 ? `Leg ${M.legs[0] + M.legs[1] + 1}, först till ${M.till}` : `${M.start}`;
+  $("#folk").innerHTML = M.namn
+    .map((n, i) => {
+      const s = M.pilar[i] ? ((M.poang[i] / M.pilar[i]) * 3).toFixed(1).replace(".", ",") : "0";
+      return `<div class="sp${i === M.vem ? " tur" : ""}"><strong>${n}</strong><span class="legs">${M.till > 1 ? Array.from({ length: M.till }, (_, k) => `<i class="${k < M.legs[i] ? "v" : ""}"></i>`).join("") : ""}</span><b>${M.kvar[i]}</b><em>Snitt ${s}</em></div>`;
+    })
+    .join("");
+  $("#kvar").textContent = `${M.namn[M.vem]} har ${M.kvar[M.vem]} kvar`;
+  $("#rtext").textContent = u ? "Så går det att gå ut" : `${M.namn[M.vem]} kastar`;
+  $("#rsum").textContent = M.kast.length ? sum : "";
+  alla("#pilar i").forEach((d, i) => {
     const k = M.kast[i],
-      t = ut && ut[i - M.kast.length];
-    d.className = "glas" + (k ? " satt" : t ? " tips" : "");
+      t = u && u[i - M.kast.length];
+    d.className = k ? "satt" : t ? "tips" : "";
     d.textContent = k ? k.namn : t ? namnPa(t) : "";
   });
-  document.querySelectorAll("#folk div").forEach((d, i) => {
-    d.classList.toggle("tur", i === M.vem);
-    d.querySelector("b").textContent = M.kvar[i];
-    d.querySelector("small").textContent = M.pilar[i] ? "Snitt " + ((M.poang[i] / M.pilar[i]) * 3).toFixed(1).replace(".", ",") : "Snitt 0";
-  });
-  $("#kast").disabled = $("#max").disabled = false;
+  const min = M.vem === 0 && !M.last;
+  $("#kast").disabled = $("#max").disabled = !min;
+  $("#ang").disabled = !min || !M.minne.length;
 }
+const kopia = () => JSON.stringify([M.kvar, M.legs, M.poang, M.pilar, M.borjar, M.vem, M.kast, M.fore]);
+$("#ang").onclick = () => {
+  if (!M || M.last || M.vem || !M.minne.length) return;
+  [M.kvar, M.legs, M.poang, M.pilar, M.borjar, M.vem, M.kast, M.fore] = JSON.parse(M.minne.pop());
+  Tunnel.lift();
+  M.kast.forEach((k) => Tunnel.throwAt(k.x, k.y));
+  Tunnel.number(M.kvar[M.vem]);
+  rita();
+};
 async function kasta(x, y, sjalv) {
   if (!M || M.last || M.kast.length > 2 || (M.vem === 1 && !sjalv)) return;
   const m = M,
-    f = falt(x, y),
+    f = { ...falt(x, y), x, y },
     v = f.n * f.m,
     i = M.vem;
   $("#rad").classList.remove("fram");
+  if (!i) M.minne.push(kopia());
   M.kast.push(f);
   M.pilar[i]++;
   const rest = M.kvar[i] - v,
@@ -261,52 +318,66 @@ async function kasta(x, y, sjalv) {
     M.poang[i] += v;
   }
   Tunnel.number(M.kvar[i]);
-  rita();
-  if (ute) {
-    await vanta(700);
-    if (M !== m) return;
-    Tunnel.clear();
-    Tunnel.say("Vinst");
-    Tunnel.blast(1.6);
-    saga((i ? $("#folk div:last-child span").textContent : "Neo") + " vinner legget", 3000);
-    await vanta(4200);
-    if (M === m) sluta();
-    return;
-  }
-  const sum = M.kast.reduce((a, k) => a + k.n * k.m, 0);
+  if (ute) return vinst(m, i);
+  const sum = M.kast.reduce((a, k) => a + k.n * k.m, 0),
+    klar = tjock || M.kast.length > 2;
   if (sum === 180) {
     Tunnel.blast(1.4);
     saga("180!", 2200);
     navigator.vibrate?.([40, 40, 40, 40, 120]);
   }
-  if (tjock || M.kast.length > 2) {
-    await vanta(sum === 180 ? 2100 : 1000);
-    if (M !== m) return;
-    byt();
-  } else M.last = false;
+  if (!klar) M.last = false;
+  rita();
+  if (!klar) return;
+  await vanta(sum === 180 ? 2100 : 1100);
+  if (M !== m) return;
+  M.fore = M.kvar[i];
+  byt(i ^ 1);
 }
-function byt() {
-  M.vem ^= 1;
+async function vinst(m, i) {
+  M.legs[i]++;
+  const slut = M.legs[i] >= M.till;
+  rita();
+  Tunnel.blast(1.6);
+  saga(slut ? `${M.namn[i]} vinner matchen` : `${M.namn[i]} vinner legget`, 3000);
+  await vanta(700);
+  if (M !== m) return;
+  if (slut) {
+    const n = ruta("#haltal");
+    Tunnel.clear();
+    Tunnel.say("Vinst", innerWidth / 2, n.top + n.height * 0.45, Math.min(innerWidth, 470) - 60, n.height * 0.7);
+  }
+  await vanta(slut ? 3600 : 1800);
+  if (M !== m) return;
+  if (slut) return history.back();
+  M.kvar = [M.start, M.start];
+  M.minne = [];
+  M.borjar ^= 1;
+  byt(M.borjar);
+}
+function byt(vem) {
+  M.vem = vem;
   M.kast = [];
-  M.fore = M.kvar[M.vem];
+  M.fore = M.kvar[vem];
   M.last = false;
   Tunnel.lift();
-  Tunnel.turn(M.vem);
-  Tunnel.number(M.kvar[M.vem]);
+  Tunnel.turn(vem);
+  Tunnel.number(M.kvar[vem]);
   rita();
-  if (M.vem === 1) dator();
+  if (vem === 1) dator();
 }
 const slump = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.6;
 function sikta(sprid) {
-  const ut = vag(M.kvar[M.vem], 3 - M.kast.length, M.dubbel),
-    [a, b] = mal(...(ut ? ut[0] : M.kvar[M.vem] > 60 ? [20, 3] : [Math.min(20, Math.max(1, M.kvar[M.vem] - 32)), 1]));
+  const kvar = M.kvar[M.vem],
+    u = vag(kvar, 3 - M.kast.length, M.dubbel),
+    [a, b] = mal(...(u ? u[0] : kvar > 60 ? [20, 3] : [Math.min(20, Math.max(1, kvar - 32)), 1]));
   return [a + slump() * sprid, b + slump() * sprid];
 }
 async function dator() {
   const m = M;
   for (let k = 0; k < 3; k++) {
-    await vanta(k ? 780 : 900);
-    if (M !== m || M.vem !== 1) return;
+    await vanta(k ? 700 : 900);
+    if (M !== m || M.vem !== 1 || M.last) return;
     await kasta(...sikta(1250 / M.snitt), true);
   }
 }
@@ -316,10 +387,7 @@ $("#max").onclick = async () => {
   const m = M;
   if (M.kast.length) Tunnel.lift();
   M.kast = [];
-  if (M.kvar[0] < 182) {
-    M.kvar[0] = M.start < 182 ? 501 : M.start;
-    Tunnel.number(M.kvar[0]);
-  }
+  if (M.kvar[0] < 182) Tunnel.number((M.kvar[0] = Math.max(M.start, 301)));
   M.fore = M.kvar[0];
   for (const d of [-5, 0.5, 6]) {
     await kasta(d, 103 + d * 0.15);
@@ -328,17 +396,12 @@ $("#max").onclick = async () => {
   }
 };
 
-visaLage(0);
-Tunnel.start(
-  cv,
-  LAGEN.map((l) => l.namn),
-  (i) => (visaLage(i), navigator.vibrate?.(6)),
-)
-  .then(() => document.body.classList.add("klar"))
+hem();
+history.replaceState({ vy: "hem" }, "");
+Tunnel.start($("#c"))
+  .then(() => (scen(0), document.body.classList.add("klar")))
   .catch((e) => {
-    // utan 3D: samma val som en vanlig lista
     document.body.classList.add("klar", "utan");
-    $("#prickar").innerHTML = "";
     saga("Mobilen kan inte visa 3D här", 5000);
     console.error(e);
   });

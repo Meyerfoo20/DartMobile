@@ -42,11 +42,11 @@ const Tunnel = (() => {
     goal = 0,
     speed = 0,
     time = 0,
-    open = 0, // 0 = meny, 1 = match
-    openTo = 0,
     fly = 0,
+    flyDur = 1,
+    flyFrom = 0,
+    hue = 0,
     flash = 0,
-    names = [],
     tilt = [0, 0],
     tiltTo = [0, 0],
     colNow = [
@@ -58,9 +58,7 @@ const Tunnel = (() => {
     slots = [],
     word = null,
     hit = { n: -1, ring: 0, t: 0 },
-    slow = 0,
-    onMode = () => {},
-    lastMode = 0;
+    slow = 0;
 
   function rgb(h) {
     const v = parseInt(h.slice(1), 16);
@@ -284,7 +282,8 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
     const L = [],
       w0 = 1.3,
       w1 = 1.1,
-      top = 1.9, r = 0.34;
+      top = 1.9,
+      r = 0.34;
     const push = (x, y) => L.push([x, y]);
     for (let i = 0; i <= 8; i++) push(mix(-w0, -w1, i / 8), mix(FLOOR, top - r, i / 8));
     for (let i = 1; i <= 7; i++) push(-w1 + r - r * Math.cos((i * Math.PI) / 16), top - r + r * Math.sin((i * Math.PI) / 16));
@@ -482,10 +481,8 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
     gl.clearColor(0, 0, 0, 1);
   }
   let T0 = {};
-  async function start(canvas, list, cb) {
+  async function start(canvas) {
     cv = canvas;
-    names = list;
-    onMode = cb || onMode;
     const get = () => canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance" });
     gl = get();
     if (!gl) throw new Error("Ingen 3D i den här webbläsaren");
@@ -500,6 +497,7 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
     dpr = Math.min(devicePixelRatio || 1, 2);
     addEventListener("resize", size);
     size();
+    scene({}, 0);
     document.addEventListener("visibilitychange", () => (document.hidden ? (cancelAnimationFrame(raf), (raf = 0)) : wake()));
     addEventListener("deviceorientation", (e) => {
       if (e.gamma == null) return;
@@ -541,42 +539,77 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
     time += dt;
     const was = pos;
     if (fly > 0) {
-      fly = Math.max(0, fly - dt / 1.25);
-      goal += dt * 13 * Math.sin(Math.PI * clamp(fly));
-      pos = goal;
-    } else pos += (goal - pos) * (1 - Math.exp(-dt * 11));
+      fly = Math.max(0, fly - dt / flyDur);
+      pos = mix(goal, flyFrom, ease(fly));
+    }
     speed = mix(speed, (pos - was) / Math.max(dt, 0.001), 0.25);
-    open += clamp(openTo - open, -dt * 0.85, dt * 0.85);
+    blend(dt);
     flash = Math.max(0, flash - dt * 0.8);
     hit.t = Math.max(0, hit.t - dt * 1.1);
     const sway = calm ? 0 : 1;
     tilt[0] += (tiltTo[0] + sway * 0.16 * Math.sin(time * 0.5) - tilt[0]) * 0.08;
     tilt[1] += (tiltTo[1] + sway * 0.1 * Math.sin(time * 0.37) - tilt[1]) * 0.08;
-    const m = mod(Math.round(goal), names.length);
-    if (!openTo && m !== lastMode) onMode((lastMode = m));
-    const aim = turn || HUES[openTo ? lastMode : m];
+    const aim = turn || HUES[hue];
     colNow = colNow.map((c, i) => mix3(c, aim[i], 1 - Math.exp(-dt * 5)));
     for (const s of slots) if (s.t < 1 && time > s.at) s.t = Math.min(1, s.t + dt / 0.55);
     for (const d of darts) d.t = Math.min(1, d.t + dt / 0.34);
     if (word) word.t = Math.min(1, word.t + dt / 0.6);
   }
 
-  // ---- vad som syns var ----
-  const o1 = () => ease(clamp(open));
-  function camera() {
-    const o = o1(),
-      asp = W / H,
-      v = asp < 0.5 ? 2 * Math.atan(Math.tan(0.541) * (0.4615 / asp) ** 0.55) : 1.082;
-    eye = [tilt[0] * 0.22, mix(0, -0.54, o) - tilt[1] * 0.1, 0];
-    const kick = flash * 0.04 * Math.sin(time * 60);
-    const look = place(-eye[0] + kick, -eye[1], 0);
-    const turnM = place(0, 0, 0, 1, 1, 1, -tilt[1] * 0.018, tilt[0] * 0.04, tilt[0] * 0.012);
-    vp = mul(mul(lens(v, asp, 0.2, 60), turnM), look);
+  // ---- scener ----
+  // En scen beskrivs i skärmpunkter, så att 3D-delarna alltid hamnar där sidan har plats för dem.
+  const FOV = 1.082,
+    NUMZ = 5.1;
+  const focal = () => H / 2 / Math.tan(FOV / 2);
+  let A = null, // det vi kommer från
+    B0 = null, // det vi är på väg till
+    S = null, // det som syns nu
+    tw = 1,
+    twDur = 1;
+  function solve(q) {
+    const F = focal(),
+      cy = q.cy ?? H * 0.4,
+      z = q.z || 6;
+    return {
+      cx: q.cx ?? W / 2,
+      cy,
+      z,
+      r: ((q.r || 0) * z) / F,
+      eye: q.base == null ? q.eye || 0 : FLOOR + ((q.base - cy) / F) * NUMZ,
+      wide: q.wide || 1,
+      tall: q.tall || 1,
+      num: q.numW ? 1 : 0,
+      numW: ((q.numW || 300) / F) * NUMZ,
+      numH: ((q.numH || 90) / F) * NUMZ,
+      k: q.k ?? 1,
+      orb: q.orb || 0,
+    };
   }
-  const board = () => {
-    const o = o1();
-    return { x: 0, y: mix(0.1, 0.98, o), z: -mix(24, 6, o), r: mix(1.95, 1.34, o) };
-  };
+  function scene(q, dur = 0.9) {
+    B0 = solve(q);
+    A = S || B0;
+    tw = calm || !dur || !S ? 1 : 0;
+    twDur = dur || 1;
+    if (tw === 1) S = { ...B0 };
+  }
+  function blend(dt) {
+    if (tw >= 1) return;
+    tw = Math.min(1, tw + dt / twDur);
+    const t = ease(tw);
+    S = {};
+    for (const k in B0) S[k] = mix(A[k], B0[k], t);
+  }
+  function camera() {
+    eye = [tilt[0] * 0.18, S.eye - tilt[1] * 0.08, 0];
+    const kick = flash * 0.04 * Math.sin(time * 60),
+      l = lens(FOV, W / H, 0.2, 60);
+    // tunnelns mitt läggs där sidan vill ha den
+    l[8] = -((S.cx / W) * 2 - 1);
+    l[9] = -(1 - (S.cy / H) * 2);
+    const turnM = place(0, 0, 0, 1, 1, 1, -tilt[1] * 0.014, tilt[0] * 0.03, tilt[0] * 0.008);
+    vp = mul(mul(l, turnM), place(-eye[0] + kick, -eye[1], 0));
+  }
+  const board = () => ({ x: 0, y: S.eye, z: -S.z, r: S.r });
   function project(x, y, z) {
     const w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
     return [
@@ -585,42 +618,6 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
       w,
     ];
   }
-  // namnen hänger under var sin port
-  function signs() {
-    const o = o1(),
-      a = clamp(1 - open * 3.2),
-      L = [];
-    if (a <= 0) return L;
-    for (let i = Math.floor(pos) - 1; i < pos + 3.6; i++) {
-      const d = i - pos,
-        z = -(FIRST + d * GAP);
-      if (z > -1.9) continue;
-      const near = clamp(1 - Math.abs(d)),
-        n = names[mod(i, names.length)],
-        c = ATLAS.c[n],
-        // orden är olika långa men ska alla rymmas i porten
-        wide = Math.min(1.88, (c[2] * c[4] * 0.36) / 104),
-        k = wide / (c[2] * c[4]);
-      const al = a * clamp((d + 0.95) * 2.4) * clamp((3.6 - d) * 1.6);
-      if (al <= 0.01) continue;
-      const cap = 104 * k;
-      L.push({
-        i,
-        n,
-        c,
-        k: k * mix(0.74, 1.05, near),
-        al,
-        x: 0,
-        y: 1.52 + 1.1 * o,
-        z: z + 0.02,
-        near,
-        w: wide,
-        h: cap,
-      });
-    }
-    return L.sort((p, q) => p.z - q.z);
-  }
-
   function glyph(s, mir) {
     // s: mitt (x, y, z), bredd/höjd på rutan, cell a och b, t
     const u = cur.u,
@@ -653,43 +650,37 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
   };
 
   function digits() {
-    const o = o1(),
-      a = clamp(open * 2.6 - 1.6);
-    if (a <= 0 || !slots.length) return [];
-    const S = 0.92 / 150, // höjden på en siffra i världen
-      wd = (c) => (c ? c[2] * c[4] + 5 : 0),
+    if (S.num < 0.02 || !slots.length) return [];
+    const wd = (c) => (c ? c[2] * c[4] + 5 : 0),
       ws = slots.map((s) => mix(wd(s.a), wd(s.b), ease(clamp(s.t)))),
       tot = ws.reduce((x, y) => x + y, 0),
-      k = Math.min(S, 2.62 / Math.max(tot, 1)),
-      z = -5.1;
+      k = Math.min(S.numH / 150, S.numW / Math.max(tot, 1));
     let x = -tot / 2;
     return slots.map((s, i) => {
       const cx = x + ws[i] / 2,
-        up = 1 - Math.pow(1 - clamp(a * 1.6 - i * 0.2), 3);
+        up = 1 - Math.pow(1 - clamp(S.num * 1.6 - i * 0.2), 3);
       x += ws[i];
       return {
         x: cx * k,
-        y: FLOOR + (150 * k) / 2 + 0.02 - (1 - up) * 1.3,
-        z,
+        y: FLOOR + (150 * k) / 2 + 0.02 - (1 - up) * 1.6,
+        z: -NUMZ,
         w: 256 * k,
         h: 224 * k,
         a: s.a,
         b: s.b,
         t: s.t >= 1 ? 1 : ease(clamp(s.t)),
         al: 1,
-        deep: 0.2,
-        ry: -0.1 + tilt[0] * 0.25,
-        rx: -tilt[1] * 0.12,
-        o,
+        deep: 0.18,
+        ry: -0.08 + tilt[0] * 0.2,
+        rx: -tilt[1] * 0.1,
       };
     });
   }
 
   function world(mir) {
-    const o = o1(),
-      B = board(),
-      wide = mix(1, 1.72, o),
-      tall = mix(1, 1.72, o),
+    const B = board(),
+      wide = S.wide,
+      tall = S.tall,
       f = pos - Math.floor(pos);
     // tavlan
     gl.disable(gl.BLEND);
@@ -697,7 +688,7 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
     texUnit(T.tavla);
     gl.uniform3f(cur.u.uHit, hit.n, hit.ring, ease(hit.t));
     f1("uK", 1.05);
-    draw(G.quad, place(B.x, B.y, B.z, B.r));
+    if (B.r > 0.02) draw(G.quad, place(B.x, B.y, B.z, B.r));
     // portarna i krom
     use("krom", mir);
     const L = [];
@@ -725,14 +716,14 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
     }
     // flytande droppar som driver med i farten
     f1("uGlas", 0);
-    if (!mir)
+    if (!mir && S.orb > 0.02)
       for (let i = 0; i < 5; i++) {
         const z = -2.6 - mod(i * 3.3 - pos * GAP - (calm ? 0 : time * 0.12), 16),
           s = i % 2 ? 1 : -1,
           r = [0.13, 0.2, 0.09, 0.16, 0.11][i];
         if (z < B.z + 0.5) continue;
         f1("uBlob", 0.035);
-        f1("uK", clamp((-z - 2.6) * 1.2) * clamp((16.5 + z) * 0.6));
+        f1("uK", S.orb * clamp((-z - 2.6) * 1.2) * clamp((16.5 + z) * 0.6));
         draw(
           G.ball,
           place(
@@ -748,33 +739,28 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     use("text", mir);
     texUnit(T.krom);
-    for (const s of signs())
+    for (const d of digits()) glyph(d, mir);
+    if (word && !mir) {
+      const c = ATLAS.c[word.n],
+        F = focal(),
+        t = 1 - Math.pow(1 - word.t, 3),
+        z = 4.4,
+        k = Math.min(((word.w / F) * z) / (c[2] * c[4]), ((word.h / F) * z) / 104) * mix(0.4, 1, t);
       glyph(
         {
-          x: s.x,
-          y: s.y,
-          z: s.z,
-          w: s.c[2] * s.k,
-          h: s.c[3] * s.k,
-          a: s.c,
-          al: s.al,
-          k: mix(0.72, 1.05, s.near),
+          x: ((word.x - S.cx) / F) * z,
+          y: S.eye + ((S.cy - word.y) / F) * z,
+          z: -z,
+          w: c[2] * k,
+          h: c[3] * k,
+          a: c,
+          al: clamp(t * 2),
           deep: 0.1,
-          ry: tilt[0] * 0.3,
+          ry: (1 - t) * 1.9 + tilt[0] * 0.3,
           rx: -tilt[1] * 0.15,
         },
-        mir,
+        0,
       );
-    for (const d of digits()) glyph(d, mir);
-    if (word) {
-      const c = ATLAS.c[word.n],
-        t = 1 - Math.pow(1 - word.t, 3),
-        k = (2.35 / (c[2] * c[4])) * mix(0.3, 1, t);
-      if (!mir)
-        glyph(
-          { x: 0, y: -1.08, z: -4.6, w: c[2] * k, h: c[3] * k, a: c, al: 1, deep: 0.16, ry: (1 - t) * 2.4 + 0.12 * Math.sin(time * 1.4) },
-          0,
-        );
     }
     // ljuset, läggs ovanpå utan att skymma
     gl.blendFunc(gl.ONE, gl.ONE);
@@ -787,7 +773,7 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
         near = clamp((-z - 1) / 1.8),
         c = mix3(colNow[0], colNow[1], ease(d));
       gl.uniform3fv(cur.u.uC, c);
-      f1("uK", 1.15 * near * pulse * mix(1, 0.62, o));
+      f1("uK", 1.15 * near * pulse * S.k);
       draw(G.band, place(0, FLOOR - FLOOR * tall, z + 0.055, wide, tall, 1));
     }
     // fartstreck
@@ -805,7 +791,7 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
     use("ring", mir);
     gl.uniform3fv(cur.u.uC, mix3(colNow[1], [1, 1, 1], 0.12));
     f1("uK", 1 + flash * 1.5);
-    draw(G.quad, place(B.x, B.y, B.z + 0.01, B.r * 1.6));
+    if (B.r > 0.02) draw(G.quad, place(B.x, B.y, B.z + 0.01, B.r * 1.6));
     gl.depthMask(true);
   }
   function render() {
@@ -838,32 +824,15 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
   return {
     start,
     number,
-    go: (d) => (goal = Math.round(goal) + d),
-    drag: (d) => (goal += d),
-    settle: (v = 0) => (goal = Math.round(goal + clamp(v, -0.9, 0.9))),
-    to(m) {
-      const n = names.length;
-      let d = mod(m - Math.round(goal), n);
-      if (d > n / 2) d -= n;
-      goal = Math.round(goal) + d;
-    },
-    mode: () => mod(Math.round(goal), names.length),
-    enter() {
-      goal = Math.round(goal);
-      openTo = 1;
-      if (calm) open = 1;
-      else fly = 1;
-    },
-    leave() {
-      openTo = 0;
-      word = null;
-      turn = null;
-      darts = [];
-      // tillbaka till samma port som man åkte från
-      const want = lastMode;
-      goal = Math.round(goal);
-      goal += mod(want - goal, names.length);
-      if (calm) ((open = 0), (pos = goal));
+    scene,
+    // åk n portar framåt (eller bakåt) och byt färg
+    go(n, h, dur = 0.9) {
+      if (h != null) hue = h;
+      if (calm || !n) return;
+      flyFrom = pos;
+      goal = Math.round(pos + n);
+      fly = 1;
+      flyDur = dur;
     },
     turn: (i) => (turn = i == null ? null : [HUES[0], HUES[3]][i].slice()),
     // punkten på skärmen → millimeter från tavlans mitt
@@ -885,18 +854,9 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
     lift: () => (darts = []),
     light: (n, ring) => (hit = { n: ring > 4 ? 0 : N.indexOf(n), ring, t: 1 }),
     blast: (k = 1) => (flash = calm ? 0 : k),
-    say: (n) => (word = n ? { n, t: calm ? 1 : 0 } : null),
+    // kromord mitt i (x, y), högst w brett och h högt
+    say: (n, x, y, w, h) => (word = n && ATLAS.c[n] ? { n, x, y, w, h, t: calm ? 1 : 0 } : null),
     clear: () => (slots = []),
-    // vilken skylt ligger under fingret?
-    signAt(x, y) {
-      let best = null;
-      for (const s of signs()) {
-        const a = project(s.x - s.w / 2, s.y + s.h / 2 + 0.08, s.z),
-          b = project(s.x + s.w / 2, s.y - s.h / 2 - 0.08, s.z);
-        if (s.al > 0.3 && x > a[0] - 14 && x < b[0] + 14 && y > a[1] - 4 && y < b[1] + 6) best = s;
-      }
-      return best && best.i - Math.round(goal);
-    },
     get fps() {
       return fps;
     },
