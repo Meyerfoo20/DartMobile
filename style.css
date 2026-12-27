@@ -293,10 +293,10 @@ button.go {
 #tiles {
   flex: 1 0 auto;
   display: grid;
-  grid-template: minmax(190px, 1.7fr) minmax(112px, 1fr) minmax(136px, 1.15fr) / 1fr 1fr;
+  grid-template: minmax(180px, 1.45fr) minmax(128px, 1fr) minmax(128px, 1fr) / 1fr 1fr;
 }
 #tiles.on {
-  grid-template-rows: minmax(120px, 1fr) minmax(150px, 1.3fr) minmax(96px, 0.8fr) minmax(120px, 1fr);
+  grid-template-rows: minmax(112px, 0.9fr) minmax(136px, 1.2fr) minmax(116px, 1fr) minmax(116px, 1fr);
 }
 .tile {
   position: relative;
@@ -313,8 +313,7 @@ button.go {
   gap: 6px;
 }
 .tile[data-id="on"],
-.tile[data-id="play"],
-.tile[data-id="bot"] {
+.tile[data-id="play"] {
   grid-column: 1/-1;
 }
 .tile:active {
@@ -360,22 +359,22 @@ button.go {
 .tile[data-id="on"] .art svg {
   transform: translate(30%, 0) scale(1.35);
 }
-.tile[data-id="bot"] .art svg {
-  transform: translate(20%, 34%) scale(1.6);
-}
-.tile[data-id="train"] .art,
-.tile[data-id="cup"] .art {
+.half .art {
   height: 58%;
 }
-.tile[data-id="train"] small,
-.tile[data-id="cup"] small {
+.half small {
   max-width: none;
 }
+.tile[data-id="bot"] .art svg,
 .tile[data-id="train"] .art svg {
   transform: translate(26%, -32%) scale(1.15);
 }
-.tile[data-id="cup"] .art svg {
-  transform: translate(8%, -16%) scale(0.6);
+.tile[data-id="bot"] .art svg {
+  transform: translate(22%, -12%) scale(1.15);
+}
+.tile[data-id="cup"] .art svg,
+.tile[data-id="net"] .art svg {
+  transform: translate(6%, -10%) scale(0.66);
 }
 .gp {
   flex: none;
@@ -403,6 +402,16 @@ button.go {
   stroke-width: 11;
   stroke-linejoin: round;
   stroke-linecap: round;
+}
+.np path,
+.np rect {
+  fill: none;
+  stroke: #000;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.np circle {
+  fill: #a80038 !important;
 }
 #ver {
   padding: 8px;
@@ -494,6 +503,101 @@ button.go {
   font:
     500 14px/1 "Familjen Grotesk",
     sans-serif;
+}
+/* Online */
+#onnew {
+  width: 100%;
+  border-radius: 0;
+  background: #fff;
+  color: #000;
+  text-align: left;
+  padding: 24px 18px;
+}
+#onnew b {
+  display: block;
+  font: 900 34px/1 var(--num);
+  letter-spacing: -0.01em;
+}
+#onnew small {
+  display: block;
+  margin-top: 8px;
+  font-size: 17px;
+}
+#onjoin {
+  padding: 22px 18px 8px;
+}
+#onjoin label {
+  font: 800 22px/1.1 var(--num);
+}
+#onjoin div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  margin-top: 12px;
+}
+#oncode {
+  width: 100%;
+  min-height: 76px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--gray);
+  padding: 4px 16px;
+  font: 900 44px/1 var(--num);
+  font-stretch: 100%;
+}
+#oncode::placeholder {
+  color: #5c5c5c;
+}
+#v-online .tips {
+  padding: 14px 18px 24px 38px;
+  color: var(--dim);
+}
+#codebox {
+  background: var(--c);
+  color: var(--i);
+  padding: max(4px, env(safe-area-inset-top, 0px)) 18px 16px;
+}
+#codebox .back {
+  margin: 4px 0 0 -14px;
+}
+#codebox:has(#codeb[hidden]) {
+  display: flex;
+  align-items: center;
+  padding-bottom: 4px;
+}
+#codebox p {
+  font-size: 18px;
+  font-weight: 700;
+}
+#codeb {
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  margin: 10px 0 14px;
+}
+#codes {
+  width: 100%;
+  min-height: 60px;
+  background: #000;
+  color: #fff;
+  font-size: 19px;
+}
+.at-room .gtop .back {
+  display: none;
+}
+.at-room .gtop {
+  margin-left: 0;
+}
+.at-room .gtop:has(#game[hidden]) {
+  min-height: 14px;
+}
+.pc.empty {
+  background: #1a1a1a;
+  color: #b4b4b4;
+}
+.pc:disabled {
+  opacity: 1;
 }
 /* Uppställningen */
 #gblock {
@@ -1288,6 +1392,46 @@ button.go {
     transform: scaleX(0);
   }
 }
+#netbar {
+  position: absolute;
+  z-index: 3;
+  inset: calc(54px + env(safe-area-inset-top, 0px)) 0 auto;
+  background: #000;
+  color: #fff;
+  padding: 10px 16px;
+  font-weight: 600;
+}
+#farpic {
+  position: absolute;
+  right: 10px;
+  top: 0;
+  width: 74px;
+  height: 74px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+}
+#farpic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#farpic.big {
+  position: relative;
+  grid-area: 1/1;
+  right: 0;
+  width: auto;
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 5px solid var(--i);
+}
+#field:has(#farpic.big) #board {
+  grid-area: 1/1;
+}
 #boom {
   position: absolute;
   inset: 0;
@@ -1471,10 +1615,10 @@ button.go {
   }
   #tiles,
   #tiles.on {
-    grid-template: minmax(200px, 1fr) / 1.5fr 1fr 1fr 1fr;
+    grid-template: minmax(200px, 1fr) / 1.5fr 1fr 1fr 1fr 1fr;
   }
   #tiles.on {
-    grid-template-columns: 1.2fr 1.3fr 1fr 1fr 1fr;
+    grid-template-columns: 1.2fr 1.2fr 1fr 1fr 1fr 1fr;
   }
   .tile[data-id] {
     grid-column: auto;
@@ -1491,9 +1635,7 @@ button.go {
   .tile[data-id="play"] .art {
     height: 68%;
   }
-  .tile[data-id="bot"] .art svg {
-    transform: translate(18%, -20%) scale(1.2);
-  }
+
   #nav button {
     min-height: 48px;
     grid-auto-flow: column;
@@ -2422,7 +2564,7 @@ dialog > .row {
 }
 @media (min-width: 900px) and (min-height: 621px) {
   #tiles {
-    grid-template: 1.5fr 1fr / repeat(6, 1fr);
+    grid-template: 1.5fr 1fr / repeat(4, 1fr);
   }
   #tiles.on {
     grid-template-rows: 1fr 1.3fr 1fr;
@@ -2431,22 +2573,12 @@ dialog > .row {
   .tile[data-id="play"] {
     grid-column: 1/-1;
   }
-  .tile[data-id="bot"],
-  .tile[data-id="train"],
-  .tile[data-id="cup"] {
-    grid-column: span 2;
-  }
+
   .tile[data-id="play"] {
     justify-content: center;
   }
   .tile[data-id="play"] .art {
     right: 8%;
-  }
-  .tile[data-id="bot"] .art {
-    height: 62%;
-  }
-  .tile[data-id="bot"] .art svg {
-    transform: translate(16%, -22%) scale(1.2);
   }
   .games {
     display: grid;

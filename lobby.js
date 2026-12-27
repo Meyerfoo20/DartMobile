@@ -30,6 +30,8 @@ const PAGES = {
   games: ["v-list", () => drawList()],
   train: ["v-list", () => drawList()],
   cup: ["v-cup", () => drawCup($("cuptab"))],
+  online: ["v-online", () => drawOnline()],
+  room: ["v-lobby", () => drawRoom()],
   stats: ["stats", () => Stats.all && Stats.draw()],
 };
 const NAV = ["home", "train", "cup", "stats"];
@@ -49,7 +51,11 @@ function go(v) {
 }
 function back() {
   if (view === "home") return history.state && history.back();
-  go(view === "games" ? "lobby" : view === "lobby" && S.tab === "train" ? "train" : "home");
+  if (view === "room") {
+    Net.leave();
+    return go("online");
+  }
+  go(view === "games" && Net.on ? "room" : view === "games" ? "lobby" : view === "lobby" && S.tab === "train" ? "train" : "home");
 }
 function setup() {
   // En påbörjad turneringsmatch väntar på turneringens sida. En match utan kast finns inte kvar.
@@ -58,11 +64,13 @@ function setup() {
     S.match = null;
   } else if (!started()) S.match = null;
   if (!PAGES[view] || (view === "paused" && !S.match)) view = "home";
+  if (view === "room" && !Net.on) view = "online";
   for (const [id] of Object.values(PAGES)) $(id).hidden = id !== PAGES[view][0];
   $("setup").className = "at-" + view;
   $("nav").hidden = !NAV.includes(view);
   for (const b of $("nav").children) b.setAttribute("aria-current", b.dataset.go === view ? "page" : "false");
-  $("startbar").hidden = view !== "lobby" && view !== "paused";
+  $("startbar").hidden = !["lobby", "paused", "room"].includes(view);
+  $("codebox").hidden = view !== "room";
   soundUI();
   tint(null);
   PAGES[view][1]();
@@ -78,6 +86,8 @@ $("setup").addEventListener("click", (e) => e.target.closest(".back") && back())
 // ---------- Hem ----------
 // Bilden på rutan Mot datorn: tre pilar tätt på trippel 20
 const BOT_PIC = `<svg class="gp" viewBox="-102 -102 204 204" aria-hidden="true"><circle r="100"/><path class="gr" d="${ORDER.map((_, i) => wedge(41, 61, i) + wedge(81, 100, i)).join("")}"/><path class="gl" d="${wedge(41, 61, 0)}"/><g class="hd"><circle cx="-7" cy="-56" r="8"/><circle cx="8" cy="-48" r="8"/><circle cx="30" cy="-62" r="8"/></g></svg>`,
+  NET_PIC =
+    '<svg class="gp np" viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="30" width="30" height="54" rx="6"/><rect x="64" y="30" width="30" height="54" rx="6"/><path d="M21 18Q50-4 79 18"/><circle cx="21" cy="57" r="8"/><circle cx="79" cy="57" r="8"/></svg>',
   CUP_PIC =
     '<svg class="gp cp" viewBox="0 0 100 100" aria-hidden="true"><path d="M4 10H36V38H4M4 62H36V90H4M36 24H68V76H36M68 50H100"/></svg>';
 const listed = (L) => (L.length > 1 ? L.slice(0, -1).join(", ") + " och " + L.at(-1) : L[0]);
@@ -91,7 +101,7 @@ function drawHome() {
     bots = S.team === "bot" ? S.bots : S.teams?.bot?.bots,
     lv = bots?.find((b) => b) || botLevel();
   const tile = (id, cls, title, sub, art) =>
-    `<button class="tile ${cls}" data-id="${id}"><b data-w="${id === "play" ? 0.5 : id === "on" || id === "bot" ? 0.54 : 0.8}">${title}</b><small>${sub}</small>${art}</button>`;
+    `<button class="tile ${cls}" data-id="${id}"><b data-w="${id === "play" ? 0.5 : id === "on" ? 0.54 : 0.8}">${title}</b><small>${sub}</small>${art}</button>`;
   $("tiles").className = M ? "on" : "";
   $("tiles").innerHTML =
     (M
@@ -110,11 +120,12 @@ function drawHome() {
       known.length > 1 ? `${gname(S.game)} med ${esc(listed(known))}` : "501, cricket och sju spel till",
       `<div class="art">${flight(0)}</div>`,
     ) +
-    tile("bot", "f1", "Mot datorn", `${BOT_NAMES[lv]}, snitt ${lv}`, `<div class="art">${BOT_PIC}</div>`) +
-    tile("train", "f2", "Träna", "Fem övningar", `<div class="art">${gamePic("bob")}</div>`) +
+    tile("bot", "f1 half", "Mot datorn", `Snitt ${lv}`, `<div class="art">${BOT_PIC}</div>`) +
+    tile("net", "f4 half", "Online", "Möt en vän", `<div class="art">${NET_PIC}</div>`) +
+    tile("train", "f2 half", "Träna", "Fem övningar", `<div class="art">${gamePic("bob")}</div>`) +
     tile(
       "cup",
-      "f3",
+      "f3 half",
       "Turnering",
       x ? `${C.now ? "Pausad" : "Nästa"}: ${esc(C.P[x.a].n)} mot ${esc(C.P[x.b].n)}` : "3 till 8 spelare",
       `<div class="art">${CUP_PIC}</div>`,
@@ -123,7 +134,7 @@ function drawHome() {
 $("tiles").onclick = (e) => {
   const id = e.target.closest("button")?.dataset.id;
   if (id === "on") {
-    useTeam(S.match.team || "match");
+    if (!S.match.net) useTeam(S.match.team || "match");
     go("paused");
   }
   if (id === "play" || id === "bot") {
@@ -132,6 +143,7 @@ $("tiles").onclick = (e) => {
     go("lobby");
   }
   if (id === "train" || id === "cup") go(id);
+  if (id === "net") go("online");
 };
 // Uppställningen med kompisar och den mot datorn ligger kvar var för sig
 function useTeam(t) {
@@ -171,7 +183,7 @@ $("gl").onclick = (e) => {
   S.tab = view === "train" ? "train" : "match";
   S[S.tab === "train" ? "train" : "game"] = g;
   save();
-  go("lobby");
+  go(Net.on ? "room" : "lobby");
 };
 $("game").onclick = () => go(S.tab === "train" ? "train" : "games");
 
@@ -204,7 +216,7 @@ function drawLobby(M) {
   $("fresh").hidden = !M;
 }
 // Reglerna ligger framme, så att de går att ändra med ett tryck
-function rules(g, train) {
+function rules(g, train, room) {
   const [L, T] = matchLen(g),
     out = isX01(g)
       ? `<div class="seg" data-k="out">${segs(
@@ -224,7 +236,7 @@ function rules(g, train) {
             .join("")}</div>`
         : "",
     lvl =
-      !train && S.team === "bot" && S.bots.filter((b) => b).length === 1
+      !train && !room && S.team === "bot" && S.bots.filter((b) => b).length === 1
         ? `<div class="seg" id="lvlin" role="group" aria-label="Datorns snitt">${segs(
             BOTS.map(([v]) => [v, v]),
             S.bots.find((b) => b),
@@ -241,7 +253,10 @@ const pill = (k, w, v, max) =>
 $("lrules").onclick = (e) => {
   const d = e.target.closest("button")?.dataset;
   if (!d) return;
-  if (d.n) change(() => (S.focus = +d.n));
+  if (e.target.closest("#first")) {
+    Net.first = +d.v;
+    setup();
+  } else if (d.n) change(() => (S.focus = +d.n));
   else if (d.d) change(() => (S[d.k] += +d.d));
   else if (e.target.closest("#lvlin")) change(() => (S.bots[S.bots.findIndex((b) => b)] = S.botLv = +d.v));
   else change(() => (S.out = d.v));
@@ -290,7 +305,7 @@ function drawTeam(M) {
 function fitNames() {
   const W = $("setup").clientWidth;
   for (const e of $("setup").querySelectorAll("[data-big]"))
-    if (e.offsetParent) fit(e, Math.min(W, 620) - (view === "games" ? 100 : 36), 54, 150, 74);
+    if (e.offsetParent) fit(e, Math.min(W, 620) - (view === "games" || view === "online" ? 100 : 36), 54, 150, 74);
   if (view === "games" || view === "train") for (const b of $("gl").querySelectorAll("b")) fit(b, b.parentElement.clientWidth, 21, 88, 66);
   if (view === "home")
     for (const b of $("tiles").children) {
@@ -299,7 +314,8 @@ function fitNames() {
         h = b.clientHeight;
       fit(t, Math.min(w * t.dataset.w, h * 1.9), h * (t.dataset.w > 0.7 ? 0.24 : b.dataset.id === "play" ? 0.36 : 0.32), 150, 74);
     }
-  if (view !== "lobby" && view !== "paused") return;
+  if (view === "room") fit($("codeb"), Math.min(W, 620) - 36, Net.far ? 26 : 84, 150, 74);
+  if (!["lobby", "paused", "room"].includes(view)) return;
   fit($("gamet"), $("gblock").clientWidth - 176, 58, 150, 74);
   for (const b of $("players").children) {
     const w = b.clientWidth,
@@ -374,7 +390,9 @@ function drawPlayer() {
 }
 // Ändringar följer med in i en pausad match
 const inMatch = () =>
-  (S.match?.team || "match") === (S.team || "match") ? (S.match?.lu || S.match?.names.map((_, i) => i) || []).indexOf(who) : -1;
+  !S.match?.net && (S.match?.team || "match") === (S.team || "match")
+    ? (S.match?.lu || S.match?.names.map((_, i) => i) || []).indexOf(who)
+    : -1;
 function rename(n) {
   S.names[who] = n;
   if (inMatch() >= 0) S.match.names[inMatch()] = names()[who];
@@ -383,7 +401,7 @@ function rename(n) {
 }
 $("players").onclick = (e) => {
   const b = e.target.closest("button");
-  if (b) openPlayer(+b.dataset.i);
+  if (b && !(view === "paused" && S.match.net)) openPlayer(+b.dataset.i);
 };
 $("whot").onclick = (e) => e.target.dataset.v && change(() => (S.me = +e.target.dataset.v));
 $("lvl").onclick = (e) => {
@@ -455,6 +473,18 @@ $("addbot").onclick = () => {
   openPlayer(S.names.length - 1);
 };
 
+// Länk med en kod i: öppna Online med koden ifylld
+{
+  const kod = new URLSearchParams(location.search).get("kod");
+  if (/^\d{5}$/.test(kod || "")) {
+    view = "online";
+    $("oncode").value = kod;
+    try {
+      history.replaceState(null, "", location.pathname);
+      history.pushState("sida", "");
+    } catch {}
+  }
+}
 // Mät om texten när typsnittet är på plats
 document.fonts?.ready.then(() => {
   widths.clear();

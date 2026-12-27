@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Pilräknaren</title>
-<meta name="claude:search" content="Dartapp på svenska som räknar poängen automatiskt med mobilkameran. Man riktar mobilen mot darttavlan från valfri vinkel, sidan läser varje pil och en speaker ropar poängen. Varje spelare har en egen flight med färg och mönster som fyller skärmen när det är ens tur, siffrorna dras ut så att de fyller hela bredden, och en ritad tavla är både knappsats och visar vad man ska sikta på. 301, 501, 701 och cricket med set och leg, åtta spel till som Runt klockan, Shanghai, Killer och Halvera, träning med Bob's 27, utgångar och skarpskytte, datormotståndare på sex nivåer, turneringar för tre till åtta spelare, musik och statistik. Automatisk poängräknare, dart scorer.">
+<meta name="claude:search" content="Dartapp på svenska som räknar poängen automatiskt med mobilkameran. Man riktar mobilen mot darttavlan från valfri vinkel, sidan läser varje pil och en speaker ropar poängen. Varje spelare har en egen flight med färg och mönster som fyller skärmen när det är ens tur, siffrorna dras ut så att de fyller hela bredden, och en ritad tavla är både knappsats och visar vad man ska sikta på. 301, 501, 701 och cricket med set och leg, åtta spel till som Runt klockan, Shanghai, Killer och Halvera, träning med Bob's 27, utgångar och skarpskytte, datormotståndare på sex nivåer, onlinematcher mellan två mobiler med en kod, turneringar för tre till åtta spelare, musik och statistik. Automatisk poängräknare, dart scorer.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="font/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <!-- ?v= gör att webbläsaren hämtar nya filer i stället för sparade. Ändra på alla ställen, och i VERSION i app.js, när något uppdateras. -->
-<link rel="stylesheet" href="style.css?v=2026-12-27f">
+<link rel="stylesheet" href="style.css?v=2026-12-27g">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -32,7 +32,15 @@
     <div id="tiles"></div>
     <p id="ver"></p>
   </section>
+  <section class="page" id="v-online" hidden><header class="ph f4"><button class="ic back" aria-label="Tillbaka"><svg><use href="#i-ba"/></svg></button><h2 data-big>Online</h2></header>
+    <div id="onme"></div>
+    <p class="err" id="onerr" role="alert" hidden></p>
+    <button id="onnew"><b>Skapa match</b><small>Du får en kod att ge till den du ska möta</small></button>
+    <form id="onjoin"><label for="oncode">Har du fått en kod?</label><div><input id="oncode" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" enterkeyhint="go" placeholder="00000"><button class="go">Gå med</button></div></form>
+    <ul class="tips"><li>Ni behöver varsin mobil och varsin tavla.</li><li>Ställ mobilen mot tavlan, så läser kameran pilarna och den andra ser dem direkt.</li><li>Efter varje pil skickas en bild på tavlan till den du möter. Resten av rummet skickas inte.</li></ul>
+  </section>
   <section class="page" id="v-lobby" hidden>
+    <div id="codebox" class="f4" hidden><button class="ic back" aria-label="Lämna"><svg><use href="#i-ba"/></svg></button><p id="codet"></p><h2 id="codeb"></h2><button id="codes">Dela koden</button></div>
     <div id="gblock">
       <div id="gpic"></div>
       <div class="gtop"><button class="ic back" aria-label="Tillbaka"><svg><use href="#i-ba"/></svg></button><button id="game">Byt spel</button></div>
@@ -72,6 +80,7 @@
 
 <section id="play" hidden>
   <div id="top"><button id="stat" aria-live="polite">Tryck där pilen sitter</button><button class="ic" id="snd" aria-label="Ljud"><svg><use href="#i-sp"/></svg></button><button id="menub">Meny</button></div>
+  <p id="netbar" role="status" hidden></p>
   <div id="panels"></div>
   <table id="cricket" hidden></table>
   <div id="darts"></div>
@@ -79,6 +88,7 @@
     <svg id="board" viewBox="-103 -103 206 206" role="group" aria-label="Tavlan. Tryck där pilen sitter"></svg>
     <canvas id="shot" width="520" height="520" role="button" tabindex="0" aria-label="Närbild av pilen. Ändra" hidden></canvas>
     <canvas id="thumb" width="200" height="200" role="button" tabindex="0" aria-label="Visa kameran" hidden></canvas>
+    <button id="farpic" hidden aria-label="Bild på motståndarens tavla"><img alt=""></button>
     <div id="quick" hidden></div>
   </div>
   <div id="btm"><button id="undo">Ångra</button><button id="miss">Miss</button><button id="next"></button></div>
@@ -139,24 +149,26 @@
 <dialog id="winner"><div id="rain" aria-hidden="true"></div><div id="wbox"><h2 id="wt"></h2><h3 id="wh"></h3><p id="ws"></p><div id="wb"></div></div><div class="acts"><button class="go" id="again">Nästa leg</button><button id="wfix">Fel poäng? Ändra sista pilen</button><button id="wstat" hidden>Statistik</button><button id="wend">Avsluta</button></div></dialog>
 <dialog id="onematch"><header><h2 id="mt"></h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="mb"></div></dialog>
 
-<script src="vision.js?v=2026-12-27f"></script>
-<script src="engine.js?v=2026-12-27f"></script>
-<script src="game.js?v=2026-12-27f"></script>
-<script src="board.js?v=2026-12-27f"></script>
-<script src="modes.js?v=2026-12-27f"></script>
-<script src="bot.js?v=2026-12-27f"></script>
-<script src="store.js?v=2026-12-27f"></script>
-<script src="stats.js?v=2026-12-27f"></script>
-<script src="audio.js?v=2026-12-27f"></script>
-<script src="cup.js?v=2026-12-27f"></script>
-<script src="app.js?v=2026-12-27f"></script>
-<script src="cupview.js?v=2026-12-27f"></script>
-<script src="lobby.js?v=2026-12-27f"></script>
+<script src="vision.js?v=2026-12-27g"></script>
+<script src="engine.js?v=2026-12-27g"></script>
+<script src="game.js?v=2026-12-27g"></script>
+<script src="board.js?v=2026-12-27g"></script>
+<script src="modes.js?v=2026-12-27g"></script>
+<script src="bot.js?v=2026-12-27g"></script>
+<script src="store.js?v=2026-12-27g"></script>
+<script src="stats.js?v=2026-12-27g"></script>
+<script src="audio.js?v=2026-12-27g"></script>
+<script src="net.js?v=2026-12-27g"></script>
+<script src="cup.js?v=2026-12-27g"></script>
+<script src="app.js?v=2026-12-27g"></script>
+<script src="cupview.js?v=2026-12-27g"></script>
+<script src="netview.js?v=2026-12-27g"></script>
+<script src="lobby.js?v=2026-12-27g"></script>
 <script>
 // Har webbläsaren ändå blandat gamla och nya filer? Hämta sidan igen, en gång.
 {
-  const v = "2026-12-27 f";
-  if (typeof VERSION !== "string" || VERSION !== v || !$("tiles").children.length)
+  const v = "2026-12-27 g";
+  if (typeof VERSION !== "string" || VERSION !== v || !$("setup").className)
     try {
       if (sessionStorage.getItem("hämtad") !== v) {
         sessionStorage.setItem("hämtad", v);

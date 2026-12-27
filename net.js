@@ -1,0 +1,456 @@
+// ===== Spela online: två mobiler kopplas ihop med en kod =====
+// Mobilerna pratar direkt med varandra (WebRTC). PeerJS server används bara för att de ska hitta varandra.
+// Varje mobil äger sin spelares kast: bara den som kastar kan lägga till och ändra sina egna pilar.
+const Net = {
+  on: false, // i ett rum eller en match
+  live: false, // kontakt just nu
+  me: 0, // 0 = skapade rummet, 1 = gick med
+  code: "",
+  far: null, // den andra: {name, f, ready}
+  set: null, // spelet och reglerna, bestäms av den som skapade rummet
+  ready: false,
+  peer: null,
+  conn: null,
+  opt: {}, // egen PeerServer: {host, port, path}
+  id: (code) => "pilraknaren-" + code,
+
+  load() {
+    return (this.lib ||= new Promise((ok, no) => {
+      const s = document.createElement("script");
+      s.src = "lib/peerjs.min.js";
+      s.onload = ok;
+      s.onerror = () => {
+        this.lib = null;
+        no(new Error("lib"));
+      };
+      document.head.append(s);
+    }));
+  },
+  // Skapa ett rum och få en kod, eller öppna samma rum igen
+  async host(code) {
+    this.reset();
+    this.on = true;
+    this.me = 0;
+    const run = this.run,
+      fixed = !!code;
+    for (let i = 0; i < 20; i++) {
+      const c = code || String(10000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90000)),
+        err = await this.open(this.id(c)).catch((e) => e.type || e.message);
+      if (run !== this.run) return;
+      if (!err) {
+        this.code = c;
+        this.peer.on("connection", (conn) => this.greet(conn));
+        return;
+      }
+      if (err !== "unavailable-id") throw new Error(err);
+      if (fixed) await new Promise((ok) => setTimeout(ok, 2500)); // servern minns den gamla anslutningen en stund
+    }
+    throw new Error("unavailable-id");
+  },
+  async join(code) {
+    this.reset();
+    this.on = true;
+    this.me = 1;
+    this.code = code;
+    const run = this.run,
+      err = await this.open().catch((e) => e.type || e.message);
+    if (run !== this.run) return;
+    if (err) throw new Error(err);
+    await this.dial();
+  },
+  open(id) {
+    return this.load().then(
+      () =>
+        new Promise((ok, no) => {
+          this.peer?.destroy();
+          const p = (this.peer = id ? new Peer(id, this.opt) : new Peer(this.opt)),
+            t = setTimeout(() => no(new Error("timeout")), 15000);
+          p.on("open", () => (clearTimeout(t), ok()));
+          p.on("error", (e) => {
+            clearTimeout(t);
+            this.fault?.(e.type);
+            no(e);
+          });
+          // tappad kontakt med servern: behövs för att den andra ska hitta tillbaka
+          p.on("disconnected", () => setTimeout(() => this.peer === p && !p.destroyed && p.disconnected && p.reconnect(), 2000));
+        }),
+    );
+  },
+  // Ring upp den som skapade rummet
+  dial() {
+    return new Promise((ok, no) => {
+      const conn = this.peer.connect(this.id(this.code), { reliable: true }),
+        end = (e) => (clearTimeout(t), (this.fault = null), e ? no(new Error(e)) : ok()),
+        t = setTimeout(() => end("timeout"), 15000);
+      this.fault = end;
+      conn.on("open", () => {
+        this.use(conn);
+        end();
+      });
+    });
+  },
+  // Någon ringer. Bara en motståndare släpps in, och samma person får komma tillbaka.
+  greet(conn) {
+    conn.on("open", () => {
+      const first = (m) => {
+        if (m?.t !== "hej") return;
+        conn.off("data", first);
+        if (this.far && this.far.uid !== m.uid) {
+          conn.send({ t: "full" });
+          return setTimeout(() => conn.close(), 500);
+        }
+        this.use(conn);
+        this.got(m);
+      };
+      conn.on("data", first);
+    });
+  },
+  use(conn) {
+    if (this.conn && this.conn !== conn) this.conn.close();
+    this.conn = conn;
+    this.bye = false;
+    this.seen = Date.now();
+    this.sent = "";
+    this.farAt = null;
+    conn.on("data", (m) => this.conn === conn && this.got(m));
+    conn.on("close", () => this.conn === conn && this.lost());
+    clearInterval(this.beat);
+    this.beat = setInterval(() => {
+      this.send({ t: "puls" });
+      if (Date.now() - this.seen > 12000) this.lost();
+    }, 4000);
+    this.live = true;
+    this.hello(true);
+    this.push(true);
+    this.change();
+  },
+  send(m) {
+    try {
+      if (this.conn?.open) this.conn.send(m);
+    } catch {}
+  },
+  // Kontakten bröts. Den som gick med ringer upp igen, den andra väntar.
+  lost() {
+    if (!this.on || !this.conn) return;
+    const c = this.conn;
+    this.conn = null;
+    this.live = false;
+    clearInterval(this.beat);
+    c.close();
+    if (this.far && !this.match()) this.far.ready = false;
+    this.change();
+    if (this.me === 1) this.again();
+  },
+  again() {
+    const run = this.run;
+    clearTimeout(this.retry);
+    this.retry = setTimeout(async () => {
+      if (run !== this.run || this.live || !this.on) return;
+      try {
+        if (!this.peer || this.peer.destroyed || !this.peer.open) await this.open();
+        if (run === this.run) await this.dial();
+      } catch {
+        if (run === this.run) this.again();
+      }
+    }, 2500);
+  },
+  // Fortsätt en pausad onlinematch efter omladdning eller avbrott
+  resume() {
+    const N = S.match?.net;
+    if (!N || (this.on && this.code === N.code)) return;
+    const run = (this.run || 0) + 1;
+    if (N.me) {
+      this.reset();
+      Object.assign(this, { on: true, me: 1, code: N.code });
+      this.again();
+    } else
+      this.host(N.code).catch(() => {
+        if (this.run === run) setTimeout(() => this.run === run && ((this.on = false), this.resume()), 5000);
+      });
+    this.far = { name: S.match.names[1 - N.me], uid: N.uid, ready: true };
+    this.change();
+  },
+  reset() {
+    this.run = (this.run || 0) + 1;
+    clearInterval(this.beat);
+    clearTimeout(this.retry);
+    this.conn = this.far = this.set = this.fault = null;
+    this.on = this.live = this.ready = this.bye = false;
+    this.code = this.sent = this.said = "";
+    this.peer?.destroy();
+    this.peer = null;
+  },
+  leave() {
+    if (!this.on) return;
+    this.send({ t: "adjo" });
+    const p = this.peer;
+    this.peer = null; // låt hejdå hinna fram
+    setTimeout(() => p?.destroy(), 400);
+    this.reset();
+    this.change();
+  },
+
+  // ---------- Det som skickas ----------
+  mine() {
+    const i = trainee();
+    return { name: names()[i], f: S.fl[i] };
+  },
+  // Vem jag är, och för den som skapade rummet: vad som ska spelas
+  hello(force) {
+    if (!this.live) return;
+    const m = { t: "hej", uid: (S.uid ||= Math.random().toString(36).slice(2, 12)), ...this.mine(), ready: this.ready };
+    if (this.me === 0 && this.far) m.set = this.set = this.rules();
+    const s = JSON.stringify(m);
+    if (force || s !== this.said) this.send(m);
+    this.said = s;
+  },
+  rules() {
+    if (this.match()) return this.set;
+    const g = S.game,
+      [needL, needS] = MODES[g] ? [S.modeL, 1] : [S.needL, S.needS],
+      a = this.mine(),
+      b = this.far,
+      f = b.f === a.f ? (a.f + 1) % FLIGHTS.length : b.f,
+      id = this.set?.id || Date.now();
+    return {
+      id,
+      game: g,
+      out: S.out,
+      needL,
+      needS,
+      start: this.first || 0,
+      names: [a.name, key(b.name) === key(a.name) ? (unnamed(a.name) ? "Spelare 2" : a.name.slice(0, 14) + " 2") : b.name],
+      fl: [a.f, f],
+    };
+  },
+  build() {
+    const R = this.set,
+      M = newMatch({ ...R, net: { code: this.code, me: this.me, uid: this.far?.uid, g: 0 } });
+    M.id = M.date = R.id;
+    return M;
+  },
+  match: () => (S.match?.net ? S.match : null),
+  at: (M) => [M.net.g, M.setNo, M.legNo],
+  // Skicka läget när något ändrats. Hela matchen följer med när den andra ligger efter.
+  push(force) {
+    const M = this.match();
+    if (!this.live || !M) return;
+    const at = this.at(M),
+      m = {
+        t: "lage",
+        at,
+        id: M.id,
+        turns: M.turns.map((t) => ({
+          p: t.p,
+          d: t.d.map(({ n, m, k, q, c }) => ({ n, m, k, ...(q ? { q } : {}), ...(c ? { c: [c[0], c[1]] } : {}) })),
+        })),
+      },
+      s = JSON.stringify(m);
+    if (!force && s === this.sent) return;
+    this.sent = s;
+    if (String(this.farAt) !== String(at)) {
+      const { net, turns, bots, cup, lu, team, ...rest } = M;
+      m.M = rest;
+    }
+    this.send(m);
+  },
+  // Bild på tavlan efter varje pil. Allt utanför tavlans kant klipps bort innan bilden skickas.
+  async photo(d) {
+    if (!this.live || !crop) return;
+    const P = [...Array(72)].map((_, i) => crop.G.toImage(1.4 * Math.sin(i / 11.459), -1.4 * Math.cos(i / 11.459))),
+      lim = (v, hi) => Math.max(0, Math.min(hi, v)),
+      x0 = lim(Math.min(...P.map((p) => p[0])), crop.w),
+      x1 = lim(Math.max(...P.map((p) => p[0])), crop.w),
+      y0 = lim(Math.min(...P.map((p) => p[1])), crop.h),
+      y1 = lim(Math.max(...P.map((p) => p[1])), crop.h),
+      k = 460 / Math.max(x1 - x0, y1 - y0),
+      q = crop.cw / crop.w, // från utsnittets bildpunkter till kamerans
+      cv = Object.assign(document.createElement("canvas"), { width: 460, height: 460 }),
+      x = cv.getContext("2d");
+    x.fillRect(0, 0, 460, 460);
+    x.translate((460 - (x1 - x0) * k) / 2 - x0 * k, (460 - (y1 - y0) * k) / 2 - y0 * k);
+    x.beginPath();
+    for (const p of P) x.lineTo(p[0] * k, p[1] * k);
+    x.clip();
+    x.drawImage(vid, crop.x0 + x0 * q, crop.y0 + y0 * q, (x1 - x0) * q, (y1 - y0) * q, x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k);
+    const b = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.74));
+    if (b) this.send({ t: "bild", k: d.k, b: await b.arrayBuffer() });
+  },
+
+  // ---------- Det som kommer ----------
+  got(m) {
+    this.seen = Date.now();
+    if (!m || typeof m !== "object") return;
+    if (m.t === "hej") {
+      const was = this.far;
+      this.far = { name: cleanName(m.name), f: cleanInt(m.f, 0, 5), uid: String(m.uid || "").slice(0, 12), ready: !!m.ready };
+      if (this.me === 1 && m.set) {
+        this.set = cleanSet(m.set);
+        // reglerna ändrades medan jag redan står och väntar
+        if (this.match() && !started() && this.set && $("play").hidden === false) {
+          S.match = this.build();
+          save();
+          render();
+        }
+      }
+      if (this.me === 0) this.hello();
+      if (!was) navigator.vibrate?.(60);
+      this.change();
+    } else if (m.t === "lage") this.take(m);
+    else if (m.t === "bild" && m.b?.byteLength < 3e5) this.picture(m);
+    else if (m.t === "adjo") {
+      this.bye = true;
+      if (!this.match()) this.far = null;
+      this.lost();
+    } else if (m.t === "full") {
+      this.reset();
+      this.why = "Det är redan två spelare i den matchen.";
+      this.change();
+    }
+  },
+  // Den andras läge: ta deras kast, behåll mina egna
+  take(m) {
+    const M = this.match(),
+      at = Array.isArray(m.at) ? m.at.map((v) => cleanInt(v, 0, 999)) : null;
+    if (!M || at?.length !== 3) return;
+    this.farAt = at;
+    const mine = this.at(M),
+      i = at.findIndex((v, j) => v !== mine[j]),
+      ahead = i >= 0 ? at[i] > mine[i] : m.id !== M.id && this.me === 1;
+    if (i >= 0 && !ahead) return this.push(true);
+    if (ahead) {
+      const R = cleanMatch(m.M, M);
+      if (!R) return this.push(true); // be om hela matchen
+      keepScore();
+      remember(turn());
+      R.turns = cleanTurns(m.turns) || R.turns;
+      R.net = { ...M.net, g: at[0] };
+      if (R.id === M.id) Object.assign(R, { cam: M.cam, fix: M.fix });
+      S.match = R;
+      if ($("winner").open) $("winner").close();
+      clean();
+      Sound.stopTune(1.2);
+      save();
+      render();
+      Caller.leg(R);
+      return this.change();
+    }
+    if (m.id !== M.id) {
+      // olika returmatcher: den som skapade rummet bestämmer
+      this.farAt = null;
+      return this.push(true);
+    }
+    const T = cleanTurns(m.turns);
+    if (!T) return;
+    const me = M.net.me,
+      was = JSON.stringify(M.turns),
+      old = M.turns,
+      N = [];
+    for (let j = 0; j < Math.max(T.length, old.length); j++) {
+      const a = old[j],
+        b = T[j];
+      N.push((a || b).p === me ? a || { p: me, d: [] } : b || a);
+    }
+    if (JSON.stringify(N) === was) return;
+    M.turns = N;
+    const L = N.length - 1,
+      t = N[L],
+      more = t.p !== me && t.d.length > (old[L]?.d.length || 0);
+    if (more) {
+      newest = t.d.at(-1).k;
+      return after(t.d.at(-1));
+    }
+    save();
+    render();
+    const c = calc(M);
+    if (c.win >= 0) return winner(c);
+    if ($("winner").open) {
+      $("winner").close();
+      won = false;
+      Sound.stopTune();
+    }
+    if (N.length > old.length && t.p === me) {
+      keepScore();
+      navigator.vibrate?.([40, 60, 40]);
+      announce(c);
+    }
+  },
+  picture(m) {
+    if (this.url) URL.revokeObjectURL(this.url);
+    this.url = URL.createObjectURL(new Blob([m.b], { type: "image/jpeg" }));
+    showFar(this.url);
+  },
+  change() {
+    if (!$("play").hidden && this.match()) {
+      render();
+      armAuto(calc(S.match));
+    } else if (view === "room" || view === "online") setup();
+  },
+};
+// Min tur? Annars kastar datorn eller den som är med online
+const isFar = (M = S.match, p = M?.turns.at(-1).p) => !!M?.net && p !== M.net.me;
+// Före första pilen väntar båda tills den andra också har startat
+const waiting = () => !!S.match?.net && !started() && !(Net.live && Net.far?.ready);
+const notMe = () => !!isBot() || isFar() || waiting();
+
+// ---------- Lita inte på det som kommer utifrån ----------
+const cleanInt = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v) || 0)),
+  cleanName = (v) =>
+    String(v ?? "")
+      .trim()
+      .slice(0, 16) || "Motståndare";
+function cleanTurns(T) {
+  if (!Array.isArray(T) || !T.length || T.length > 2000) return null;
+  return T.map((t) => ({
+    p: cleanInt(t?.p, 0, 1),
+    d: (Array.isArray(t?.d) ? t.d : []).slice(0, 3).map((d) => {
+      const n = +d?.n === 25 ? 25 : cleanInt(d?.n, 0, 20),
+        m = n ? cleanInt(d.m, 0, n === 25 ? 2 : 3) : 0,
+        c = Array.isArray(d?.c) && d.c.slice(0, 2).every(Number.isFinite) ? [d.c[0], d.c[1]] : null;
+      return { n: m ? n : 0, m, k: "f" + String(d?.k).slice(0, 20).replace(/^f/, ""), ...(d?.q ? { q: 1 } : {}), ...(c ? { c } : {}) };
+    }),
+  }));
+}
+function cleanSet(R) {
+  if (!R || (!CLASSIC[R.game] && MODES[R.game]?.kind !== "fun") || !Array.isArray(R.names) || !Array.isArray(R.fl)) return null;
+  return {
+    id: cleanInt(R.id, 1, 9e15),
+    game: String(R.game),
+    out: R.out === "single" ? "single" : "double",
+    needL: cleanInt(R.needL, 1, 11),
+    needS: cleanInt(R.needS, 1, 7),
+    start: cleanInt(R.start, 0, 1),
+    names: [0, 1].map((i) => cleanName(R.names[i])),
+    fl: [0, 1].map((i) => cleanInt(R.fl[i], 0, 5)),
+  };
+}
+// Hela matchen från den andra, när den har gått vidare till nästa leg eller en returmatch
+function cleanMatch(R, M) {
+  const s = cleanSet(R);
+  if (!s) return null;
+  const legs = (l) => {
+    try {
+      return pack(cleanTurns(unpack(l.t)) || []);
+    } catch {
+      return [];
+    }
+  };
+  const two = (v) => [0, 1].map((i) => cleanInt(v?.[i], 0, 99)),
+    X = newMatch(s);
+  return Object.assign(X, {
+    id: s.id,
+    date: cleanInt(R.date, 1, 9e15),
+    names: M.names,
+    fl: M.fl,
+    setNo: cleanInt(R.setNo, 0, 99),
+    legNo: cleanInt(R.legNo, 0, 99),
+    sets: two(R.sets),
+    legs: two(R.legs),
+    done: (Array.isArray(R.done) ? R.done : []).slice(0, 200).map((l) => ({
+      s: cleanInt(l?.s, 0, 99),
+      l: cleanInt(l?.l, 0, 99),
+      w: cleanInt(l?.w, 0, 1),
+      t: legs(l),
+    })),
+  });
+}
