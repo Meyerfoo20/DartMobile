@@ -26,7 +26,10 @@ async function connect(f, b) {
   S.tab = "match";
   try {
     await f();
-    if (Net.on) go("room");
+    if (Net.on) {
+      go("room");
+      lock(); // skärmen ska inte släckas medan man väntar
+    }
   } catch (e) {
     Net.reset();
     Net.why = WHY[e.message] || "Kom inte fram till servern som kopplar ihop mobilerna. Försök igen om en stund.";

@@ -1099,7 +1099,7 @@ async function lock() {
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
-  if (!$("play").hidden || !$("calib").hidden) lock();
+  if (!$("play").hidden || !$("calib").hidden || view === "room") lock();
   if (Sound.ctx) Sound.unlock();
 });
 $("quit").onclick = () => {
@@ -1126,7 +1126,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-27 h",
+const VERSION = "2026-12-27 i",
   EYE = "2026-12-27"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {

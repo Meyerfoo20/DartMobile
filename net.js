@@ -205,6 +205,20 @@ const Net = {
     this.far = { name: S.match.names[1 - N.me], uid: N.uid, ready: true };
     this.change();
   },
+  // Tillbaka från en annan app, till exempel efter att ha skickat koden: se till att den andra hittar hit
+  async wake() {
+    if (!this.on || document.hidden) return;
+    const p = this.peer,
+      run = this.run;
+    if (p && !p.destroyed && p.disconnected) p.reconnect();
+    else if (this.me === 0 && this.code && p?.destroyed) {
+      const err = await this.open(this.id(this.code)).catch((e) => e.type || e.message);
+      if (run !== this.run) return;
+      if (err) return setTimeout(() => run === this.run && this.wake(), 3000);
+      this.peer.on("connection", (conn) => this.greet(conn));
+    }
+    if (this.me === 1 && !this.live && this.far) this.again();
+  },
   reset() {
     this.run = (this.run || 0) + 1;
     clearInterval(this.beat);
@@ -504,3 +518,5 @@ function cleanMatch(R, M) {
     })),
   });
 }
+document.addEventListener("visibilitychange", () => Net.wake());
+addEventListener("online", () => Net.wake());
