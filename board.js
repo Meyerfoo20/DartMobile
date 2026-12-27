@@ -116,8 +116,8 @@ function widthOf(t) {
   return widths.get(t);
 }
 // Fyll W x H bildpunkter. H är versalhöjden.
-function fit(el, W, H, max = 150, min = 58) {
-  const [a, b, c] = widthOf(el.textContent || " ");
+function fit(el, W, H, max = 150, min = 58, text = el.textContent) {
+  const [a, b, c] = widthOf(text || " ");
   const low = a + ((b - a) * (min - 50)) / 50; // smalare än så blir svårt att läsa: minska storleken i stället
   let fs = H / 0.7,
     s;

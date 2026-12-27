@@ -109,6 +109,7 @@ function after(d) {
   if (d && !d.v && S.say.dart) Sound.say([Caller.dart(d)], lab(d));
   if (c.win >= 0) return winner(c);
   if ((c.X || mode) && c.lock && c.sum === 180) boom();
+  else if ((c.X || mode) && c.lock) burst(c);
   armAuto(c);
   if (c.lock) Caller.visit(c, c.X, mode);
   if (d?.q) Sound.say(["check"], "Check that dart, please.", c.lock || S.say.dart);
@@ -157,9 +158,9 @@ function boom() {
   const b = $("boom");
   b.hidden = false;
   b.className = "f" + fl(calc(S.match).p);
-  fit(b.firstElementChild, innerWidth * 0.94, innerHeight * 0.5);
+  fit(b.querySelector("b"), innerWidth * 0.94, innerHeight * 0.44);
   clearTimeout(boom.t);
-  boom.t = setTimeout(() => (b.hidden = true), 1700);
+  boom.t = setTimeout(() => (b.hidden = true), 2300);
 }
 // Tavlan är tom: låt kameran börja om med hur den ser ut nu
 async function clearBoard() {
@@ -251,7 +252,7 @@ function winner(c) {
       ),
     top = solo && p.score > 0 && (!old || (mode.low ? p.score < old.best : p.score > old.best));
   $("wt").textContent = solo ? res[0] : n;
-  $("wpic").innerHTML = o.match && !solo ? pic("pokal", 328, 420) : dartPic(fl(w));
+  $("wpic").innerHTML = o.match && !solo ? film("guld", 254, 15) : dartPic(fl(w));
   $("wh").textContent = solo
     ? res[1]
     : o.match
@@ -433,7 +434,7 @@ function render() {
       put("dt", mode ? "" : "Snitt");
       put(".av", mode ? q.sub : q.dn ? nr((q.sc / q.dn) * 3) : "–");
       put(".dn", q.dn);
-      put(".big", mode ? q.big : q.rem);
+      roll(e.querySelector(".big"), mode ? q.big : q.rem, sizes);
       const l = L && (L.bust ? "tjock" : mode?.last ? mode.last(L) : minus(L.sum));
       put(".lr", l || "–");
       put(".tell", now ? (c.bust ? "Tjock!" : c.tell || "") : "");
@@ -545,7 +546,7 @@ function sizes() {
       name = e.querySelector("h2"),
       big = e.querySelector(".big");
     fit(name, name.clientWidth, now ? 15 : 14, 110, 70);
-    fit(big, big.clientWidth, big.clientHeight, 140, 64);
+    fit(big, big.clientWidth, big.clientHeight, 140, 64, wideOf(big));
   }
 }
 function drawHist() {
@@ -1188,7 +1189,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-27 q",
+const VERSION = "2026-12-27 r",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {

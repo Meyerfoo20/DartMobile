@@ -97,8 +97,10 @@ $("setup").addEventListener("click", (e) => e.target.closest(".back") && back())
 
 // ---------- Hem ----------
 // Bilderna är renderade i 3D och ligger i img/
-const PV = "?2", // höjs när en bild byts ut
+const PV = "?3", // höjs när en bild byts ut
   pic = (n, w, h, cls = "art") => `<img class="${cls}" src="img/${n}.webp${PV}" width="${w}" height="${h}" alt="">`,
+  // en rad rutor efter varandra, som style.css bläddrar i
+  film = (n, w, k) => `<span class="art film ${n}" style="--n:${k};aspect-ratio:${w}/300">${pic(n, w * k, 300, "")}</span>`,
   dartPic = (f) => pic("pil" + f, 420, 118, "dart");
 const listed = (L) => (L.length > 1 ? L.slice(0, -1).join(", ") + " och " + L.at(-1) : L[0]);
 function drawHome() {
@@ -115,8 +117,8 @@ function drawHome() {
     rest = (i) => (c.X ? c.P[i].rem : (c.P[i].big ?? c.P[i].pts));
   $("tiles").className = M ? "on" : "";
   $("tiles").innerHTML =
-    `<div id="bd">${pic("tavla", 1200, 1200, "")}` +
-    field("tl", "bot", "Mot<br>datorn", `Snitt ${lv}`, pic("dator", 249, 420)) +
+    `<div id="bd"${drawHome.seen ? "" : ' class="ny"'}><i class="led"></i>${pic("tavla", 1200, 1200, "")}<i class="ljus"><u></u></i>` +
+    field("tl", "bot", "Mot<br>datorn", `Snitt ${lv}`, film("robot", 182, 13)) +
     field("tr", "net", "Online", "Eller i<br>samma rum", pic("mobiler", 420, 397)) +
     field("bl", "train", "Träna", "Fem övningar", pic("trio", 275, 420)) +
     field(
@@ -124,7 +126,7 @@ function drawHome() {
       "cup",
       "Turnering",
       x ? `${C.now ? "Pausad" : "Nästa"}: ${esc(C.P[x.a].n)} mot ${esc(C.P[x.b].n)}` : "3 till 8 spelare",
-      pic("pokal", 328, 420),
+      film("guld", 254, 15),
     ) +
     `<button class="tile bu" data-id="play" aria-label="Spela${known.length > 1 ? " " + gname(S.game) + " med " + esc(listed(known)) : ""}"><b>Spela</b><small>${gname(S.game)}</small></button></div>` +
     (M
@@ -132,24 +134,25 @@ function drawHome() {
           .map((n, i) => `<i class="f${fl(i)}${i === c.p ? " cur" : ""}"><u>${rest(i)}</u><small>${esc(n)}</small></i>`)
           .join("")}</button>`
       : "");
+  setTimeout(() => (drawHome.seen = true), 1600); // tavlan rullar in en gång, när appen öppnas
 }
 // Ett tryck på startsidan är ett kast: pilen sätter sig där fingret var, sedan öppnas sidan
 function toss(e, then) {
   if (toss.on) return;
-  if (!e.clientX || matchMedia("(prefers-reduced-motion: reduce)").matches) return then();
+  const hit = e.target.closest("button");
+  if (!e.clientX || calm.matches) return then();
   toss.on = true;
   const d = Object.assign(new Image(), { src: "img/kast.webp" + PV, className: "kast", alt: "" });
   d.style.left = e.clientX - 43 + "px";
   d.style.top = e.clientY - 2 + "px";
   document.body.append(d);
-  $("bd").classList.add("stot");
-  setTimeout(() => navigator.vibrate?.(18), 110);
+  setTimeout(() => struck(hit), 120);
   setTimeout(() => {
     toss.on = false;
     d.remove();
     $("bd")?.classList.remove("stot");
     if (view === "home") then(); // den som redan har tryckt på menyn är på väg någon annanstans
-  }, 260);
+  }, 340);
 }
 $("tiles").onclick = (e) => {
   const id = e.target.closest("button")?.dataset.id;

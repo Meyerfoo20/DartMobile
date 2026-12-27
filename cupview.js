@@ -93,7 +93,7 @@ function cupView(C) {
     live = !$("play").hidden && !!stream;
   let top = "";
   if (won != null)
-    top = `<div class="cwin f${C.P[won].f}"><b data-fit>${P(won)}</b><p>vinner turneringen</p>${pic("pokal", 328, 420)}</div>`;
+    top = `<div class="cwin f${C.P[won].f}"><b data-fit>${P(won)}</b><p>vinner turneringen</p>${film("guld", 254, 15)}</div>`;
   else {
     const now = C.now?.cup === next ? C.now : null, // matchen är pausad
       st = now && calc(now),
