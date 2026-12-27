@@ -4,7 +4,7 @@ function drawOnline() {
     n = names()[i],
     f = S.fl[i];
   $("onme").innerHTML =
-    `<button class="pc f${f}" data-i="${i}" aria-label="${esc(n)}. Ändra namn och flight"><b>${esc(n)}</b><small><svg><use href="#i-pe"/></svg>${unnamed(n) ? "Tryck för att skriva ditt namn" : "Du spelar som " + esc(n)}</small>${flight(f)}</button>`;
+    `<button class="pc f${f}" data-i="${i}" aria-label="${esc(n)}. Ändra namn och flight"><b>${esc(n)}</b><small><svg><use href="#i-pe"/></svg>${unnamed(n) ? "Tryck för att skriva ditt namn" : "Du spelar som " + esc(n)}</small>${dartPic(f)}</button>`;
   $("onerr").hidden = !Net.why;
   $("onerr").textContent = Net.why || "";
 }
@@ -70,7 +70,6 @@ function drawRoom() {
   $("codeb").hidden = !!far || !host;
   $("codeb").textContent = Net.code;
   $("codes").hidden = !!far || !host;
-  $("gblock").className = "f5";
   $("gpic").innerHTML = gamePic(g);
   $("gamet").textContent = gname(g);
   $("gsub").textContent = gameOf(g).about;
@@ -95,11 +94,12 @@ function drawRoom() {
   $("players").className = "n2";
   $("players").innerHTML = P.map((p, j) =>
     p
-      ? `<button class="pc f${p.f}" data-i="${i}" ${j === Net.me ? "" : "disabled"}><b>${esc(p.n)}</b><small>${j === Net.me ? '<svg><use href="#i-pe"/></svg>Du' : far?.ready ? "Redo vid tavlan" : Net.live ? "Är med" : "Tappade kontakten"}</small>${flight(p.f)}</button>`
+      ? `<button class="pc f${p.f}" data-i="${i}" ${j === Net.me ? "" : "disabled"}><b>${esc(p.n)}</b><small>${j === Net.me ? '<svg><use href="#i-pe"/></svg>Du' : far?.ready ? "Redo vid tavlan" : Net.live ? "Är med" : "Tappade kontakten"}</small>${dartPic(p.f)}</button>`
       : `<div class="pc empty"><b>Väntar</b><small>${host ? "Ingen har gått med än" : "Ansluter"}</small></div>`,
   ).join("");
   const ok = Net.live && far && (host || R);
   $("need").hidden = true;
+  $("nocam").innerHTML = manual(g);
   $("camw").textContent = "Starta med kamera";
   $("cam").disabled = $("nocam").disabled = !ok;
   $("fresh").hidden = true;

@@ -24,10 +24,11 @@ Object.assign(Net, {
       m.h = hist.length > 0 || M.turns.some((t) => t.d.length && !isBot(M, t.p));
       m.turns = M.turns.map((t) => ({
         p: t.p,
-        d: t.d.map(({ n, m, k, q, c, r }) => ({
+        d: t.d.map(({ n, m, k, q, c, r, v, a }) => ({
           n,
           m,
           k,
+          ...(v ? { v, a } : {}),
           ...(q ? { q: 1 } : {}),
           ...(c ? { c: [+c[0].toFixed(3), +c[1].toFixed(3)] } : {}),
           ...(r ? { r } : {}),
@@ -96,13 +97,18 @@ Object.assign(Net, {
     }
     won = false;
     const at = Array.isArray(m.at) && m.at.length === 2 && m.at.every(num) ? m.at : null,
-      s = at ? scoreAt(...at) : cleanDart(m),
-      D = { n: s.n, m: s.m, ...(at ? { at } : {}) };
+      s = at ? scoreAt(...at) : cleanDart({ ...m, a: m.b }),
+      D = { ...(at ? { n: s.n, m: s.m, at } : s) };
     let ti = m.k ? M.turns.findIndex((t) => t.d.some((d) => d.k === m.k)) : cleanInt(m.ti, 0, M.turns.length - 1),
       i = m.k ? M.turns[ti]?.d.findIndex((d) => d.k === m.k) : cleanInt(m.i, 0, 2);
     const t = M.turns[ti],
       mine = t && !isBot(M, t.p);
-    if (m.a === "kast") throwAt(D);
+    if (m.a === "summa") {
+      const c = calc(M);
+      if (!D.v || stream || c.lock || c.win >= 0 || notMe()) return this.cast(true);
+      if (D.m && judge(D.n, c.P[c.p].rem, dblOut(M)) === "no") return this.cast(true);
+      putSum(D);
+    } else if (m.a === "kast" && !D.v) throwAt(D);
     else if (m.a === "angra") undo();
     else if (m.a === "satt" && mine && (m.k || t.d.length < 3)) setDart(D, ti, i);
     else if (m.a === "bort" && mine && m.k) dropDart(ti, i);
@@ -123,7 +129,7 @@ Object.assign(Net, {
     lock();
   },
   giveBack() {
-    for (const i of ["winner", "edit", "hist", "twist", "menu"]) if ($(i).open) $(i).close();
+    for (const i of ["winner", "ask", "sume", "edit", "hist", "twist", "menu"]) if ($(i).open) $(i).close();
     this.remote = false;
     S.match = this.kept;
     this.kept = null;
@@ -153,7 +159,7 @@ Object.assign(Net, {
       this.key = "";
       S.match = null;
       if (!$("play").hidden) {
-        for (const i of ["winner", "edit", "hist", "twist", "menu"]) if ($(i).open) $(i).close();
+        for (const i of ["winner", "ask", "sume", "edit", "hist", "twist", "menu"]) if ($(i).open) $(i).close();
         won = false;
         show("setup");
       }
@@ -241,6 +247,7 @@ $("twist").addEventListener("close", () => {
 
 // ---------- Lita inte på det som kommer utifrån ----------
 function cleanDart(d) {
+  if (d?.v) return cleanSum(d);
   const n = +d?.n === 25 ? 25 : cleanInt(d?.n, 0, 20),
     m = n ? cleanInt(d.m, 0, n === 25 ? 2 : 3) : 0;
   return { n: m ? n : 0, m };
@@ -320,7 +327,6 @@ function drawFollow() {
   $("codeb").hidden = $("codes").hidden = $("game").hidden = true;
   $("startbar").hidden = true;
   const g = R?.game || "501";
-  $("gblock").className = "f5";
   $("gpic").innerHTML = gamePic(g);
   $("gamet").textContent = gname(g);
   $("gsub").textContent = gameOf(g).about;
@@ -333,7 +339,7 @@ function drawFollow() {
   $("players").innerHTML = (R?.names || [])
     .map(
       (q, i) =>
-        `<button class="pc f${R.fl[i]}" disabled><b>${esc(q)}</b><small>${i || R.names.length < 2 ? "" : "Kastar först"}</small>${flight(R.fl[i])}</button>`,
+        `<button class="pc f${R.fl[i]}" disabled><b>${esc(q)}</b><small>${i || R.names.length < 2 ? "" : "Kastar först"}</small>${dartPic(R.fl[i])}</button>`,
     )
     .join("");
 }

@@ -55,7 +55,15 @@ function back() {
     Net.leave();
     return go("online");
   }
-  go(view === "games" && Net.on && !Net.local ? "room" : view === "games" ? "lobby" : view === "lobby" && S.tab === "train" ? "train" : "home");
+  go(
+    view === "games" && Net.on && !Net.local
+      ? "room"
+      : view === "games"
+        ? "lobby"
+        : view === "lobby" && S.tab === "train"
+          ? "train"
+          : "home",
+  );
 }
 function setup() {
   // En påbörjad turneringsmatch väntar på turneringens sida. En match utan kast finns inte kvar.
@@ -88,12 +96,9 @@ $("nav").onclick = (e) => {
 $("setup").addEventListener("click", (e) => e.target.closest(".back") && back());
 
 // ---------- Hem ----------
-// Bilden på rutan Mot datorn: tre pilar tätt på trippel 20
-const BOT_PIC = `<svg class="gp" viewBox="-102 -102 204 204" aria-hidden="true"><circle r="100"/><path class="gr" d="${ORDER.map((_, i) => wedge(41, 61, i) + wedge(81, 100, i)).join("")}"/><path class="gl" d="${wedge(41, 61, 0)}"/><g class="hd"><circle cx="-7" cy="-56" r="8"/><circle cx="8" cy="-48" r="8"/><circle cx="30" cy="-62" r="8"/></g></svg>`,
-  NET_PIC =
-    '<svg class="gp np" viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="30" width="30" height="54" rx="6"/><rect x="64" y="30" width="30" height="54" rx="6"/><path d="M21 18Q50-4 79 18"/><circle cx="21" cy="57" r="8"/><circle cx="79" cy="57" r="8"/></svg>',
-  CUP_PIC =
-    '<svg class="gp cp" viewBox="0 0 100 100" aria-hidden="true"><path d="M4 10H36V38H4M4 62H36V90H4M36 24H68V76H36M68 50H100"/></svg>';
+// Bilderna är renderade i 3D och ligger i img/
+const pic = (n, w, h, cls = "art") => `<img class="${cls}" src="img/${n}.webp" width="${w}" height="${h}" alt="">`,
+  dartPic = (f) => pic("pil" + f, 420, 118, "dart");
 const listed = (L) => (L.length > 1 ? L.slice(0, -1).join(", ") + " och " + L.at(-1) : L[0]);
 function drawHome() {
   const M = S.match,
@@ -104,35 +109,29 @@ function drawHome() {
     x = C && C.m[cupNext(C)],
     bots = S.team === "bot" ? S.bots : S.teams?.bot?.bots,
     lv = bots?.find((b) => b) || botLevel();
-  const tile = (id, cls, title, sub, art) =>
-    `<button class="tile ${cls}" data-id="${id}"><b data-w="${id === "play" ? 0.5 : id === "on" ? 0.54 : 0.8}">${title}</b><small>${sub}</small>${art}</button>`;
+  const tile = (id, title, sub, art) => `<button class="tile" data-id="${id}">${art}<b>${title}</b><small>${sub}</small></button>`,
+    len = MODES[S.game] ? S.modeL : S.needL;
   $("tiles").className = M ? "on" : "";
   $("tiles").innerHTML =
+    `<button class="tile" data-id="play">${pic("tavla", 900, 739)}<span class="cta"><b>Spela</b><small>${
+      known.length > 1 ? `${gname(S.game)} med ${esc(listed(known))}` : `${gname(S.game)}${len > 1 ? `, först till ${len} leg` : ""}`
+    }</small></span></button>` +
     (M
-      ? tile(
-          "on",
-          "f5",
-          "Fortsätt",
-          `${gname(M.game)}: ${esc(listed(M.names.map((n, i) => `${n} ${c.X ? c.P[i].rem : (MODES[M.game]?.live?.(c.P[i]) ?? c.P[i].pts)}`)))}`,
-          `<div class="art">${gamePic(M.game)}</div>`,
-        )
+      ? `<button class="tile" data-id="on"><span><b>Fortsätt</b><small>${gname(M.game)}</small></span>${M.names
+          .map(
+            (n, i) =>
+              `<i class="f${fl(i)}${i === c.p ? " cur" : ""}"><u>${c.X ? c.P[i].rem : (c.P[i].big ?? c.P[i].pts)}</u><small>${esc(n)}</small></i>`,
+          )
+          .join("")}</button>`
       : "") +
-    tile(
-      "play",
-      "f0",
-      "Spela",
-      known.length > 1 ? `${gname(S.game)} med ${esc(listed(known))}` : "501, cricket och sju spel till",
-      `<div class="art">${flight(0)}</div>`,
-    ) +
-    tile("bot", "f1 half", "Mot datorn", `Snitt ${lv}`, `<div class="art">${BOT_PIC}</div>`) +
-    tile("net", "f4 half", "Online", "Eller i samma rum", `<div class="art">${NET_PIC}</div>`) +
-    tile("train", "f2 half", "Träna", "Fem övningar", `<div class="art">${gamePic("bob")}</div>`) +
+    tile("bot", "Mot datorn", `Snitt ${lv}`, pic("dator", 249, 420)) +
+    tile("net", "Online", "Eller i samma rum", pic("mobiler", 420, 398)) +
+    tile("train", "Träna", "Fem övningar", pic("traning", 420, 298)) +
     tile(
       "cup",
-      "f3 half",
       "Turnering",
       x ? `${C.now ? "Pausad" : "Nästa"}: ${esc(C.P[x.a].n)} mot ${esc(C.P[x.b].n)}` : "3 till 8 spelare",
-      `<div class="art">${CUP_PIC}</div>`,
+      pic("pokal", 328, 420),
     );
 }
 $("tiles").onclick = (e) => {
@@ -167,10 +166,10 @@ function useTeam(t) {
 function drawList() {
   const train = view === "train",
     now = train ? S.train : S.game;
-  $("listh").className = "ph" + (train ? " f2" : "");
+  $("listh").className = "ph" + (train ? " pic" : "");
   $("listh").innerHTML =
     (train ? "" : '<button class="ic back" aria-label="Tillbaka"><svg><use href="#i-ba"/></svg></button>') +
-    `<h2 data-big>${train ? "Träna" : "Välj spel"}</h2>`;
+    `<h2 data-big>${train ? "Träna" : "Välj spel"}</h2>${train ? pic("traning", 420, 298) : ""}`;
   $("gl").innerHTML = GROUPS[view]
     .map(
       ([t, L]) =>
@@ -197,7 +196,6 @@ function drawLobby(M) {
     g = M ? M.game : curGame(),
     best = train && results(past, names()[trainee()], g, g === "focus" ? S.focus : 0),
     few = !M && lineup().length < (MODES[g]?.min || 1);
-  $("gblock").className = M || !train ? "f5" : "f2";
   $("gpic").innerHTML = gamePic(g);
   $("gamet").textContent = gname(g);
   $("gsub").textContent = M
@@ -215,10 +213,13 @@ function drawLobby(M) {
   drawTeam(M);
   $("need").hidden = !few;
   $("need").textContent = few ? `${gname(g)} kräver minst två. Lägg till en spelare eller en dator.` : "";
+  $("nocam").innerHTML = manual(g);
   $("camw").textContent = M ? "Fortsätt med kamera" : "Starta med kamera";
   $("cam").disabled = $("nocam").disabled = few;
   $("fresh").hidden = !M;
 }
+// Knappen för att spela utan kamera säger hur man räknar
+const manual = (g) => `Räkna själv<small>${isX01(g) && S.input !== "dart" ? "Skriv poängen" : "Tryck in pilarna"}</small>`;
 // Reglerna ligger framme, så att de går att ändra med ett tryck
 function rules(g, train, room) {
   const [L, T] = matchLen(g),
@@ -301,32 +302,35 @@ function drawTeam(M) {
           : [first && "Kastar först", bot ? (first ? "" : BOT_NAMES[bot] + ", ") + "snitt " + bot : a != null && `snitt ${nr(a)}`];
       const t = cap(info.filter(Boolean).join(", ") || "Ändra namn och flight"),
         big = M && (c.X ? c.P[i].rem : mode ? c.P[i].big : c.P[i].pts);
-      return `<button class="pc f${f}" data-i="${k}" aria-label="${esc(n)}. ${M ? standing(M, c, i) + ". " : ""}${t}"><b>${esc(n)}</b><small>${M ? "" : '<svg><use href="#i-pe"/></svg>'}${t}</small>${M ? `<i>${big}</i>` : flight(f)}</button>`;
+      return `<button class="pc f${f}" data-i="${k}" aria-label="${esc(n)}. ${M ? standing(M, c, i) + ". " : ""}${t}"><b>${esc(n)}</b><small>${M ? "" : '<svg><use href="#i-pe"/></svg>'}${t}</small>${M ? `<i>${big}</i>` : dartPic(f)}</button>`;
     })
     .join("");
   $("addrow").hidden = !!M || train || S.names.length >= 4;
 }
 function fitNames() {
   const W = $("setup").clientWidth;
-  for (const e of $("setup").querySelectorAll("[data-big]"))
-    if (e.offsetParent) fit(e, Math.min(W, 620) - (view === "games" || view === "online" ? 100 : 36), 54, 150, 74);
-  if (view === "games" || view === "train") for (const b of $("gl").querySelectorAll("b")) fit(b, b.parentElement.clientWidth, 21, 88, 66);
+  for (const e of $("setup").querySelectorAll("[data-big]")) {
+    const art = e.nextElementSibling?.classList.contains("art");
+    if (e.offsetParent) fit(e, Math.min(W, 620) * (art ? 0.62 : 1) - (view === "games" ? 100 : view === "online" ? 84 : 40), 40, 140, 74);
+  }
+  if (view === "games" || view === "train") for (const b of $("gl").querySelectorAll("b")) fit(b, b.parentElement.clientWidth, 18, 100, 66);
   if (view === "home")
-    for (const b of $("tiles").children) {
-      const t = b.firstElementChild,
-        w = b.clientWidth,
-        h = b.clientHeight;
-      fit(t, Math.min(w * t.dataset.w, h * 1.9), h * (t.dataset.w > 0.7 ? 0.24 : b.dataset.id === "play" ? 0.36 : 0.32), 150, 74);
+    for (const b of $("tiles").querySelectorAll("b")) {
+      const id = b.closest(".tile").dataset.id,
+        w = b.parentElement.clientWidth;
+      if (id === "play") fit(b, b.clientWidth, 34, 150, 74);
+      else if (id === "on") fit(b, b.clientWidth, 17, 100, 66);
+      else fit(b, w - 32, 15.5, 112, 70);
     }
-  if (!$("codebox").hidden && !$("codeb").hidden) fit($("codeb"), Math.min(W, 620) - 36, 84, 150, 74);
+  if (!$("codebox").hidden && !$("codeb").hidden) fit($("codeb"), Math.min(W, 620) - 76, 66, 150, 74);
   if (!["lobby", "paused", "room"].includes(view)) return;
-  fit($("gamet"), $("gblock").clientWidth - 176, 58, 150, 74);
+  fit($("gamet"), $("gblock").clientWidth - 170, 50, 150, 74);
   for (const b of $("players").children) {
     const w = b.clientWidth,
       h = b.clientHeight,
       sc = b.querySelector("i");
-    if (sc) fit(sc, w * 0.4, Math.min(h * 0.5, 64), 120, 70);
-    fit(b.querySelector("b"), w - (sc ? w * 0.4 + 18 : Math.min(h * 0.95, w * 0.42)) - 34, Math.min(h * 0.36, 84), 150, 74);
+    if (sc) fit(sc, w * 0.36, Math.min(h * 0.46, 56), 120, 70);
+    fit(b.querySelector("b"), w - (sc ? w * 0.36 + 18 : w * 0.4) - 34, Math.min(h * 0.32, 60), 130, 74);
   }
 }
 const loadPast = () =>

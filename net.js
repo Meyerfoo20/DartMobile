@@ -341,7 +341,14 @@ const Net = {
         id: M.id,
         turns: M.turns.map((t) => ({
           p: t.p,
-          d: t.d.map(({ n, m, k, q, c }) => ({ n, m, k, ...(q ? { q } : {}), ...(c ? { c: [c[0], c[1]] } : {}) })),
+          d: t.d.map(({ n, m, k, q, c, v, a }) => ({
+            n,
+            m,
+            k,
+            ...(v ? { v, a } : {}),
+            ...(q ? { q } : {}),
+            ...(c ? { c: [c[0], c[1]] } : {}),
+          })),
         })),
       },
       s = JSON.stringify(m);
@@ -518,11 +525,17 @@ const cleanInt = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v) || 0)),
     String(v ?? "")
       .trim()
       .slice(0, 16) || "Motståndare";
+// En inskriven runda
+const cleanSum = (d) => {
+  const v = cleanInt(d.v, 1, 3);
+  return { n: cleanInt(d.n, 0, 180), m: d.m ? 1 : 0, v, ...(Number.isFinite(d.a) ? { a: cleanInt(d.a, 0, v) } : {}) };
+};
 function cleanTurns(T) {
   if (!Array.isArray(T) || !T.length || T.length > 2000) return null;
   return T.map((t) => ({
     p: cleanInt(t?.p, 0, 1),
     d: (Array.isArray(t?.d) ? t.d : []).slice(0, 3).map((d) => {
+      if (d?.v) return { ...cleanSum(d), k: "f" + String(d.k).slice(0, 20).replace(/^f/, "") };
       const n = +d?.n === 25 ? 25 : cleanInt(d?.n, 0, 20),
         m = n ? cleanInt(d.m, 0, n === 25 ? 2 : 3) : 0,
         c = Array.isArray(d?.c) && d.c.slice(0, 2).every(Number.isFinite) ? [d.c[0], d.c[1]] : null;

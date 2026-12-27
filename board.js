@@ -99,7 +99,7 @@ function boardArt() {
 const meter = document.createElement("span"),
   widths = new Map();
 meter.style.cssText =
-  "position:absolute;visibility:hidden;white-space:pre;left:-9999px;top:0;font:900 100px/1 Anybody,Impact,sans-serif;letter-spacing:-0.015em";
+  "position:absolute;visibility:hidden;white-space:pre;left:-9999px;top:0;font:900 100px/1 Anybody,Impact,sans-serif;letter-spacing:0.012em";
 document.body.append(meter);
 function widthOf(t) {
   if (!widths.has(t)) {

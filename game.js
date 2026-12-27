@@ -1,7 +1,21 @@
 // ===== Spelregler, set och legs (ingen koppling till skärmen) =====
 const val = (d) => d.n * d.m,
-  lab = (d) => (!d.m ? "Miss" : d.n === 25 ? (d.m === 2 ? "Bull" : "25") : (d.m === 3 ? "T" : d.m === 2 ? "D" : "") + d.n);
-const same = (a, b) => a && b && a.n === b.n && a.m === b.m;
+  // d.v: en hel runda inskriven som en summa. v är antalet pilar, a hur många av dem som kastades mot en dubbel.
+  lab = (d) =>
+    d.v
+      ? d.m
+        ? String(d.n)
+        : d.n
+          ? "Tjock"
+          : "0"
+      : !d.m
+        ? "Miss"
+        : d.n === 25
+          ? d.m === 2
+            ? "Bull"
+            : "25"
+          : (d.m === 3 ? "T" : d.m === 2 ? "D" : "") + d.n;
+const same = (a, b) => a && b && a.n === b.n && a.m === b.m && (a.v || 0) === (b.v || 0) && a.a === b.a;
 const CN = [20, 19, 18, 17, 16, 15, 25];
 
 function newMatch({ game, out, names, needL, needS, start = 0, bots, focus, fl, cup, lu, team, net }) {
@@ -57,14 +71,15 @@ function calc(M, turns = M.turns) {
       marks = 0;
     for (const d of t.d) {
       if (end) break;
-      used++;
+      used += d.v || 1;
       if (X) {
         sum += val(d);
         p.rem -= val(d);
-        if (p.rem === 0 && (!dbl || d.m === 2)) {
+        if (d.v) end = true;
+        if (p.rem === 0 && (!dbl || d.m === 2 || d.v)) {
           win = t.p;
           end = true;
-        } else if (p.rem <= 0 || (dbl && p.rem === 1)) bust = end = true;
+        } else if (p.rem <= 0 || (dbl && p.rem === 1) || (d.v && !d.m && d.n)) bust = end = true;
       } else if (d.m && CN.includes(d.n)) {
         const a = Math.min(d.m, 3 - p.mk[d.n]),
           ex = d.m - a,
@@ -105,8 +120,17 @@ function outcome(M, w) {
 const pack = (turns) =>
   turns
     .filter((t) => t.d.length)
-    .map((t) => [t.p, t.d.map((d) => (d.c ? [d.n, d.m, +d.c[0].toFixed(3), +d.c[1].toFixed(3)] : [d.n, d.m]))]);
-const unpack = (T) => T.map(([p, d]) => ({ p, d: d.map(([n, m, x, y]) => ({ n, m, ...(x != null ? { c: [x, y] } : {}) })) }));
+    .map((t) => [
+      t.p,
+      t.d.map((d) =>
+        d.v ? [d.n, d.m, null, null, d.v, d.a ?? null] : d.c ? [d.n, d.m, +d.c[0].toFixed(3), +d.c[1].toFixed(3)] : [d.n, d.m],
+      ),
+    ]);
+const unpack = (T) =>
+  T.map(([p, d]) => ({
+    p,
+    d: d.map(([n, m, x, y, v, a]) => ({ n, m, ...(x != null ? { c: [x, y] } : {}), ...(v ? { v, ...(a != null ? { a } : {}) } : {}) })),
+  }));
 // Avsluta leget och gör i ordning nästa. Returnerar vad som hände.
 function advance(M, w) {
   const o = outcome(M, w);
@@ -203,6 +227,45 @@ function checkout(r, k, dbl) {
   return (memo[id] = res);
 }
 
+// ---------- Räkna per runda ----------
+// Går summan att få på tre pilar, och vad händer med den när spelaren har rem kvar?
+const NEVER = [163, 166, 169, 172, 173, 175, 176, 178, 179];
+function judge(v, rem, dbl) {
+  if (!(v >= 0 && v <= 180) || NEVER.includes(v)) return "no";
+  const left = rem - v;
+  if (left < 0 || (dbl && left === 1) || (!left && !checkout(rem, 3, dbl))) return "bust";
+  return left ? "ok" : "out";
+}
+// Hur många pilar kan ha kastats mot en dubbel? Går igenom alla sätt att få summan med u pilar.
+// how: "ok", "out" eller "bust". Svaret är de antal som är möjliga.
+const onDouble = (r) => r === 50 || (r <= 40 && r > 0 && r % 2 === 0),
+  VALUES = [0, ...new Set(DARTS.map(val))],
+  ways = {};
+function atDouble(rem, v, how, u = 3) {
+  const id = [rem, how === "bust" ? "" : v, how, u].join();
+  if (ways[id]) return ways[id];
+  const S = new Set();
+  const walk = (r, k, n) => {
+    const one = onDouble(r) ? 1 : 0;
+    if (r > 60 * k + 50 && how !== "ok") return;
+    for (const x of VALUES) {
+      const q = r - x,
+        last = k === 1;
+      if (how === "out" && last) {
+        if (!q && one) S.add(n + 1);
+      } else if (q < 0 || q === 1 || !q) {
+        // över, ett kvar eller noll utan dubbel
+        if (how === "bust") S.add(n + one);
+      } else if (!last) walk(q, k - 1, n + one);
+      else if (how === "ok" && q === rem - v) S.add(n + one);
+    }
+  };
+  walk(rem, u, 0);
+  return (ways[id] = [...S].sort());
+}
+// Minsta antal pilar för att gå ut
+const fewest = (rem, dbl) => [1, 2, 3].find((k) => checkout(rem, k, dbl));
+
 // ---------- Statistik ----------
 const BUCKETS = [
   ["0–39", 0],
@@ -260,9 +323,14 @@ function addLeg(a, R, leg, i) {
     BUCKETS.forEach(([, v], j) => r.sum >= v && (k = j));
     a.b[k]++;
     if (R.out === "double") {
-      // pil på dubbel: resten går att ta ut med en enda dubbel
+      // pil på dubbel: resten går att ta ut med en enda dubbel. För en inskriven runda har spelaren svarat själv.
+      const s = t.d[0]?.v ? t.d[0] : null;
+      if (s?.a != null) {
+        a.at += s.a;
+        if (c.win === i && r === c.rows.at(-1)) a.hit++;
+      }
       let rem = r.from;
-      for (const d of t.d.slice(0, r.used)) {
+      for (const d of s ? [] : t.d.slice(0, r.used)) {
         if (rem === 50 || (rem <= 40 && rem > 0 && rem % 2 === 0)) {
           const n = rem / 2,
             q = (a.dbl[n] ||= [0, 0]);

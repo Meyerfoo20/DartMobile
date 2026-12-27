@@ -21,6 +21,8 @@ let S = {
   modeL: 1, // leg i de andra spelen
   focus: 20, // numret i Skarpskytt
   cup: null, // pågående turnering
+  input: "sum", // utan kamera: sum = skriv rundans summa, dart = tryck in pil för pil
+  askDbl: true, // fråga hur många pilar som kastades mot en dubbel
   adj: [0, 0], // justering längs pilen i mm: vanlig avläsning, avläsning med skugga
 };
 try {
@@ -46,7 +48,7 @@ const show = (id) => {
 };
 const fl = (i) => S.match?.fl?.[i] ?? S.fl[S.match?.lu?.[i] ?? i] ?? i % FLIGHTS.length;
 // Mobilens egen list får samma färg som skärmen
-const tint = (el) => (document.querySelector('meta[name="theme-color"]').content = el ? getComputedStyle(el).backgroundColor : "#000000");
+const tint = (el) => (document.querySelector('meta[name="theme-color"]').content = el ? getComputedStyle(el).backgroundColor : "#0a0e2a");
 const segs = (opts, now) =>
   opts.map(([t, v]) => `<button data-v="${v}" aria-pressed="${String(now) === String(v)}">${t}</button>`).join("");
 
@@ -104,7 +106,7 @@ function after(d) {
   const c = calc(S.match),
     mode = MODES[S.match.game];
   render();
-  if (d && S.say.dart) Sound.say([Caller.dart(d)], lab(d));
+  if (d && !d.v && S.say.dart) Sound.say([Caller.dart(d)], lab(d));
   if (c.win >= 0) return winner(c);
   if ((c.X || mode) && c.lock && c.sum === 180) boom();
   armAuto(c);
@@ -164,7 +166,7 @@ async function clearBoard() {
   const r = await Vision.ask({ t: "bare" });
   if (r && crop) aim(r.gen);
 }
-function next(auto, empty) {
+function next(auto, empty, glued) {
   if (Net.remote) return Net.ask("nasta");
   const M = S.match,
     t = turn(),
@@ -181,7 +183,7 @@ function next(auto, empty) {
     if (empty || cam.hand) clearBoard();
     else skip = true;
   }
-  if (!bot) mark();
+  if (!bot && !glued) mark();
   closeup = null;
   $("shot").hidden = true;
   remember(t);
@@ -216,6 +218,8 @@ function undo() {
   won = false;
   save();
   render();
+  const c = calc(M);
+  if (c.win >= 0) winner(c); // en rättad vinst togs tillbaka
 }
 function winner(c) {
   if (won) return;
@@ -244,6 +248,7 @@ function winner(c) {
       ),
     top = solo && p.score > 0 && (!old || (mode.low ? p.score < old.best : p.score > old.best));
   $("wt").textContent = solo ? res[0] : n;
+  $("wpic").innerHTML = o.match && !solo ? pic("pokal", 328, 420) : dartPic(fl(w));
   $("wh").textContent = solo
     ? res[1]
     : o.match
@@ -282,8 +287,9 @@ function winner(c) {
     cup || (M.inCup && o.match) ? "Till turneringen" : solo ? "En gång till" : o.match ? "Returmatch" : o.set ? "Nästa set" : "Nästa leg";
   $("wstat").hidden = !o.match || cup || Net.remote;
   $("wend").textContent = Net.remote ? "Koppla från" : "Avsluta";
-  $("wfix").textContent = isBot(M, w) || isFar(M, w) ? "Fel poäng? Ändra ett kast" : "Fel poäng? Ändra sista pilen";
+  $("wfix").textContent = `Fel poäng? Ändra ${isBot(M, w) || isFar(M, w) ? "ett kast" : M.turns[c.ti].d[0]?.v ? "rundan" : "sista pilen"}`;
   $("winner").showModal();
+  $("winner").scrollTop = 0;
   fit($("wt"), $("wbox").clientWidth, Math.min(96, innerHeight * 0.11));
   tint($("winner"));
   keepScore();
@@ -372,13 +378,15 @@ $("winner").addEventListener("cancel", (e) => e.preventDefault());
 
 // ---------- Rita spelet ----------
 const tile = (d, ti, i, goal, now) =>
-  `<button class="dt ${d ? (d.q ? "q" : "") : goal ? "goal" : "e"} ${now ? "nx" : ""}" data-t="${ti}" data-i="${i}" aria-label="Pil ${i + 1}: ${d ? lab(d) + (d.q ? ", osäker" : "") + ". Ändra" : (goal ? "sikta på " + goalName(goal).toLowerCase() : "inte kastad") + ". Lägg till"}">${d ? lab(d) + (d.q ? "?" : "") : goal ? `<small>Sikta</small><span${goalName(goal).length > 4 ? ' class="lng"' : ""}>${goalName(goal)}</span>` : ""}</button>`;
+  `<button class="dt ${d ? (d.q ? "q" : d.v ? "v" : "") : goal ? "goal" : "e"} ${now ? "nx" : ""}" data-t="${ti}" data-i="${i}" aria-label="${d?.v ? "Runda" : `Pil ${i + 1}`}: ${d ? lab(d) + (d.q ? ", osäker" : "") + ". Ändra" : (goal ? "sikta på " + goalName(goal).toLowerCase() : "inte kastad") + ". Lägg till"}">${d ? lab(d) + (d.q ? "?" : "") : goal ? `<small>Sikta</small><span${goalName(goal).length > 4 ? ' class="lng"' : ""}>${goalName(goal)}</span>` : ""}</button>`;
 const dots = (v, of, w) =>
   `<i class="legs" role="img" aria-label="${v} av ${of} ${w}">${[...Array(of)].map((_, k) => `<u class="${k < v ? "w" : ""}"></u>`).join("")}</i>`;
 // Vunna leg som prickar, så länge de får plats
 const marks = (M, i) =>
   (M.needS > 1 ? `<b>${M.sets[i]}</b> set ` : "") +
   (M.needL > 1 ? (M.needL > 6 ? `<b>${M.legs[i]}</b> leg` : dots(M.legs[i], M.needL, "leg")) : "");
+// Vad som gäller, överst när man skriver själv
+const length = (M) => (M.needS > 1 ? `Först till ${M.needS} set` : M.needL > 1 ? `Först till ${M.needL} leg` : `${gname(M.game)}, ett leg`);
 let shown = "";
 function render() {
   const M = S.match;
@@ -406,7 +414,7 @@ function render() {
       P.innerHTML = M.names
         .map(
           (_, i) =>
-            `<section class="pn" data-p="${i}"><h2></h2><span class="mk"></span><small class="av"></small><button class="lr"></button><div class="big"></div><p class="tell"></p></section>`,
+            `<section class="pn" data-p="${i}"><h2></h2><span class="mk"></span><div class="big"></div><p class="tell"></p><dl><div><dt></dt><dd class="av"></dd></div><div><dt>Förra</dt><dd><button class="lr"></button></dd></div><div class="pd"><dt>Pilar</dt><dd class="dn"></dd></div></dl></section>`,
         )
         .join("");
     }
@@ -419,11 +427,12 @@ function render() {
       e.className = `pn f${fl(i)}${now ? " cur" : ""}`;
       put("h2", n);
       e.querySelector(".mk").innerHTML = mode?.lives ? dots(q.lives, mode.lives, "liv") : marks(M, i);
-      put(".av", mode ? q.sub : q.dn ? "Snitt " + nr((q.sc / q.dn) * 3) : "");
+      put("dt", mode ? "" : "Snitt");
+      put(".av", mode ? q.sub : q.dn ? nr((q.sc / q.dn) * 3) : "–");
+      put(".dn", q.dn);
       put(".big", mode ? q.big : q.rem);
       const l = L && (L.bust ? "tjock" : mode?.last ? mode.last(L) : minus(L.sum));
-      put(".lr", "Förra " + l);
-      e.querySelector(".lr").hidden = !L || l === "" || (now && many > 1);
+      put(".lr", l || "–");
       put(".tell", now ? (c.bust ? "Tjock!" : c.tell || "") : "");
     });
   } else {
@@ -448,9 +457,19 @@ function render() {
   // Pilarna: kastade, och vad du ska sikta på med dem som är kvar
   const go = mode ? c.goals : c.X && !c.lock && c.win < 0 && p.rem <= 170 ? checkout(p.rem, 3 - t.d.length, M.out === "double") : null,
     k = t.d.length;
-  $("darts").innerHTML =
-    [0, 1, 2].map((i) => tile(t.d[i], T, i, go?.[i - k], i === k && !c.lock)).join("") +
-    `<div id="sum"><b>${minus(c.sum)}</b><small>${c.X ? "summa" : mode?.sum || "poäng"}</small></div>`;
+  const pad = padOn(),
+    hand = pad && !bot && !far; // jag skriver själv: vägen ut i stället för tre pilrutor
+  $("play").classList.toggle("pad", pad);
+  $("pad").hidden = !pad;
+  $("field").hidden = $("btm").hidden = pad;
+  $("tosum").hidden = pad || !c.X || hasCam();
+  if (pad) drawPad(c);
+  $("darts").classList.toggle("line", hand);
+  if (hand) $("darts").innerHTML = drawSay(c, go);
+  else
+    $("darts").innerHTML =
+      [0, 1, 2].map((i) => tile(t.d[i], T, i, go?.[i - k], i === k && !c.lock)).join("") +
+      `<div id="sum"><b>${minus(c.sum)}</b><small>${c.X ? "summa" : mode?.sum || "poäng"}</small></div>`;
   paintBoard($("board"), {
     aim: mode ? c.aim || [] : go ? [go[0]] : [],
     shut: rows ? [] : ORDER.concat(25).filter((n) => !CN.includes(n) || (p.mk[n] >= 3 && c.P.every((q) => q.mk[n] >= 3))),
@@ -496,7 +515,8 @@ function render() {
     netBar();
     if (render.away && !bot && !far && stream) status("Din tur, kasta", "on");
     render.away = bot || far;
-    if (bot || far) status(M.names[c.p] + " kastar", "");
+    if (pad) status(length(M), "");
+    else if (bot || far) status(M.names[c.p] + " kastar", "");
     else if (Net.remote) status(...Net.stat);
     else if (!stream) status(HAND, "");
     if (rows) {
@@ -516,31 +536,23 @@ function render() {
 }
 // Dra ut siffrorna så att de fyller spelarens yta
 function sizes() {
-  const M = S.match,
-    P = $("panels");
-  if (!M || P.hidden) return;
-  const n = M.names.length,
-    W = P.clientWidth,
-    css = getComputedStyle(P),
-    band = parseFloat(css.getPropertyValue("--band")),
-    H = P.clientHeight - (n - 1) * band;
-  for (const e of P.children) {
+  if (!S.match || $("panels").hidden) return;
+  for (const e of $("panels").children) {
     const now = e.classList.contains("cur"),
-      say = e.querySelector(".tell").textContent;
-    fit(e.querySelector("h2"), now ? W * 0.5 : W * 0.3, now ? Math.min(26, H * 0.13) : 15, 110, 74);
-    const big = e.querySelector(".big");
-    if (now) fit(big, W - 28, H - Math.min(26, H * 0.13) - 44 - (say ? 44 : 0));
-    else fit(big, W * 0.26, Math.min(26, band * 0.5), 100);
+      name = e.querySelector("h2"),
+      big = e.querySelector(".big");
+    fit(name, name.clientWidth, now ? 15 : 14, 110, 70);
+    fit(big, big.clientWidth, big.clientHeight, 140, 64);
   }
 }
 function drawHist() {
   const M = S.match,
     c = calc(M);
   $("hl").innerHTML = c.rows
-    .filter((r) => M.turns[r.ti].d.length || r.ti === M.turns.length - 1)
+    .filter((r) => M.turns[r.ti].d.length || (r.ti === M.turns.length - 1 && !padOn()))
     .map(
       (r) =>
-        `<div class="f${fl(r.p)}"><span>${esc(M.names[r.p])}<small>${r.txt || (r.bust ? "Tjock" : r.sum + " poäng") + (c.X ? ", " + r.rem + " kvar" : "")}</small></span>${[0, 1, 2].map((i) => tile(M.turns[r.ti].d[i], r.ti, i)).join("")}</div>`,
+        `<div class="f${fl(r.p)}"><span>${esc(M.names[r.p])}<small>${r.txt || (r.bust ? "Tjock" : r.sum + " poäng") + (c.X ? ", " + r.rem + " kvar" : "")}</small></span>${(M.turns[r.ti].d[0]?.v ? [0] : [0, 1, 2]).map((i) => tile(M.turns[r.ti].d[i], r.ti, i)).join("")}</div>`,
     )
     .reverse()
     .join("");
@@ -559,6 +571,7 @@ function openEdit(ti, i) {
   et = ti;
   ei = Math.min(i, t.d.length);
   const d = t.d[ei];
+  if (t.d[0]?.v) return openSum(ti);
   if (!d && ti === S.match.turns.length - 1 && calc(S.match).lock) return;
   stopAuto();
   $("edit").className = "f" + fl(t.p);
@@ -791,7 +804,8 @@ function setDart(nw, ti = et, i = ei) {
   if ($("edit").open) $("edit").close();
   if (!t) return;
   const old = t.d[i];
-  if (Net.remote) return same(old, nw) && !old.q ? null : Net.ask("satt", { k: old?.k, ti, i, n: nw.n, m: nw.m, at: nw.at });
+  if (Net.remote)
+    return same(old, nw) && !old.q ? null : Net.ask("satt", { k: old?.k, ti, i, n: nw.n, m: nw.m, v: nw.v, b: nw.a, at: nw.at });
   if (same(old, nw)) {
     if (old.q) {
       mark();
@@ -804,7 +818,7 @@ function setDart(nw, ti = et, i = ei) {
   mark();
   const off = old?.c && old.r && !nw.at && nw.n ? gap(old.c, nw) : 0;
   if (!askTwist(old, nw, ti) && off > 6 && stream && crop && ti === M.turns.length - 1) recheck(old.k);
-  const d = { n: nw.n, m: nw.m, k: old?.k || ++kid };
+  const d = { n: nw.n, m: nw.m, k: old?.k || ++kid, ...(nw.v ? { v: nw.v, ...(nw.a != null ? { a: nw.a } : {}) } : {}) };
   if (old?.r) d.r = old.r;
   if (old?.raw) Object.assign(d, { raw: old.raw, lit: old.lit }, nw.at ? { at: nw.at.map((v) => +v.toFixed(4)) } : {});
   if (old?.c) d.c = nw.at ? [nw.at[0], nw.at[1], old.c[2], old.c[3]] : old.c;
@@ -819,12 +833,13 @@ function setDart(nw, ti = et, i = ei) {
   armAuto(c);
   const r = c.rows[ti];
   Sound.say(["corr", ...(r?.lock ? Caller.score(r.sum, r.bust) : [Caller.dart(d)])], "Correction. " + (r?.lock ? r.sum : lab(d)));
+  if (d.v && ti === M.turns.length - 1 && !notMe()) next(true, false, true); // en vinst som inte var det: nästa på tur
 }
 $("darts").onclick = $("hl").onclick = (e) => {
   const b = e.target.closest("button");
   if (b) openEdit(+b.dataset.t, +b.dataset.i);
 };
-$("panels").onclick = (e) => e.target.closest(".lr") && openHist();
+$("panels").onclick = (e) => e.target.closest(".pn") && openHist();
 function openHist() {
   $("hist").showModal();
   drawHist();
@@ -898,7 +913,7 @@ $("edit").addEventListener("close", () => {
   else if (c) armAuto(c);
 });
 for (const b of document.querySelectorAll("[data-close]")) b.onclick = () => b.closest("dialog").close();
-for (const i of ["edit", "hist", "sp", "menu", "player", "help", "cams", "pair"])
+for (const i of ["edit", "sume", "hist", "sp", "menu", "player", "help", "cams", "pair"])
   $(i).addEventListener("click", (e) => {
     if (e.target === $(i)) $(i).close();
   });
@@ -1112,6 +1127,8 @@ function openMenu() {
       .filter(Boolean)
       .join(", ") + (MODES[M.game] ? ". " + MODES[M.game].about : "");
   $("mcam").hidden = !stream;
+  $("mask").hidden = !padOn() || M.out !== "double";
+  $("mask").lastElementChild.textContent = S.askDbl === false ? "Av" : "På";
   $("mpair").hidden = !!M.net || Net.remote;
   $("mpair").firstChild.data = Net.hosting() && Net.live ? `${Net.far.name} är med` : "Koppla en mobil till";
   $("recal").hidden = $("msnd").hidden = Net.remote;
@@ -1179,7 +1196,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-27 o",
+const VERSION = "2026-12-27 p",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {

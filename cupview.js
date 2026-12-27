@@ -38,7 +38,7 @@ function drawCup(host) {
   $("cupb").innerHTML = S.cup ? cupView(S.cup) : cupForm(draft);
   const w = S.cup && cupWinner(S.cup);
   for (const e of $("cupb").querySelectorAll("[data-fit]"))
-    fit(e, e.parentElement.clientWidth - (w == null ? 32 : 140), w == null ? 34 : 64, 150, 74);
+    fit(e, e.parentElement.clientWidth - (w == null ? 36 : 174), w == null ? 30 : 48, 150, 74);
 }
 function cupForm(D) {
   const known = [...new Map(people().map((n) => [key(n), n])).values()].filter((n) => !D.players.some((p) => key(p.n) === key(n))),
@@ -92,7 +92,8 @@ function cupView(C) {
     P = (i) => (i == null ? "" : esc(C.P[i].n)),
     live = !$("play").hidden && !!stream;
   let top = "";
-  if (won != null) top = `<div class="cwin f${C.P[won].f}"><b data-fit>${P(won)}</b><p>vinner turneringen</p>${flight(C.P[won].f)}</div>`;
+  if (won != null)
+    top = `<div class="cwin f${C.P[won].f}"><b data-fit>${P(won)}</b><p>vinner turneringen</p>${pic("pokal", 328, 420)}</div>`;
   else {
     const now = C.now?.cup === next ? C.now : null, // matchen är pausad
       st = now && calc(now),
@@ -100,7 +101,7 @@ function cupView(C) {
       [f, g] = cupFlights(C, x);
     top = `<p class="cnow">${now ? "Pausad: " : "Nästa match: "}${(C.type === "ko" ? cupRound(C, x.r) : `Match ${C.m.filter((q) => q.w != null).length + 1} av ${C.m.length}`).toLowerCase()}</p>
       <div class="cvs"><div class="f${f}"><b data-fit>${P(x.a)}</b>${now ? `<small>${standing(now, st, 0)}</small>` : ""}</div><div class="f${g}"><b data-fit>${P(x.b)}</b>${now ? `<small>${standing(now, st, 1)}</small>` : ""}</div></div>
-      <div class="acts">${live ? '<button class="go" data-act="play">Spela matchen</button>' : `<button class="go" data-act="cam">${now ? "Fortsätt" : "Starta"} med kamera<small>Mobilen läser pilarna</small></button><button data-act="play">Räkna själv<small>Tryck in pilarna</small></button>`}</div>`;
+      <div class="acts">${live ? '<button class="go" data-act="play">Spela matchen</button>' : `<button class="go" data-act="cam">${now ? "Fortsätt" : "Starta"} med kamera<small>Mobilen läser pilarna</small></button><button data-act="play">${manual(C.game)}</button>`}</div>`;
   }
   const line = (x, q, i) =>
     `<span class="f${q == null ? 0 : C.P[q].f}${x.w != null && x.w === q ? " w" : ""}${q == null ? " no" : ""}"><b>${q == null ? "Väntar" : P(q)}</b><i>${x.s ? x.s[i] : ""}</i></span>`;
