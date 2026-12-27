@@ -1,5 +1,6 @@
 // ===== Spela online: två mobiler kopplas ihop med en kod =====
-// Mobilerna pratar direkt med varandra (WebRTC). PeerJS server används bara för att de ska hitta varandra.
+// Först provas direktkontakt (WebRTC, där PeerJS server hjälper mobilerna att hitta varandra). Går inte det spelas
+// matchen via servrarna i relay.js. Båda vägarna fungerar var för sig, och ingen av dem kräver samma nät.
 // Varje mobil äger sin spelares kast: bara den som kastar kan lägga till och ändra sina egna pilar.
 const Net = {
   on: false, // i ett rum eller en match
@@ -12,7 +13,6 @@ const Net = {
   peer: null,
   conn: null,
   opt: {}, // egen PeerServer: {host, port, path}
-  relays: undefined, // egna reservservrar, annars RELAYS
   id: (code) => "pilraknaren-" + code,
 
   load() {
@@ -34,30 +34,53 @@ const Net = {
     this.me = 0;
     const run = this.run,
       fixed = !!code;
+    Air.start();
+    if (fixed) {
+      this.code = code;
+      this.door();
+    }
     for (let i = 0; i < 20; i++) {
       const c = code || String(10000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90000)),
         err = await this.open(this.id(c)).catch((e) => e.type || e.message);
       if (run !== this.run) return;
-      if (!err) {
-        this.code = c;
-        this.peer.on("connection", (conn) => this.greet(conn));
-        return;
+      if (err === "unavailable-id") {
+        if (fixed) await new Promise((ok) => setTimeout(ok, 2500)); // servern minns den gamla anslutningen en stund
+        if (run !== this.run) return;
+        continue;
       }
-      if (err !== "unavailable-id") throw new Error(err);
-      if (fixed) await new Promise((ok) => setTimeout(ok, 2500)); // servern minns den gamla anslutningen en stund
+      // utan PeerJS går det att hitta varandra via servrarna i relay.js
+      if (err && !(await Air.ready())) throw new Error(err);
+      if (run !== this.run) return;
+      this.code = c;
+      if (!err) this.peer.on("connection", (conn) => this.answer(conn));
+      this.door();
+      return;
     }
-    throw new Error("unavailable-id");
+    if (!fixed) throw new Error("unavailable-id");
+  },
+  // Lyssna efter någon som kommer via servrarna, så länge vi inte redan har direktkontakt
+  door() {
+    const want = this.on && this.me === 0 && this.code && !(this.live && !this.conn.relay);
+    if (!want) {
+      this.ajar?.close();
+      this.ajar = null;
+    } else
+      this.ajar ||= new Door(this.code, (r) => {
+        this.answer(r);
+        setTimeout(() => this.conn !== r && r.close(), 40000);
+      });
   },
   async join(code) {
     this.reset();
     this.on = true;
     this.me = 1;
     this.code = code;
-    const run = this.run,
-      err = await this.open().catch((e) => e.type || e.message);
-    if (run !== this.run) return;
-    if (err) throw new Error(err);
-    await this.dial();
+    const run = this.run;
+    try {
+      await this.dial();
+    } catch (e) {
+      if (run === this.run) throw e;
+    }
   },
   open(id) {
     return this.load().then(
@@ -65,7 +88,7 @@ const Net = {
         new Promise((ok, no) => {
           this.peer?.destroy();
           const p = (this.peer = id ? new Peer(id, this.opt) : new Peer(this.opt)),
-            t = setTimeout(() => no(new Error("timeout")), 15000);
+            t = setTimeout(() => no(new Error("timeout")), 8000);
           p.on("open", () => (clearTimeout(t), ok()));
           p.on("error", (e) => {
             clearTimeout(t);
@@ -77,47 +100,54 @@ const Net = {
         }),
     );
   },
-  // Ring upp den som skapade rummet. Går det inte direkt inom några sekunder provas reservvägen samtidigt.
+  // Ring upp den som skapade rummet, på båda vägarna samtidigt. Direktkontakt är bäst och får några sekunders försprång.
   dial() {
+    this.stop?.();
     return new Promise((ok, no) => {
-      this.key ||= newKey();
-      const tries = [],
-        end = (e, conn) => {
-          clearTimeout(t);
-          clearTimeout(late);
-          this.fault = null;
-          for (const c of tries) if (c !== conn) c.close();
-          e ? no(new Error(e)) : ok();
-        },
-        go = (conn) => {
-          tries.push(conn);
-          conn.on("open", () => {
-            if (this.live) return;
-            this.use(conn);
-            end(null, conn);
-          });
-        },
-        t = setTimeout(() => end("timeout"), 22000);
-      this.fault = (e) => e === "peer-unavailable" && end(e);
-      go(this.peer.connect(this.id(this.code), { reliable: true, metadata: { k: this.key } }));
-      const late = setTimeout(() => go(new Relay(this.key, 1, this.relays)), this.far?.relay ? 300 : 4500);
+      const run = this.run,
+        from = Date.now(),
+        lead = this.far?.relay ? 0 : 4000,
+        tries = [];
+      let done = false,
+        there = false;
+      const end = (e, conn) => {
+        if (done) return;
+        done = true;
+        clearTimeout(t);
+        this.fault = this.stop = null;
+        knock.close();
+        for (const c of tries) if (c !== conn) c.close();
+        e ? no(new Error(e)) : ok();
+      };
+      const go = (conn, wait = 0) => {
+        if (done) return conn.close();
+        tries.push(conn);
+        conn.on("open", () =>
+          setTimeout(
+            () => {
+              if (done || run !== this.run || !conn.open) return;
+              this.use(conn);
+              end(null, conn);
+            },
+            Math.max(0, from + wait - Date.now()),
+          ),
+        );
+      };
+      const t = setTimeout(() => end(there || Air.pipes.some((q) => q.up) ? "timeout" : "network"), 26000);
+      this.stop = () => end("stopp");
+      const knock = new Knock(this.code, (r) => {
+        there = true;
+        go(r, lead);
+      });
+      // PeerJS vet om rummet finns. Gör det inte det får den andra vägen en stund på sig innan vi ger upp.
+      this.fault = (e) => e === "peer-unavailable" && setTimeout(() => there || end(e), 5000);
+      (async () => {
+        if (!this.peer || this.peer.destroyed || !this.peer.open) await this.open();
+        if (!done && run === this.run) go(this.peer.connect(this.id(this.code), { reliable: true }));
+      })().catch(() =>
+        setTimeout(() => there || end(Air.pipes.some((q) => q.up) ? "timeout" : "network"), Math.max(0, from + 14000 - Date.now())),
+      );
     });
-  },
-  // Någon ringer. Nyckeln till reservvägen följer med samtalet.
-  greet(conn) {
-    this.answer(conn);
-    const k = conn.metadata?.k;
-    if (!/^[0-9a-f]{32}$/.test(k || "")) return;
-    const run = this.run;
-    setTimeout(
-      () => {
-        if (run !== this.run || conn.open) return;
-        const r = new Relay(k, 0, this.relays);
-        this.answer(r);
-        setTimeout(() => this.conn !== r && r.close(), 25000);
-      },
-      this.far?.relay ? 300 : 3500,
-    );
   },
   // Bara en motståndare släpps in, och samma person får komma tillbaka
   answer(conn) {
@@ -144,17 +174,16 @@ const Net = {
     this.farAt = null;
     conn.on("data", (m) => this.conn === conn && this.got(m));
     conn.on("close", () => this.conn === conn && this.lost());
-    conn.on("again", () => {
-      this.hello(true);
-      this.push(true);
-      this.send({ t: "synka" });
-    });
     clearInterval(this.beat);
-    this.beat = setInterval(() => {
-      this.send({ t: "puls" });
-      if (Date.now() - this.seen > 10000) this.lost();
-    }, 3000);
+    this.beat = setInterval(
+      () => {
+        this.send({ t: "puls" });
+        if (Date.now() - this.seen > (conn.relay ? 17000 : 10000)) this.lost();
+      },
+      conn.relay ? 5000 : 3000,
+    );
     this.live = true;
+    this.door();
     this.hello(true);
     this.push(true);
     this.change();
@@ -172,6 +201,7 @@ const Net = {
     this.live = false;
     clearInterval(this.beat);
     c.close();
+    this.door();
     if (this.far && !this.match()) this.far.ready = false;
     this.change();
     if (this.me === 1) this.again();
@@ -182,8 +212,7 @@ const Net = {
     this.retry = setTimeout(async () => {
       if (run !== this.run || this.live || !this.on) return;
       try {
-        if (!this.peer || this.peer.destroyed || !this.peer.open) await this.open();
-        if (run === this.run) await this.dial();
+        await this.dial();
       } catch {
         if (run === this.run) this.again();
       }
@@ -210,12 +239,13 @@ const Net = {
     if (!this.on || document.hidden) return;
     const p = this.peer,
       run = this.run;
+    Air.wake();
     if (p && !p.destroyed && p.disconnected) p.reconnect();
     else if (this.me === 0 && this.code && p?.destroyed) {
       const err = await this.open(this.id(this.code)).catch((e) => e.type || e.message);
       if (run !== this.run) return;
       if (err) return setTimeout(() => run === this.run && this.wake(), 3000);
-      this.peer.on("connection", (conn) => this.greet(conn));
+      this.peer.on("connection", (conn) => this.answer(conn));
     }
     if (this.me === 1 && !this.live && this.far) this.again();
   },
@@ -223,8 +253,12 @@ const Net = {
     this.run = (this.run || 0) + 1;
     clearInterval(this.beat);
     clearTimeout(this.retry);
+    this.stop?.();
+    this.ajar?.close();
+    this.ajar = null;
+    Air.rest();
     const old = this.conn;
-    this.conn = this.far = this.set = this.fault = this.key = null;
+    this.conn = this.far = this.set = this.fault = null;
     this.on = this.live = this.ready = this.bye = false;
     this.code = this.sent = this.said = "";
     old?.close();

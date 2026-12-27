@@ -13,7 +13,7 @@ const WHY = {
   "peer-unavailable": "Det finns ingen öppen match med den koden. Kolla siffrorna, och att den andra har sidan uppe.",
   "browser-incompatible": "Webbläsaren klarar inte onlinespel. Prova Chrome eller Safari.",
   lib: "Onlinespelet gick inte att ladda. Kolla att du har internet.",
-  timeout: "Mobilerna fick ingen kontakt. Försök igen, eller prova att byta mellan wifi och mobildata.",
+  timeout: "Mobilerna fick ingen kontakt. Kolla att den andra har sidan uppe, och försök igen.",
 };
 async function connect(f, b) {
   if (b.disabled) return;
