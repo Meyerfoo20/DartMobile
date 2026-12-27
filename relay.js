@@ -276,12 +276,11 @@ class Relay {
     this.me = me;
     this.tick = setInterval(() => this.check(), 1000);
   }
-  // Den server som senast fungerade, annars någon annan som är uppe
+  // Den server som fungerar bäst just nu: den första som svarade, annars den som senast hördes
   best() {
     const now = Date.now(),
       ok = Air.pipes.filter((q) => q.up && now - q.bad > 60000);
-    if (ok.includes(this.q)) return this.q;
-    return ok.find((q) => q === this.last) || ok[0] || Air.pipes.find((q) => q.up);
+    return ok.find((q) => q === this.q) || ok.find((q) => q === this.last) || ok[0] || Air.pipes.find((q) => q.up);
   }
   check() {
     const now = Date.now();
@@ -296,6 +295,7 @@ class Relay {
     for (const w of this.wait) {
       const lost = w.q && (!w.q.up || w.q.bad > w.at); // servern försvann eller sa nej
       if (now - w.at < (lost ? 500 : Math.min(6000, 1500 + 600 * w.tries))) continue;
+      if (w.q === this.q) this.q = null; // den andra hör inte på den här servern längre, byt
       w.at = now;
       w.tries++;
       w.q = null;

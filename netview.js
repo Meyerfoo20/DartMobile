@@ -63,7 +63,7 @@ function drawRoom() {
       ? `Du är med i matchen hos ${far.name}`
       : "Ansluter …"
     : far
-      ? `${far.name} är med. Kod ${Net.code}`
+      ? `${R?.names[1] || far.name} är med. Kod ${Net.code}`
       : "Ge den här koden till den du ska möta";
   $("codeb").hidden = !!far || !host;
   $("codeb").textContent = Net.code;
