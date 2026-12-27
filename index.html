@@ -3,15 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Pilräknaren</title>
-<meta name="claude:search" content="Dartapp på svenska som räknar poängen automatiskt med mobilkameran. Man riktar mobilen mot darttavlan från valfri vinkel, sidan läser varje pil och en speaker ropar poängen. Varje spelare har en egen flight med färg och mönster som fyller skärmen när det är ens tur, och utan kamera skriver man rundans poäng på en knappsats med snabbknappar eller trycker på en ritad tavla. 301, 501, 701 och cricket med set och leg, åtta spel till som Runt klockan, Shanghai, Killer och Halvera, träning med Bob's 27, utgångar och skarpskytte, datormotståndare på sex nivåer, onlinematcher mellan två mobiler med en kod, turneringar för tre till åtta spelare, musik och statistik. Automatisk poängräknare, dart scorer.">
+<meta name="claude:search" content="Dartapp på svenska som räknar poängen automatiskt med mobilkameran. Man riktar mobilen mot darttavlan från valfri vinkel, sidan läser varje pil och en speaker ropar poängen. Allt ligger i en ljustunnel där poängen står i flytande krom och ljuset får färgen hos den som kastar. Utan kamera skriver man rundans poäng på en knappsats eller trycker på en ritad tavla. Har 301, 501, cricket, träning, datormotståndare, turneringar, onlinespel med kod och statistik.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#14120e">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preload" href="img/tavla.webp?3" as="image">
-<link rel="preload" href="font/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="preload" href="font/unbounded.woff2" as="font" type="font/woff2" crossorigin>
 <!-- ?v= gör att webbläsaren hämtar nya filer i stället för sparade. Ändra på alla ställen, och i VERSION i app.js, när något uppdateras. -->
-<link rel="stylesheet" href="style.css?v=2026-12-27r">
+<link rel="stylesheet" href="style.css?v=2026-12-28a">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -29,14 +28,16 @@
 <symbol id="i-pe" viewBox="0 0 24 24"><path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z"/></symbol>
 </svg>
 
+<canvas id="tunnel" aria-hidden="true"></canvas>
 <main id="setup">
   <p class="err" id="err" role="alert" hidden></p>
   <section class="page" id="v-home">
     <header id="head"><h1>Pilräknaren</h1><button class="ic" id="more" aria-label="Ljud"><svg><use href="#i-sp"/></svg></button></header>
+    <div id="hal"></div>
     <div id="tiles"></div>
     <p id="ver"></p>
   </section>
-  <section class="page" id="v-online" hidden><header class="ph pic"><button class="ic back" aria-label="Tillbaka"><svg><use href="#i-ba"/></svg></button><h2 data-big>Online</h2><img class="art" src="img/mobiler.webp?3" width="420" height="397" alt=""></header>
+  <section class="page" id="v-online" hidden><header class="ph"><button class="ic back" aria-label="Tillbaka"><svg><use href="#i-ba"/></svg></button><h2 data-big>Online</h2></header>
     <div id="onme"></div>
     <p class="err" id="onerr" role="alert" hidden></p>
     <button id="onroom"><b>Samma rum</b><small>En mobil filmar tavlan. På den andra ser ni poängen och kan ändra den.</small></button>
@@ -60,7 +61,7 @@
     </div>
   </section>
   <section class="page" id="v-list" hidden><header class="ph" id="listh"></header><div id="gl"></div></section>
-  <section class="page" id="v-cup" hidden><header class="ph pic"><h2 data-big>Turnering</h2><span class="art film guld" style="--n:15;aspect-ratio:254/300"><img src="img/guld.webp?3" width="3810" height="300" alt=""></span></header><div id="cuptab"></div></section>
+  <section class="page" id="v-cup" hidden><header class="ph"><h2 data-big>Turnering</h2></header><div id="cuptab"></div></section>
   <section class="page" id="stats" hidden><header class="ph"><h2 data-big>Statistik</h2></header><div id="stb"></div></section>
   <div id="startbar" hidden>
     <p class="err" id="need" role="status" hidden></p>
@@ -88,6 +89,7 @@
   <div id="top"><button id="stat" aria-live="polite">Tryck där pilen sitter</button><button class="ic" id="snd" aria-label="Ljud"><svg><use href="#i-sp"/></svg></button><button id="menub">Meny</button></div>
   <p id="netbar" role="status" hidden></p>
   <div id="panels"></div>
+  <div id="huge" aria-hidden="true"></div>
   <table id="cricket" hidden></table>
   <div id="darts"></div>
   <div id="field">
@@ -102,7 +104,7 @@
     <div id="keys" role="group" aria-label="Knappsats"></div>
   </div>
   <div id="btm"><button class="ic" id="tosum" aria-label="Skriv rundans summa i stället" hidden><svg><use href="#i-ke"/></svg></button><button id="undo">Ångra</button><button id="miss">Miss</button><button id="next"></button></div>
-  <div id="boom" aria-hidden="true" hidden><i><img src="img/kast.webp?3" alt=""><img src="img/kast.webp?3" alt=""><img src="img/kast.webp?3" alt=""></i><b>180</b></div>
+  <div id="boom" aria-hidden="true" hidden><i><img src="img/kast.webp?4" alt=""><img src="img/kast.webp?4" alt=""><img src="img/kast.webp?4" alt=""></i><b>180</b></div>
 </section>
 
 <dialog id="player"><header><h2 id="plt">Spelare</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
@@ -116,8 +118,8 @@
 <dialog id="cup"><header><h2>Turnering</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="cupb"></div></dialog>
 <dialog id="help"><header><h2>Så ställer du mobilen</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
   <svg viewBox="0 0 360 170" role="img" aria-label="Uppifrån: mobilen kan stå till vänster, rakt framför eller till höger om tavlan">
-    <path d="M0 0H360V12H0Z" class="wall"/><path d="M140 12H220V20H140Z" fill="#e5172f"/>
-    <g fill="#ffd43b" opacity=".2"><path d="M62 62L140 20H220Z"/><path d="M180 126L140 20H220Z"/><path d="M292 86L140 20H220Z"/></g>
+    <path d="M0 0H360V12H0Z" class="wall"/><path d="M140 12H220V20H140Z" fill="#ff2f86"/>
+    <g fill="#8f7bff" opacity=".35"><path d="M62 62L140 20H220Z"/><path d="M180 126L140 20H220Z"/><path d="M292 86L140 20H220Z"/></g>
     <g fill="#fff"><rect x="-15" y="-5" width="30" height="10" rx="2.500" transform="translate(60 65) rotate(66)"/><rect x="165" y="125" width="30" height="10" rx="2.500"/><rect x="-15" y="-5" width="30" height="10" rx="2.500" transform="translate(296 90) rotate(-55)"/></g>
     <g fill="#fff" font-size="14" font-weight="600"><text x="18" y="106">Från sidan</text><text x="180" y="156" text-anchor="middle">Framifrån</text><text x="268" y="128">Snett</text></g>
   </svg>
@@ -170,31 +172,32 @@
 <dialog id="winner"><div id="rain" aria-hidden="true"></div><div id="wbox"><div id="wpic" aria-hidden="true"></div><h2 id="wt"></h2><h3 id="wh"></h3><p id="ws"></p><div id="wb"></div></div><div class="acts"><button class="go" id="again">Nästa leg</button><button id="wfix">Fel poäng? Ändra sista pilen</button><button id="wstat" hidden>Statistik</button><button id="wend">Avsluta</button></div></dialog>
 <dialog id="onematch"><header><h2 id="mt"></h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="mb"></div></dialog>
 
-<script src="vision.js?v=2026-12-27r"></script>
-<script src="engine.js?v=2026-12-27r"></script>
-<script src="game.js?v=2026-12-27r"></script>
-<script src="board.js?v=2026-12-27r"></script>
-<script src="modes.js?v=2026-12-27r"></script>
-<script src="bot.js?v=2026-12-27r"></script>
-<script src="store.js?v=2026-12-27r"></script>
-<script src="stats.js?v=2026-12-27r"></script>
-<script src="audio.js?v=2026-12-27r"></script>
-<script src="nostr.js?v=2026-12-27r"></script>
-<script src="relay.js?v=2026-12-27r"></script>
-<script src="net.js?v=2026-12-27r"></script>
-<script src="cup.js?v=2026-12-27r"></script>
-<script src="app.js?v=2026-12-27r"></script>
-<script src="liv.js?v=2026-12-27r"></script>
-<script src="vakt.js?v=2026-12-27r"></script>
-<script src="pad.js?v=2026-12-27r"></script>
-<script src="cupview.js?v=2026-12-27r"></script>
-<script src="netview.js?v=2026-12-27r"></script>
-<script src="room.js?v=2026-12-27r"></script>
-<script src="lobby.js?v=2026-12-27r"></script>
+<script src="vision.js?v=2026-12-28a"></script>
+<script src="engine.js?v=2026-12-28a"></script>
+<script src="game.js?v=2026-12-28a"></script>
+<script src="board.js?v=2026-12-28a"></script>
+<script src="modes.js?v=2026-12-28a"></script>
+<script src="bot.js?v=2026-12-28a"></script>
+<script src="store.js?v=2026-12-28a"></script>
+<script src="stats.js?v=2026-12-28a"></script>
+<script src="audio.js?v=2026-12-28a"></script>
+<script src="nostr.js?v=2026-12-28a"></script>
+<script src="relay.js?v=2026-12-28a"></script>
+<script src="net.js?v=2026-12-28a"></script>
+<script src="cup.js?v=2026-12-28a"></script>
+<script src="app.js?v=2026-12-28a"></script>
+<script src="tunnel.js?v=2026-12-28a"></script>
+<script src="liv.js?v=2026-12-28a"></script>
+<script src="vakt.js?v=2026-12-28a"></script>
+<script src="pad.js?v=2026-12-28a"></script>
+<script src="cupview.js?v=2026-12-28a"></script>
+<script src="netview.js?v=2026-12-28a"></script>
+<script src="room.js?v=2026-12-28a"></script>
+<script src="lobby.js?v=2026-12-28a"></script>
 <script>
 // Har webbläsaren ändå blandat gamla och nya filer? Hämta sidan igen, en gång.
 {
-  const v = "2026-12-27 r";
+  const v = "2026-12-28 a";
   if (typeof VERSION !== "string" || VERSION !== v || !$("setup").className)
     try {
       if (sessionStorage.getItem("hämtad") !== v) {

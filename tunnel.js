@@ -3,7 +3,7 @@
 const Tunnel = (() => {
   const ATLAS = {
     w: 1280,
-    h: 1248,
+    h: 1648,
     c: {
       0: [0, 0, 256, 224, 0.7305],
       1: [256, 0, 256, 224, 0.4187],
@@ -21,6 +21,8 @@ const Tunnel = (() => {
       Turnering: [0, 848, 1020, 200, 0.8688],
       Träna: [0, 1048, 620, 200, 0.8813],
       Vinst: [620, 1048, 560, 200, 0.8758],
+      Statistik: [0, 1248, 840, 200, 0.9695],
+      "Välj spel": [0, 1448, 900, 200, 0.8458],
     },
   };
   const FLOOR = -1.6,
@@ -28,14 +30,23 @@ const Tunnel = (() => {
     FIRST = 4.2,
     ARCHES = 11;
   const N = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
-  // två färger per spelläge: närmast och längst in
-  const HUES = [
-    ["#3f9bff", "#ff2f93"],
-    ["#8b5cff", "#ff7a3d"],
-    ["#19d3c5", "#5b5bff"],
-    ["#ff4f9a", "#ffc24a"],
-    ["#ffb02e", "#ff2f6b"],
-  ].map((p) => p.map(rgb));
+  // två färger per sida: närmast och längst in
+  const PAGE = [
+      ["#3f9bff", "#ff2f93"],
+      ["#8b5cff", "#ff7a3d"],
+      ["#19d3c5", "#5b5bff"],
+      ["#ff4f9a", "#ffc24a"],
+      ["#ffb02e", "#ff2f6b"],
+    ].map((p) => p.map(rgb)),
+    // spelarnas flights: röd, blå, gul, grön, rosa och vit
+    TURN = [
+      ["#ff2f55", "#ff8a3d"],
+      ["#3f78ff", "#c04bff"],
+      ["#ffc02a", "#ff5fa0"],
+      ["#14cf9c", "#3fa8ff"],
+      ["#ff62b8", "#8b5cff"],
+      ["#e9e2ff", "#6f7dff"],
+    ].map((p) => p.map(rgb));
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let gl, cv, P, G, T, vp, eye, W, H, dpr, last, raf;
   let pos = 0,
@@ -182,7 +193,7 @@ void main(){ float r=length(vU*2.-1.)*1.6; float d=abs(r-1.045); float g=exp(-d*
       HEAD +
       FADE +
       CHROME +
-      `in vec3 vP,vN; in vec2 vU; out vec4 o; uniform sampler2D uTex; uniform vec4 uCa,uCb; uniform float uT,uSide,uK,uAl; uniform mat4 uM2;
+      `in vec3 vP,vN; in vec2 vU; out vec4 o; uniform sampler2D uTex; uniform vec4 uCa,uCb; uniform float uT,uSide,uK,uAl,uLit; uniform mat4 uM2;
 vec3 cell(vec4 c, vec2 u){ if(c.z<=0.||u.x<0.||u.y<0.||u.x>1.||u.y>1.)return vec3(.5,.5,0.); return texture(uTex,c.xy+u*c.zw).rgb; }
 void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
   u+=m*.045*vec2(sin(u.y*13.+uTime*7.),sin(u.x*11.-uTime*6.));
@@ -195,7 +206,7 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
   vec3 V=normalize(vP-uEye);
   if(uSide>.5){ if(sd<.5||al<uAl*.6)discard; n=normalize(vec3(g.xy+1e-4,.12)); }
   n=normalize(mat3(uM2)*n); if(uMir>.5)n.y=-n.y;
-  float f=pow(1.-clamp(dot(n,-V),0.,1.),3.); vec3 c=env(reflect(V,n)); c+=f*.45; if(uSide>.5)c*=.42;
+  float f=pow(1.-clamp(dot(n,-V),0.,1.),3.); vec3 c=env(reflect(V,n)); c+=f*.45; c=mix(c,vec3(.93,.92,1.),uLit*(.35+.65*max(n.z,0.))); if(uSide>.5)c*=.42;
   o=vec4(done(c*uK*mir(vP)*fog(vP)),al); }`,
   };
 
@@ -487,15 +498,14 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
     gl = get();
     if (!gl) throw new Error("Ingen 3D i den här webbläsaren");
     const im = new Image();
-    im.src = "krom.webp?1";
+    im.src = "img/krom.webp?4";
     await Promise.all([im.decode(), document.fonts.load("700 40px Unbounded", "20")]);
     T0.krom = im;
     build();
     canvas.addEventListener("webglcontextlost", (e) => (e.preventDefault(), cancelAnimationFrame(raf), (raf = 0)));
-    canvas.addEventListener("webglcontextrestored", () => (build(), wake()));
-    colNow = HUES[0].map((c) => c.slice());
+    canvas.addEventListener("webglcontextrestored", () => (build(), size(), wake()));
+    colNow = PAGE[0].map((c) => c.slice());
     dpr = Math.min(devicePixelRatio || 1, 2);
-    addEventListener("resize", size);
     size();
     scene({}, 0);
     document.addEventListener("visibilitychange", () => (document.hidden ? (cancelAnimationFrame(raf), (raf = 0)) : wake()));
@@ -503,10 +513,26 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
       if (e.gamma == null) return;
       tiltTo = [clamp(e.gamma / 35, -1, 1), clamp(((e.beta || 50) - 50) / 40, -1, 1)];
     });
+    ready = true;
     wake();
   }
+  // Kör slingan bara när den behövs: still = rita om enbart när något ändras
+  let still = false,
+    shut = false,
+    ready = false,
+    roll3 = 0,
+    fps = 60;
+  const moving = () =>
+    tw < 1 ||
+    fly > 0 ||
+    flash > 0 ||
+    Math.abs(speed) > 0.05 ||
+    word?.t < 1 ||
+    slots.some((s) => s.t < 1) ||
+    darts.some((d) => d.t < 1) ||
+    colNow.some((c, i) => c.some((x, k) => Math.abs(x - (turn || PAGE[hue])[i][k]) > 0.004));
   function wake() {
-    if (raf || document.hidden) return;
+    if (raf || shut || !ready || document.hidden) return;
     last = performance.now();
     raf = requestAnimationFrame(frame);
   }
@@ -516,23 +542,28 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
   }
-
-  let fps = 60;
   function frame(now) {
-    raf = requestAnimationFrame(frame);
-    const real = (now - last) / 1000;
+    raf = 0;
+    if (shut || gl.isContextLost()) return;
+    const real = (now - last) / 1000,
+      busy = moving();
+    // när bara kromet rinner räcker trettio bilder i sekunden
+    if (!busy && !calm && !still && real < 0.03) return (raf = requestAnimationFrame(frame));
     last = now;
-    fps = mix(fps, 1 / Math.max(real, 0.001), 0.05);
-    // orkar mobilen inte med ritar vi färre punkter i stället för att hacka
-    if (real > 0.024 && real < 0.2) slow++;
-    else slow = Math.max(0, slow - 0.5);
-    if (slow > 40 && dpr > 1) {
-      dpr = Math.max(1, dpr - 0.35);
-      slow = 0;
-      size();
+    if (busy) {
+      fps = mix(fps, 1 / Math.max(real, 0.001), 0.05);
+      // orkar mobilen inte med ritar vi färre punkter i stället för att hacka
+      if (real > 0.024 && real < 0.2) slow++;
+      else slow = Math.max(0, slow - 0.5);
+      if (slow > 40 && dpr > 1) {
+        dpr = Math.max(1, dpr - 0.35);
+        slow = 0;
+        size();
+      }
     }
     step(Math.min(real, 0.05));
     render();
+    if (busy || !(still || calm)) raf = requestAnimationFrame(frame);
   }
 
   function step(dt) {
@@ -549,8 +580,8 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
     const sway = calm ? 0 : 1;
     tilt[0] += (tiltTo[0] + sway * 0.16 * Math.sin(time * 0.5) - tilt[0]) * 0.08;
     tilt[1] += (tiltTo[1] + sway * 0.1 * Math.sin(time * 0.37) - tilt[1]) * 0.08;
-    const aim = turn || HUES[hue];
-    colNow = colNow.map((c, i) => mix3(c, aim[i], 1 - Math.exp(-dt * 5)));
+    const aim = turn || PAGE[hue];
+    colNow = colNow.map((c, i) => mix3(c, aim[i], calm ? 1 : 1 - Math.exp(-dt * 5)));
     for (const s of slots) if (s.t < 1 && time > s.at) s.t = Math.min(1, s.t + dt / 0.55);
     for (const d of darts) d.t = Math.min(1, d.t + dt / 0.34);
     if (word) word.t = Math.min(1, word.t + dt / 0.6);
@@ -575,7 +606,8 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
       cy,
       z,
       r: ((q.r || 0) * z) / F,
-      eye: q.base == null ? q.eye || 0 : FLOOR + ((q.base - cy) / F) * NUMZ,
+      // tavlan får aldrig gå ner genom golvet
+      eye: q.base == null ? Math.max(0, ((q.r || 0) * z) / F - 1.45) : FLOOR + ((q.base - cy) / F) * NUMZ,
       wide: q.wide || 1,
       tall: q.tall || 1,
       num: q.numW ? 1 : 0,
@@ -583,14 +615,17 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
       numH: ((q.numH || 90) / F) * NUMZ,
       k: q.k ?? 1,
       orb: q.orb || 0,
+      lit: q.lit || 0,
     };
   }
   function scene(q, dur = 0.9) {
+    still = !!q.still;
     B0 = solve(q);
     A = S || B0;
     tw = calm || !dur || !S ? 1 : 0;
     twDur = dur || 1;
     if (tw === 1) S = { ...B0 };
+    wake();
   }
   function blend(dt) {
     if (tw >= 1) return;
@@ -605,7 +640,7 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
       l = lens(FOV, W / H, 0.2, 60);
     // tunnelns mitt läggs där sidan vill ha den
     l[8] = -((S.cx / W) * 2 - 1);
-    l[9] = -(1 - (S.cy / H) * 2);
+    l[9] = -(1 - ((S.cy - roll3) / H) * 2);
     const turnM = place(0, 0, 0, 1, 1, 1, -tilt[1] * 0.014, tilt[0] * 0.03, tilt[0] * 0.008);
     vp = mul(mul(l, turnM), place(-eye[0] + kick, -eye[1], 0));
   }
@@ -637,6 +672,7 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
     f1("uT", s.t || 0);
     f1("uAl", s.al ?? 1);
     f1("uK", s.k || 1);
+    f1("uLit", s.lit || 0);
     const lay = mir ? 1 : s.al < 0.98 ? 1 : 7;
     for (let i = lay - 1; i >= 0; i--) {
       f1("uSide", i ? 1 : 0);
@@ -671,6 +707,7 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
         t: s.t >= 1 ? 1 : ease(clamp(s.t)),
         al: 1,
         deep: 0.18,
+        lit: S.lit,
         ry: -0.08 + tilt[0] * 0.2,
         rx: -tilt[1] * 0.1,
       };
@@ -807,10 +844,7 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
   const cellOf = (ch) => (ch === " " ? null : ATLAS.c[ch]);
   function number(n) {
     const s = String(n).padStart(3, " ");
-    if (!slots.length) {
-      slots = [...s].map((c) => ({ ch: c, a: cellOf(c), b: cellOf(c), t: 1, at: 0 }));
-      return;
-    }
+    if (!slots.length) slots = [...s].map((c) => ({ ch: c, a: cellOf(c), b: cellOf(c), t: 1, at: 0 }));
     [...s].forEach((c, i) => {
       const q = slots[i];
       if (q.ch === c) return;
@@ -820,53 +854,79 @@ void main(){ vec2 u=vec2(vU.x,1.-vU.y); float m=4.*uT*(1.-uT);
       q.t = calm ? 1 : 0;
       q.at = time + (2 - i) * 0.07;
     });
+    wake();
   }
   return {
     start,
-    number,
+    size,
     scene,
-    // åk n portar framåt (eller bakåt) och byt färg
-    go(n, h, dur = 0.9) {
-      if (h != null) hue = h;
+    number,
+    has: (n) => !!ATLAS.c[n] && n.length > 1,
+    // åk n portar framåt (eller bakåt)
+    go(n, dur = 0.9) {
       if (calm || !n) return;
       flyFrom = pos;
       goal = Math.round(pos + n);
       fly = 1;
       flyDur = dur;
+      wake();
     },
-    turn: (i) => (turn = i == null ? null : [HUES[0], HUES[3]][i].slice()),
-    // punkten på skärmen → millimeter från tavlans mitt
-    aim(x, y) {
-      const B = board(),
-        c = project(B.x, B.y, B.z),
-        e = project(B.x + B.r, B.y, B.z),
-        k = 225 / (e[0] - c[0]);
-      return [(x - c[0]) * k, (c[1] - y) * k];
-    },
-    boardAt() {
-      const B = board(),
-        c = project(B.x, B.y, B.z);
-      return [c[0], c[1], project(B.x + B.r, B.y, B.z)[0] - c[0]];
-    },
-    throwAt(x, y) {
+    // sidans färger, eller färgerna på spelaren som kastar
+    page: (h) => ((hue = h), (turn = null), wake()),
+    turn: (k) => ((turn = TURN[k]), wake()),
+    kast(x, y) {
       darts.push({ x, y, t: calm ? 1 : 0, at: time, fx: (Math.random() - 0.5) * 0.8, roll: Math.random() * 1.2 });
+      wake();
     },
-    lift: () => (darts = []),
-    light: (n, ring) => (hit = { n: ring > 4 ? 0 : N.indexOf(n), ring, t: 1 }),
-    blast: (k = 1) => (flash = calm ? 0 : k),
+    lift: () => ((darts = []), wake()),
+    blast: (k = 1) => ((flash = calm ? 0 : k), wake()),
     // kromord mitt i (x, y), högst w brett och h högt
-    say: (n, x, y, w, h) => (word = n && ATLAS.c[n] ? { n, x, y, w, h, t: calm ? 1 : 0 } : null),
-    clear: () => (slots = []),
+    say(n, x, y, w, h) {
+      if (!n || !ATLAS.c[n]) word = null;
+      else word = { n, x, y, w, h, t: calm || word?.n === n ? 1 : 0 };
+      wake();
+    },
+    clear: () => ((slots = []), wake()),
+    scroll(y) {
+      roll3 = Math.min(y, H);
+      wake();
+    },
+    // vila: något annat täcker skärmen
+    rest(on) {
+      shut = on;
+      if (!on) wake();
+    },
+    // lämna tillbaka grafikminnet, så att kameran får det
+    off(on) {
+      if (on === shut && on === gl.isContextLost()) return;
+      const x = gl.getExtension("WEBGL_lose_context") || Tunnel.x;
+      Tunnel.x = x;
+      shut = on;
+      if (on) {
+        x?.loseContext();
+        cv.width = cv.height = 1;
+      } else if (gl.isContextLost()) x?.restoreContext();
+      else wake();
+    },
     get fps() {
       return fps;
     },
     get dpr() {
       return dpr;
     },
+    get text() {
+      return slots
+        .map((q) => q.ch)
+        .join("")
+        .trim();
+    },
+    get dull() {
+      return !raf;
+    },
     // för provbilder: stega klockan för hand
     test(dt, n = 1) {
       cancelAnimationFrame(raf);
-      raf = 1;
+      raf = 0;
       for (let i = 0; i < n; i++) step(dt);
       render();
       gl.finish();

@@ -45,10 +45,11 @@ const save = () => {
 const show = (id) => {
   ["setup", "calib", "play"].forEach((s) => ($(s).hidden = s !== id));
   Net.tell();
+  scen();
 };
 const fl = (i) => S.match?.fl?.[i] ?? S.fl[S.match?.lu?.[i] ?? i] ?? i % FLIGHTS.length;
 // Mobilens egen list får samma färg som skärmen
-const tint = (el) => (document.querySelector('meta[name="theme-color"]').content = el ? getComputedStyle(el).backgroundColor : "#14120e");
+const tint = (el) => (document.querySelector('meta[name="theme-color"]').content = el?.id === "calib" ? "#120a26" : "#000000");
 const segs = (opts, now) =>
   opts.map(([t, v]) => `<button data-v="${v}" aria-pressed="${String(now) === String(v)}">${t}</button>`).join("");
 
@@ -158,7 +159,8 @@ function boom() {
   const b = $("boom");
   b.hidden = false;
   b.className = "f" + fl(calc(S.match).p);
-  fit(b.querySelector("b"), innerWidth * 0.94, innerHeight * 0.44);
+  fit(b.querySelector("b"), Math.min(innerWidth * 0.84, 620), innerHeight * 0.3);
+  if (D3.on) Tunnel.blast(1.5);
   clearTimeout(boom.t);
   boom.t = setTimeout(() => (b.hidden = true), 2300);
 }
@@ -252,7 +254,7 @@ function winner(c) {
       ),
     top = solo && p.score > 0 && (!old || (mode.low ? p.score < old.best : p.score > old.best));
   $("wt").textContent = solo ? res[0] : n;
-  $("wpic").innerHTML = o.match && !solo ? film("guld", 254, 15) : dartPic(fl(w));
+  $("wpic").innerHTML = o.match && !solo ? film("guld", 253, 15) : dartPic(fl(w));
   $("wh").textContent = solo
     ? res[1]
     : o.match
@@ -293,8 +295,9 @@ function winner(c) {
   $("wend").textContent = Net.remote ? "Koppla från" : "Avsluta";
   $("wfix").textContent = `Fel poäng? Ändra ${isBot(M, w) || isFar(M, w) ? "ett kast" : M.turns[c.ti].d[0]?.v ? "rundan" : "sista pilen"}`;
   $("winner").showModal();
+  if (D3.on) Tunnel.blast(1.6);
   $("winner").scrollTop = 0;
-  fit($("wt"), $("wbox").clientWidth, Math.min(96, innerHeight * 0.11));
+  fit($("wt"), $("wbox").clientWidth - (o.match && !solo ? 150 : 40), Math.min(64, innerHeight * 0.075)); // pokalen står till höger om namnet
   tint($("winner"));
   keepScore();
   solo ? Caller.result(p.score, top && old) : Caller.win(M, w, o);
@@ -458,6 +461,8 @@ function render() {
       CN.map((n) => row(n === 25 ? "Bull" : n, (q) => mk[q.mk[n]], c.P.every((q) => q.mk[n] >= 3) ? "out" : "")).join("") +
       row("Poäng", (q) => q.pts, "t");
   }
+  // Den som kastar har sin poäng stort mitt på sidan
+  $("huge").textContent = !rows ? "" : mode ? p.big : p.rem;
   // Pilarna: kastade, och vad du ska sikta på med dem som är kvar
   const go = mode ? c.goals : c.X && !c.lock && c.win < 0 && p.rem <= 170 ? checkout(p.rem, 3 - t.d.length, M.out === "double") : null,
     k = t.d.length;
@@ -540,14 +545,17 @@ function render() {
 }
 // Dra ut siffrorna så att de fyller spelarens yta
 function sizes() {
-  if (!S.match || $("panels").hidden) return;
+  if (!S.match || $("panels").hidden) return scen();
   for (const e of $("panels").children) {
     const now = e.classList.contains("cur"),
       name = e.querySelector("h2"),
       big = e.querySelector(".big");
-    fit(name, name.clientWidth, now ? 15 : 14, 110, 70);
-    fit(big, big.clientWidth, big.clientHeight, 140, 64, wideOf(big));
+    fit(name, name.clientWidth, 11.5);
+    fit(big, big.clientWidth, big.clientHeight, wideOf(big));
   }
+  const h = $("huge");
+  fit(h, Math.min(h.clientWidth, 640) - 24, h.clientHeight * 0.66);
+  scen();
 }
 function drawHist() {
   const M = S.match,
@@ -1189,7 +1197,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-27 r",
+const VERSION = "2026-12-28 a",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -2323,7 +2331,9 @@ async function react(r) {
   }
 }
 addEventListener("resize", () => {
+  D3.on && Tunnel.size();
   if (!$("calib").hidden) draw();
   if (!$("play").hidden) sizes();
   if (!$("setup").hidden) fitNames();
+  scen(true);
 });

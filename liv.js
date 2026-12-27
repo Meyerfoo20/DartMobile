@@ -51,19 +51,20 @@ const wideOf = (el) => rolls.get(el)?.wide;
 
 // ---------- Rundan smäller in över spelarens fält ----------
 function burst(c) {
-  const box = $("panels").children[c.p];
+  const box = $("huge").offsetHeight > 56 ? $("huge") : $("panels").children[c.p];
   if (calm.matches || $("play").hidden || $("panels").hidden || !box || c.win >= 0 || !Number.isFinite(c.sum)) return;
   const r = box.getBoundingClientRect(),
     d = document.createElement("div");
   d.className = `smack f${fl(c.p)}${c.bust ? " bust" : c.sum >= 100 ? " stor" : ""}`;
   d.ariaHidden = "true";
   d.textContent = c.bust ? "Tjock" : minus(c.sum);
-  const size = Math.min(c.bust ? 62 : c.sum >= 100 ? 118 : 84, (r.width * 1.3) / d.textContent.length);
-  d.style.cssText = `font-size:${size}px;left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px`;
+  const size = Math.min(c.bust ? 44 : c.sum >= 100 ? 74 : 56, (r.width * 1.1) / d.textContent.length);
+  d.style.cssText = `font-size:${size}px;left:${r.left + r.width / 2}px;top:${r.top + r.height * (box.id ? 0.16 : 0.5)}px`;
   $("play").append(d);
   setTimeout(() => d.remove(), 950);
+  if (c.sum >= 100 && D3.on) Tunnel.blast(0.6);
   if (c.bust)
-    box.animate(
+    $("panels").children[c.p].animate(
       [0, -9, 8, -6, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })),
       { duration: 380, easing: "linear" },
     );
@@ -71,71 +72,76 @@ function burst(c) {
     $("panels").animate([{ transform: "scale(1.035)" }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)" });
 }
 
-// ---------- Startsidans tavla ----------
-// Pilens duns: ett kort brus och en låg ton. Aldrig när kameran är igång, och bara om något ljud är påslaget.
-function thud() {
-  if (stream || !(S.voice || S.crowd)) return;
-  try {
-    const C = Sound.ctx || (thud.c ||= new (window.AudioContext || window.webkitAudioContext)()),
-      t = C.currentTime + 0.01,
-      g = C.createGain(),
-      o = C.createOscillator(),
-      n = C.createBufferSource(),
-      b = C.createBuffer(1, C.sampleRate * 0.05, C.sampleRate),
-      f = C.createBiquadFilter(),
-      q = C.createGain();
-    if (C.state !== "running") C.resume().catch(() => {});
-    b.getChannelData(0).forEach((_, i, d) => (d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3));
-    n.buffer = b;
-    f.type = "bandpass";
-    f.frequency.value = 1500;
-    q.gain.value = 0.7;
-    o.frequency.setValueAtTime(170, t);
-    o.frequency.exponentialRampToValueAtTime(55, t + 0.1);
-    g.gain.setValueAtTime(0.75, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-    o.connect(g).connect(C.destination);
-    n.connect(f).connect(q).connect(C.destination);
-    o.start(t);
-    n.start(t);
-    o.stop(t + 0.16);
-  } catch {}
+// ---------- Tunneln bakom sidorna ----------
+// Sidan lämnar tomma ytor (#hal, rubrikerna och #huge) och 3D-delarna läggs där. Utan 3D, eller när en iPhone filmar,
+// ligger en bild av tunneln bakom i stället och siffran skrivs som vanlig text (klassen flat).
+const HUE = { home: 0, lobby: 0, games: 0, paused: 0, stats: 1, online: 2, room: 2, train: 3, cup: 4 };
+const D3 = { on: false, place: "", key: "" };
+const root = document.documentElement;
+function scen(jump) {
+  const cam = !!stream,
+    off = !D3.on || (IOS && cam),
+    play = !$("play").hidden;
+  root.classList.toggle("flat", off);
+  root.classList.remove("tal", "ord");
+  if (!D3.on) return;
+  Tunnel.off(off);
+  if (off) return (D3.place = D3.key = "");
+  if (!$("calib").hidden) return Tunnel.rest(true);
+  Tunnel.rest(false);
+  const place = play ? "play" : view,
+    was = D3.place,
+    W = innerWidth;
+  let q, say;
+  if (play) {
+    const h = $("huge").getBoundingClientRect(),
+      t = $("huge").textContent,
+      ok = h.height > 56 && /^\d{1,3}$/.test(t);
+    root.classList.toggle("tal", ok);
+    q = { cx: h.left + h.width / 2, cy: h.top + h.height * 0.4, wide: 1.1, tall: 0.85, k: 0.5, still: cam, lit: cam ? 0.55 : 0.28 };
+    if (h.height < 20) q.cy = innerHeight * 0.3; // cricket: tunneln syns bara runt tabellen
+    if (ok) Object.assign(q, { base: h.bottom - h.height * 0.13, numH: h.height * 0.72, numW: Math.min(h.width, 640) - 20 });
+    Tunnel.turn(fl(calc(S.match).p));
+    if (ok) Tunnel.number(t);
+    else Tunnel.clear();
+  } else if (view === "home") {
+    const h = $("hal").getBoundingClientRect(),
+      r = Math.min(h.height * 0.43, W * 0.32, 150);
+    q = { cy: h.top + h.height * 0.47, z: 8.6, r: h.height < 70 ? 0 : r, tall: 0.86, k: 0.8, orb: 1 };
+  } else {
+    const p = $(PAGES[view][0]),
+      big = p.querySelector("[data-big]"),
+      h = (big?.closest(".ph") || $("gblock")).getBoundingClientRect(),
+      cy = h.top + p.scrollTop + h.height * 0.5;
+    q = { cy, tall: 0.62, k: 0.45 };
+    if (big && Tunnel.has(big.textContent)) {
+      root.classList.add("ord");
+      say = [big.textContent, W / 2, cy, Math.min(W, 520) - 116, 50];
+    }
+    Tunnel.scroll(p.scrollTop);
+  }
+  if (play || view === "home") Tunnel.scroll(0);
+  if (!play) Tunnel.page(HUE[view] ?? 0);
+  if (place !== was) {
+    if (was === "play") Tunnel.clear();
+    if (was === "home") setTimeout(Tunnel.lift, 450); // pilen som startade matchen är kvar i tavlan man åkte ifrån
+    const deep = play || was === "play";
+    if (was && !jump) Tunnel.go(play ? 8 : was === "play" ? -6 : view === "home" ? -3 : 3, deep ? 1.1 : 0.75);
+  }
+  const key = JSON.stringify([q, say, place]);
+  if (key !== D3.key) {
+    Tunnel.scene(q, jump || !was ? 0 : place === was ? 0.35 : play || was === "play" ? 1 : 0.65);
+    say ? Tunnel.say(...say) : Tunnel.say(null);
+  }
+  D3.key = key;
+  D3.place = place;
 }
-// Pilen sitter: fältet hoppar till, tavlan skakar och ringen blinkar
-function struck(btn) {
-  thud();
-  navigator.vibrate?.(18);
-  if (calm.matches) return;
-  btn
-    .querySelector(".art")
-    ?.animate([{ transform: "none" }, { transform: "translateY(-14px) scale(1.12) rotate(-5deg)" }, { transform: "none" }], {
-      duration: 240,
-    });
-  $("bd")?.classList.add("stot");
-}
-// Luta mobilen, så lutar tavlan med. iPhone vill fråga om lov för sensorn, så där gungar den av sig själv i stället.
-let lean = 0;
-function tip(x, y) {
-  const b = $("bd");
-  if (!b || view !== "home" || $("setup").hidden) return;
-  b.classList.add("hand");
-  b.style.setProperty("--rx", x.toFixed(2) + "deg");
-  b.style.setProperty("--ry", y.toFixed(2) + "deg");
-  clearTimeout(lean);
-  lean = setTimeout(() => b.classList.remove("hand"), 2500);
-}
-const within = (v, m) => Math.max(-m, Math.min(m, v));
-let rest = null;
-addEventListener("deviceorientation", (e) => {
-  if (e.beta == null || calm.matches || view !== "home") return;
-  rest ||= [e.beta, e.gamma];
-  // vänjer sig sakta vid hur mobilen hålls
-  rest = [rest[0] + (e.beta - rest[0]) * 0.012, rest[1] + (e.gamma - rest[1]) * 0.012];
-  const x = within((rest[0] - e.beta) * 0.55, 9),
-    y = within((e.gamma - rest[1]) * 0.55, 9);
-  if (Math.hypot(x, y) > 0.35) tip(x, y);
-});
-addEventListener("pointermove", (e) => {
-  if (e.pointerType === "mouse" && !calm.matches)
-    tip(within((0.5 - e.clientY / innerHeight) * 14, 7), within((e.clientX / innerWidth - 0.5) * 14, 7));
-});
+root.classList.add("flat");
+Tunnel.start($("tunnel"))
+  .then(() => {
+    D3.on = true;
+    scen(true);
+  })
+  .catch(() => {}); // utan 3D är bilden kvar
+for (const p of document.querySelectorAll(".page"))
+  p.addEventListener("scroll", () => D3.on && Tunnel.scroll(p.scrollTop), { passive: true });
