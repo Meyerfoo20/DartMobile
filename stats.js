@@ -208,7 +208,17 @@ const Stats = {
     }
     F.push(["fel.json", JSON.stringify(info, null, 1)]);
     // alla lästa pilar, även de som var rätt: utan dem går det inte att se hur ofta det blir fel
-    F.push(["kast.json", JSON.stringify({ version: VERSION, justering: S.adj, vinkel: S.adjT, pilar: S.tips || [] })]);
+    F.push([
+      "kast.json",
+      JSON.stringify({
+        version: VERSION,
+        justering: S.adj,
+        vinkel: S.adjT,
+        mobil: navigator.userAgent,
+        kamera: S.camlog || [],
+        pilar: S.tips || [],
+      }),
+    ]);
     await saveFile("pilraknaren-fel.zip", await makeZip(F));
   },
 };

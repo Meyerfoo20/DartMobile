@@ -10,7 +10,7 @@ const padOn = (M = S.match) => {
 const dblOut = (M = S.match) => M.out === "double";
 
 // ---------- Rita ----------
-const digit = (k) => `<button data-d="${k}">${k}</button>`;
+const digit = (k) => `<button data-d="${k}"${k % 2 || !k ? "" : ' class="l"'}>${k}</button>`; // vartannat fält ljust, som på tavlan
 function drawPad(c) {
   const M = S.match,
     rem = c.P[c.p].rem,
@@ -21,12 +21,12 @@ function drawPad(c) {
     const v = QUICK[i];
     // när det går att gå ut blir den sista snabbknappen resten
     if (i === 7 && way) return `<button class="qk ut" data-q="${rem}" aria-label="Ut på ${rem}">${rem}<small>Ut</small></button>`;
-    return `<button class="qk" data-q="${v}" ${off || judge(v, rem, dblOut(M)) === "bust" ? "disabled" : ""}>${v}</button>`;
+    return `<button class="qk${(i + (i > 3)) % 2 ? " g" : ""}" data-q="${v}" ${off || judge(v, rem, dblOut(M)) === "bust" ? "disabled" : ""}>${v}</button>`;
   };
   const back = undoWay();
   $("keys").innerHTML =
     `${q(0)}${[1, 2, 3].map(digit).join("")}${q(4)}${q(1)}${[4, 5, 6].map(digit).join("")}${q(5)}${q(2)}${[7, 8, 9].map(digit).join("")}${q(6)}${q(3)}` +
-    `<button class="fn" data-a="undo" ${back ? "" : "disabled"}>${back === "edit" ? "Ändra" : "Ångra"}</button>${digit(0)}<button class="fn" data-a="left" aria-label="Det skrivna är vad som är kvar">Kvar</button>${q(7)}`;
+    `<button class="fn l" data-a="undo" ${back ? "" : "disabled"}>${back === "edit" ? "Ändra" : "Ångra"}</button>${digit(0)}<button class="fn l" data-a="left" aria-label="Det skrivna är vad som är kvar">Kvar</button>${q(7)}`;
   for (const b of $("keys").querySelectorAll("[data-d], [data-a=left]")) b.disabled = off;
   drawBar();
 }
@@ -233,7 +233,7 @@ function openSum(ti) {
   $("sut").textContent = `${M.names[M.turns[ti].p]}, runda ${n}`;
   $("sukeys").innerHTML =
     [1, 2, 3, 4, 5, 6, 7, 8, 9].map(digit).join("") +
-    `<button class="fn" data-a="bust">Tjock</button>${digit(0)}<button class="fn" data-a="del">Sudda</button>`;
+    `<button class="fn l" data-a="bust">Tjock</button>${digit(0)}<button class="fn l" data-a="del">Sudda</button>`;
   drawSum();
   if (!$("sume").open) $("sume").showModal();
 }

@@ -9,8 +9,10 @@ onmessage = ({ data: { id, m, bmp, buf, w, h } }) => {
     let img = null;
     if (bmp) {
       if (!cv || cv.width !== bmp.width || cv.height !== bmp.height) {
-        cv = new OffscreenCanvas(bmp.width, bmp.height);
-        cx = cv.getContext("2d", { willReadFrequently: true });
+        if (!cv) {
+          cv = new OffscreenCanvas(bmp.width, bmp.height);
+          cx = cv.getContext("2d", { willReadFrequently: true });
+        } else [cv.width, cv.height] = [bmp.width, bmp.height]; // samma canvas hela tiden, annars växer minnet i Safari
       }
       cx.drawImage(bmp, 0, 0);
       img = { data: cx.getImageData(0, 0, bmp.width, bmp.height).data, w: bmp.width, h: bmp.height };

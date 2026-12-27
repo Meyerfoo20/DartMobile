@@ -97,7 +97,8 @@ $("setup").addEventListener("click", (e) => e.target.closest(".back") && back())
 
 // ---------- Hem ----------
 // Bilderna är renderade i 3D och ligger i img/
-const pic = (n, w, h, cls = "art") => `<img class="${cls}" src="img/${n}.webp" width="${w}" height="${h}" alt="">`,
+const PV = "?2", // höjs när en bild byts ut
+  pic = (n, w, h, cls = "art") => `<img class="${cls}" src="img/${n}.webp${PV}" width="${w}" height="${h}" alt="">`,
   dartPic = (f) => pic("pil" + f, 420, 118, "dart");
 const listed = (L) => (L.length > 1 ? L.slice(0, -1).join(", ") + " och " + L.at(-1) : L[0]);
 function drawHome() {
@@ -109,33 +110,52 @@ function drawHome() {
     x = C && C.m[cupNext(C)],
     bots = S.team === "bot" ? S.bots : S.teams?.bot?.bots,
     lv = bots?.find((b) => b) || botLevel();
-  const tile = (id, title, sub, art) => `<button class="tile" data-id="${id}">${art}<b>${title}</b><small>${sub}</small></button>`,
-    len = MODES[S.game] ? S.modeL : S.needL;
+  const field = (at, id, title, sub, art) =>
+      `<button class="tile fl ${at}" data-id="${id}">${art}<span><b>${title}</b><small>${sub}</small></span></button>`,
+    rest = (i) => (c.X ? c.P[i].rem : (c.P[i].big ?? c.P[i].pts));
   $("tiles").className = M ? "on" : "";
   $("tiles").innerHTML =
-    `<button class="tile" data-id="play">${pic("tavla", 900, 739)}<span class="cta"><b>Spela</b><small>${
-      known.length > 1 ? `${gname(S.game)} med ${esc(listed(known))}` : `${gname(S.game)}${len > 1 ? `, först till ${len} leg` : ""}`
-    }</small></span></button>` +
-    (M
-      ? `<button class="tile" data-id="on"><span><b>Fortsätt</b><small>${gname(M.game)}</small></span>${M.names
-          .map(
-            (n, i) =>
-              `<i class="f${fl(i)}${i === c.p ? " cur" : ""}"><u>${c.X ? c.P[i].rem : (c.P[i].big ?? c.P[i].pts)}</u><small>${esc(n)}</small></i>`,
-          )
-          .join("")}</button>`
-      : "") +
-    tile("bot", "Mot datorn", `Snitt ${lv}`, pic("dator", 249, 420)) +
-    tile("net", "Online", "Eller i samma rum", pic("mobiler", 420, 398)) +
-    tile("train", "Träna", "Fem övningar", pic("traning", 420, 298)) +
-    tile(
+    `<div id="bd">${pic("tavla", 1200, 1200, "")}` +
+    field("tl", "bot", "Mot<br>datorn", `Snitt ${lv}`, pic("dator", 249, 420)) +
+    field("tr", "net", "Online", "Eller i<br>samma rum", pic("mobiler", 420, 397)) +
+    field("bl", "train", "Träna", "Fem övningar", pic("trio", 275, 420)) +
+    field(
+      "br",
       "cup",
       "Turnering",
       x ? `${C.now ? "Pausad" : "Nästa"}: ${esc(C.P[x.a].n)} mot ${esc(C.P[x.b].n)}` : "3 till 8 spelare",
       pic("pokal", 328, 420),
-    );
+    ) +
+    `<button class="tile bu" data-id="play" aria-label="Spela${known.length > 1 ? " " + gname(S.game) + " med " + esc(listed(known)) : ""}"><b>Spela</b><small>${gname(S.game)}</small></button></div>` +
+    (M
+      ? `<button class="tile" data-id="on"><span><b>Fortsätt</b><small>${gname(M.game)}</small></span>${M.names
+          .map((n, i) => `<i class="f${fl(i)}${i === c.p ? " cur" : ""}"><u>${rest(i)}</u><small>${esc(n)}</small></i>`)
+          .join("")}</button>`
+      : "");
+}
+// Ett tryck på startsidan är ett kast: pilen sätter sig där fingret var, sedan öppnas sidan
+function toss(e, then) {
+  if (toss.on) return;
+  if (!e.clientX || matchMedia("(prefers-reduced-motion: reduce)").matches) return then();
+  toss.on = true;
+  const d = Object.assign(new Image(), { src: "img/kast.webp" + PV, className: "kast", alt: "" });
+  d.style.left = e.clientX - 43 + "px";
+  d.style.top = e.clientY - 2 + "px";
+  document.body.append(d);
+  $("bd").classList.add("stot");
+  setTimeout(() => navigator.vibrate?.(18), 110);
+  setTimeout(() => {
+    toss.on = false;
+    d.remove();
+    $("bd")?.classList.remove("stot");
+    if (view === "home") then(); // den som redan har tryckt på menyn är på väg någon annanstans
+  }, 260);
 }
 $("tiles").onclick = (e) => {
   const id = e.target.closest("button")?.dataset.id;
+  if (id) toss(e, () => openTile(id));
+};
+function openTile(id) {
   if (id === "on") {
     if (!S.match.net) useTeam(S.match.team || "match");
     go("paused");
@@ -147,7 +167,7 @@ $("tiles").onclick = (e) => {
   }
   if (id === "train" || id === "cup") go(id);
   if (id === "net") go("online");
-};
+}
 // Uppställningen med kompisar och den mot datorn ligger kvar var för sig
 function useTeam(t) {
   if ((S.team || "match") === t) return;
@@ -169,7 +189,7 @@ function drawList() {
   $("listh").className = "ph" + (train ? " pic" : "");
   $("listh").innerHTML =
     (train ? "" : '<button class="ic back" aria-label="Tillbaka"><svg><use href="#i-ba"/></svg></button>') +
-    `<h2 data-big>${train ? "Träna" : "Välj spel"}</h2>${train ? pic("traning", 420, 298) : ""}`;
+    `<h2 data-big>${train ? "Träna" : "Välj spel"}</h2>${train ? pic("trio", 275, 420) : ""}`;
   $("gl").innerHTML = GROUPS[view]
     .map(
       ([t, L]) =>
@@ -314,14 +334,6 @@ function fitNames() {
     if (e.offsetParent) fit(e, Math.min(W, 620) * (art ? 0.62 : 1) - (view === "games" ? 100 : view === "online" ? 84 : 40), 40, 140, 74);
   }
   if (view === "games" || view === "train") for (const b of $("gl").querySelectorAll("b")) fit(b, b.parentElement.clientWidth, 18, 100, 66);
-  if (view === "home")
-    for (const b of $("tiles").querySelectorAll("b")) {
-      const id = b.closest(".tile").dataset.id,
-        w = b.parentElement.clientWidth;
-      if (id === "play") fit(b, b.clientWidth, 34, 150, 74);
-      else if (id === "on") fit(b, b.clientWidth, 17, 100, 66);
-      else fit(b, w - 32, 15.5, 112, 70);
-    }
   if (!$("codebox").hidden && !$("codeb").hidden) fit($("codeb"), Math.min(W, 620) - 76, 66, 150, 74);
   if (!["lobby", "paused", "room"].includes(view)) return;
   fit($("gamet"), $("gblock").clientWidth - 170, 50, 150, 74);
@@ -500,7 +512,18 @@ document.fonts?.ready.then(() => {
   if (!$("setup").hidden) fitNames();
 });
 $("ver").textContent = "Version " + VERSION;
+// Laddade mobilen om sidan mitt i en match med kamera? Gå tillbaka dit, allt är sparat.
+const died = S.live && Date.now() - S.live < 5 * 60000 && started() && S.match.cup == null;
+delete S.live;
+if (died) {
+  view = "paused";
+  Vakt.tell("sidan laddades om");
+}
 setup();
+if (died) {
+  $("err").textContent = "Mobilen laddade om sidan mitt i matchen. Allt är sparat, tryck på Fortsätt med kamera.";
+  $("err").hidden = false;
+}
 loadPast();
 Vision.init();
 // Laddades sidan om medan den visade en annan mobils match? Gå tillbaka dit.

@@ -48,7 +48,7 @@ const show = (id) => {
 };
 const fl = (i) => S.match?.fl?.[i] ?? S.fl[S.match?.lu?.[i] ?? i] ?? i % FLIGHTS.length;
 // Mobilens egen list får samma färg som skärmen
-const tint = (el) => (document.querySelector('meta[name="theme-color"]').content = el ? getComputedStyle(el).backgroundColor : "#0a0e2a");
+const tint = (el) => (document.querySelector('meta[name="theme-color"]').content = el ? getComputedStyle(el).backgroundColor : "#14120e");
 const segs = (opts, now) =>
   opts.map(([t, v]) => `<button data-v="${v}" aria-pressed="${String(now) === String(v)}">${t}</button>`).join("");
 
@@ -178,7 +178,10 @@ function next(auto, empty, glued) {
     for (let c = now; !c.lock && c.win < 0; c = calc(M)) botDart();
     return after();
   }
-  if (!auto && !bot && cam.darts > 0) {
+  if (!auto && !bot && Vakt.rebased) {
+    Vakt.rebased = false;
+    clearBoard();
+  } else if (!auto && !bot && cam.darts > 0) {
     // har en hand varit framme är pilarna hämtade, annars väntar kameran tills de är det
     if (empty || cam.hand) clearBoard();
     else skip = true;
@@ -309,7 +312,7 @@ function toCup(M, w) {
 function clean() {
   won = false;
   hist = [];
-  photos.clear();
+  dropPhotos();
   if (cam.darts > 0 && cam.hand) clearBoard();
   else skip = cam.darts > 0;
 }
@@ -639,7 +642,7 @@ function drawPhoto() {
   });
   for (const [c, w] of [
     ["#000", 7],
-    ["#ffcb00", 3],
+    ["#ffcd38", 3],
   ]) {
     x.strokeStyle = c;
     x.lineWidth = w;
@@ -1160,17 +1163,6 @@ $("full").onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
 };
-let wl = null;
-async function lock() {
-  try {
-    wl = await navigator.wakeLock?.request("screen");
-  } catch {}
-}
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) return;
-  if (!$("play").hidden || !$("calib").hidden || view === "room" || Net.on) lock();
-  if (Sound.ctx) Sound.unlock();
-});
 $("quit").onclick = () => {
   if (Net.remote) return Net.part();
   $("menu").close();
@@ -1179,9 +1171,9 @@ $("quit").onclick = () => {
   stopCam();
   Sound.hush();
   Sound.stopTune();
-  try {
-    wl?.release();
-  } catch {}
+  const w = wl;
+  wl = null;
+  w?.release().catch(() => {});
   view = S.match?.cup != null ? "cup" : "home";
   Net.leave();
   show("setup");
@@ -1196,7 +1188,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-27 p",
+const VERSION = "2026-12-27 q",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1292,10 +1284,12 @@ const Vision = {
       if (location.protocol === "file:") return direct();
       try {
         const w = (this.worker = new Worker("worker.js" + TAG));
-        w.onerror = direct;
+        let up = false;
+        w.onerror = () => (up ? Vakt.rethread() : direct());
         w.onmessage = ({ data: { id, r, err } }) => {
           if (err) this.fault(err);
           if (r === "ok") {
+            up = true;
             clearTimeout(t);
             return ok();
           }
@@ -1309,6 +1303,13 @@ const Vision = {
       }
     }));
   },
+  // Släng tråden, så att init() startar en ny
+  drop() {
+    this.worker?.terminate();
+    this.worker = this.ready = null;
+    for (const j of this.jobs.values()) j(null);
+    this.jobs.clear();
+  },
   // Klipp ut en del av kamerabilden och låt motorn räkna på den
   async ask(m, a) {
     await this.init();
@@ -1317,7 +1318,13 @@ const Vision = {
       const [x, y, cw, ch, w, h] = a;
       if (this.worker && this.bitmaps) {
         try {
-          img = { bmp: await createImageBitmap(vid, x, y, cw, ch, { resizeWidth: w, resizeHeight: h, resizeQuality: "medium" }) };
+          const b = createImageBitmap(vid, x, y, cw, ch, { resizeWidth: w, resizeHeight: h, resizeQuality: "medium" }),
+            bmp = await Promise.race([b, nap(4000)]);
+          if (!bmp) {
+            b.then((late) => late.close()).catch(() => {});
+            return null; // videon har frusit, vakten tar hand om det
+          }
+          img = { bmp };
         } catch {
           this.bitmaps = false;
         }
@@ -1340,8 +1347,26 @@ const Vision = {
       }
     }
     return new Promise((ok) => {
-      const id = ++this.id;
-      this.jobs.set(id, ok);
+      const id = ++this.id,
+        max = m.t === "frame" ? 12000 : 30000;
+      // svarar inte tråden har mobilen stängt den. Har sidan legat i bakgrunden får den en chans till.
+      let due = 0,
+        t = 0;
+      const wait = () => {
+          due = Date.now() + max;
+          t = setTimeout(late, max);
+        },
+        late = () => {
+          if (document.hidden || Date.now() - due > 2000) return wait();
+          this.jobs.delete(id);
+          ok(null);
+          Vakt.rethread();
+        };
+      wait();
+      this.jobs.set(id, (r) => {
+        clearTimeout(t);
+        ok(r);
+      });
       if (img?.bmp) this.worker.postMessage({ id, m, bmp: img.bmp }, [img.bmp]);
       else if (img) this.worker.postMessage({ id, m, buf: img.data.buffer, w: img.w, h: img.h }, [img.data.buffer]);
       else this.worker.postMessage({ id, m });
@@ -1381,7 +1406,9 @@ function fail(t) {
 function stopCam() {
   run++;
   clearTimeout(timer);
+  Vakt.stop();
   stream?.getTracks().forEach((t) => t.stop());
+  vid.srcObject = null;
   stream = track = crop = null;
   cam = { darts: 0, pre: null, gen: 0 };
   $("thumb").hidden = $("shot").hidden = true;
@@ -1397,10 +1424,8 @@ $("cam").onclick = async () => {
     return fail("Webbläsaren släpper inte fram kameran här. Öppna sidan i Chrome eller Safari via en https-adress.");
   $("cam").disabled = true;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } },
-    });
+    guard(); // före kameran: på iPhone kan ett nytt steg i historiken pausa en kamera som är igång
+    stream = await openLens();
   } catch (e) {
     return fail(
       e.name === "NotFoundError"
@@ -1413,9 +1438,6 @@ $("cam").onclick = async () => {
     $("cam").disabled = false;
   }
   track = stream.getVideoTracks()[0];
-  track.onended = () => {
-    if (stream) fail("Kameran stängdes av. Spelet är sparat, starta kameran igen.");
-  };
   vid.srcObject = stream;
   try {
     await vid.play();
@@ -1423,6 +1445,7 @@ $("cam").onclick = async () => {
   await Vision.init();
   if (vw()) await Vision.trust();
   if (!stream) return;
+  Vakt.start();
   const cap = track.getCapabilities?.() || {};
   $("torch").hidden = !cap.torch;
   $("zoomw").hidden = !cap.zoom;
@@ -1908,7 +1931,7 @@ function drawCloseup() {
   x.fillRect(0, 0, 520, 520);
   const q = p.w / 480;
   x.drawImage(p.cv, 240 - 260 / s / q, 240 - 260 / s / q, 520 / s / q, 520 / s / q, 0, 0, 520, 520);
-  x.strokeStyle = "#ffcb00";
+  x.strokeStyle = "#ffcd38";
   x.lineWidth = 2.5;
   wires(x, (u, v) => {
     const [a, b] = p.at(u / RMM, v / RMM);
@@ -1948,7 +1971,7 @@ function thumb() {
   x.drawImage(vid, crop.x0, crop.y0, crop.cw, crop.ch, ox, oy, crop.w * k, crop.h * k);
   for (let s of shots) {
     if (cam.pre) s = app(cam.pre, s[0], s[1]);
-    x.strokeStyle = "#ffcb00";
+    x.strokeStyle = "#ffcd38";
     x.lineWidth = 3;
     x.beginPath();
     x.arc(ox + s[0] * k, oy + s[1] * k, 7, 0, 7);
@@ -1962,20 +1985,17 @@ function snap(k, r) {
     [cx, cy] = r.img,
     box = 76 * G.s;
   const canvas = (d) => {
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
+    const c = newCanvas(w, h);
     c.getContext("2d").putImageData(new ImageData(d, w, h), 0, 0);
     return c;
   };
   const a = canvas(cur),
     b = canvas(ref),
-    cv = document.createElement("canvas");
-  cv.width = cv.height = 480;
+    cv = newCanvas(480, 480);
   const q = cv.getContext("2d");
   q.fillRect(0, 0, 480, 480);
   q.drawImage(a, cx - box / 2 - x, cy - box / 2 - y, box, box, 0, 0, 480, 480);
-  const jpg = (c) => new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9));
+  const jpg = (c) => new Promise((ok) => c.toBlob((o) => (free(c), ok(o)), "image/jpeg", 0.9));
   const f = (v) => +v.toFixed(4);
   photos.set(k, {
     cv,
@@ -2004,7 +2024,7 @@ function snap(k, r) {
       darts: r.darts,
     },
   });
-  if (photos.size > 45) photos.delete(photos.keys().next().value);
+  dropPhotos(KEEP);
 }
 let tick = 0,
   lostSaid = 0;
@@ -2013,12 +2033,25 @@ async function loop() {
   const id = run;
   if (!crop || $("play").hidden) return;
   const t0 = performance.now();
+  Vakt.beat = Date.now();
+  try {
+    await watch(id, t0);
+  } catch (e) {
+    Vision.fault(e); // ett fel i en bild får aldrig stoppa matchen
+  }
+  if (id !== run) return;
+  // står allt stilla en stund räcker det att titta lite mer sällan, det håller iPhone sval
+  const calm = IOS && Date.now() - since > 20000 ? 200 : 110;
+  timer = setTimeout(loop, Math.max(20, calm - (performance.now() - t0)));
+}
+async function watch(id, t0) {
+  if (Vakt.busy) return nap(200);
   if (vw() && !document.hidden) {
     if (vw() + "x" + vh() !== crop.dim) {
       status("Riktar in kameran igen …", "");
       const ok = await reAim();
       if (id !== run) return;
-      if (!ok) return (timer = setTimeout(loop, 400));
+      if (!ok) return nap(300);
     }
     const c = calc(S.match);
     const r = await Vision.ask({ t: "frame", now: t0, wait: c.lock || c.win >= 0 || skip || notMe(), adj: S.adj }, [
@@ -2045,7 +2078,6 @@ async function loop() {
       if ($("cams").open) drawCam(r);
     }
   }
-  timer = setTimeout(loop, Math.max(20, 110 - (performance.now() - t0)));
 }
 // ---------- Kamerafönstret ----------
 let silent = 0,
@@ -2098,7 +2130,7 @@ function drawCam(r) {
     for (let i = 0; i < d.length; i += 4 * 97) l.push(d[i + 1]);
     drawCam.light = l.sort((a, b) => a - b)[Math.floor(l.length * 0.9)];
   }
-  x.strokeStyle = "#ffcb00";
+  x.strokeStyle = "#ffcd38";
   x.lineWidth = 1.5;
   x.beginPath();
   for (const q of [170, 162, 107, 99, 15.9])
@@ -2110,7 +2142,7 @@ function drawCam(r) {
   x.textAlign = "center";
   x.textBaseline = "middle";
   x.strokeStyle = "#000";
-  x.fillStyle = "#ffcb00";
+  x.fillStyle = "#ffcd38";
   x.lineWidth = 4;
   ORDER.forEach((n, i) => {
     const [u, v] = crop.G.toImage(0.79 * Math.sin(i * 0.314159), -0.79 * Math.cos(i * 0.314159));
@@ -2118,7 +2150,7 @@ function drawCam(r) {
     x.strokeText(n, u * k, v * k);
     x.fillText(n, u * k, v * k);
   });
-  x.strokeStyle = "#ffcb00";
+  x.strokeStyle = "#ffcd38";
   x.lineWidth = 3;
   for (let s of shots) {
     if (cam.pre) s = app(cam.pre, s[0], s[1]);
@@ -2153,7 +2185,8 @@ function openShot() {
     );
 }
 $("shot").onclick = openShot;
-$("thumb").onclick = $("stat").onclick = openCam;
+$("thumb").onclick = openCam;
+$("stat").onclick = () => (Vakt.fails ? Vakt.push?.() : openCam());
 $("thumb").onkeydown = (e) => (e.key === "Enter" || e.key === " ") && openCam();
 $("shot").onkeydown = (e) => (e.key === "Enter" || e.key === " ") && openShot();
 $("camre").onclick = () => {
@@ -2215,6 +2248,7 @@ $("camtest").onclick = async () => {
           s: G.s,
           tilt: G.tilt,
           fel: Vision.errs,
+          kamera: S.camlog,
           logg: camLog,
           kast: S.match?.turns.slice(-4),
         },
@@ -2252,7 +2286,11 @@ async function react(r) {
       d.r = [D.n, D.m];
       d.raw = [r.raw[0], r.raw[1], r.ax, r.ay].map((v) => +v.toFixed(5));
       d.lit = r.lit;
-      snap(d.k, r);
+      try {
+        snap(d.k, r);
+      } catch (e) {
+        Vision.fault(e); // utan närbild räknas pilen ändå
+      }
       closeup = { k: d.k, till: Date.now() + 4500 };
       after(d);
       if (S.match.net) Net.photo(d);

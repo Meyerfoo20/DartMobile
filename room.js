@@ -133,7 +133,7 @@ Object.assign(Net, {
     this.remote = false;
     S.match = this.kept;
     this.kept = null;
-    photos.clear();
+    dropPhotos();
     won = false;
     if (!$("play").hidden) {
       view = "online";
@@ -176,7 +176,7 @@ Object.assign(Net, {
     if (!T) return;
     const old = fresh ? 0 : S.match.turns.at(-1).d.at(-1)?.k;
     if (fresh) {
-      photos.clear();
+      dropPhotos();
       won = false;
       if ($("edit").open) $("edit").close();
     }
@@ -214,7 +214,7 @@ Object.assign(Net, {
       cv.getContext("2d").drawImage(im, 0, 0, 480, 480);
       URL.revokeObjectURL(url);
       photos.set(k, { cv, cx: 0.5, cy: 0.5, w: 1, board: (u, v) => app(to, u, v), at: (u, v) => app(from, u, v) });
-      if (photos.size > 45) photos.delete(photos.keys().next().value);
+      dropPhotos(KEEP);
     };
     im.onerror = () => URL.revokeObjectURL(url);
     im.src = url;
