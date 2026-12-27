@@ -105,6 +105,7 @@ const Sound = {
   },
   // Säg en rad rop efter varandra. queue: vänta in det som redan sägs. text: reserv om ljudfilen saknas.
   say(keys, text, queue) {
+    if (Net.remote) return; // mobilen vid tavlan pratar
     if (!S.voice || !this.unlock()) return Promise.resolve();
     if (!queue) this.hush();
     const id = this.turn;
@@ -154,12 +155,14 @@ const Sound = {
     } else g.setTargetAtTime(0.8, t, 0.25);
   },
   async cheer(kind) {
+    if (Net.remote) return;
     if (!S.crowd || !this.unlock()) return;
     const b = await this.file("crowd-" + kind);
     if (b) this.play(b, this.crowd, 0, kind === "big" ? 1 : 0.75);
   },
   // Musik när ett leg, set eller en match är klar. Egen låt går före den inbyggda.
   async tune(kind, queue = true) {
+    if (Net.remote) return;
     this.stopTune(0.2);
     if (!S.music || !this.unlock()) return;
     const id = (this.tuneId = Date.now() + Math.random()),

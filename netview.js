@@ -27,12 +27,13 @@ async function connect(f, b) {
   try {
     await f();
     if (Net.on) {
-      go("room");
+      go(Net.hosting() ? "lobby" : "room");
       lock(); // skärmen ska inte släckas medan man väntar
     }
   } catch (e) {
     Net.reset();
     Net.why = WHY[e.message] || "Kom inte fram till servern som kopplar ihop mobilerna. Försök igen om en stund.";
+    S.join = null;
     drawOnline();
     fitNames();
   }
@@ -53,6 +54,7 @@ $("oncode").oninput = (e) => (e.target.value = e.target.value.replace(/\D/g, "")
 
 // ---------- Rummet: koden, spelet och vilka som är med ----------
 function drawRoom() {
+  if (Net.remote) return drawFollow();
   Net.hello();
   const host = Net.me === 0,
     far = Net.far,
@@ -102,30 +104,35 @@ function drawRoom() {
   $("cam").disabled = $("nocam").disabled = !ok;
   $("fresh").hidden = true;
 }
-$("codes").onclick = async () => {
+$("codes").onclick = () => shareCode($("codes"));
+async function shareCode(b) {
   const url = `${location.origin}${location.pathname}?kod=${Net.code}`,
-    text = `Möt mig i Pilräknaren. Koden är ${Net.code}.`;
+    text = `${Net.local ? "Följ och ändra poängen i Pilräknaren" : "Möt mig i Pilräknaren"}. Koden är ${Net.code}.`;
   try {
     if (navigator.share) return await navigator.share({ title: "Pilräknaren", text, url });
     await navigator.clipboard.writeText(`${text} ${url}`);
-    $("codes").textContent = "Kopierad";
-    setTimeout(() => ($("codes").textContent = "Dela koden"), 2000);
+    b.textContent = "Kopierad";
+    setTimeout(() => (b.textContent = "Dela koden"), 2000);
   } catch {}
-};
+}
 // ---------- Under matchen ----------
 // Raden som säger om kontakten är borta eller om den andra inte är redo än
 function netBar() {
   const M = S.match,
     n = M?.net ? M.names[1 - M.net.me] : "",
-    t = !M?.net
-      ? ""
-      : Net.live
-        ? waiting()
-          ? `Väntar på att ${n} ställer upp sin mobil`
-          : ""
-        : Net.bye
-          ? `${n} har lämnat. Matchen sparas, så att ni kan fortsätta senare.`
-          : `Ingen kontakt med ${n}. Försöker igen …`;
+    t = Net.remote
+      ? Net.live
+        ? ""
+        : `Ingen kontakt med ${Net.far?.name}. Försöker igen …`
+      : !M?.net
+        ? ""
+        : Net.live
+          ? waiting()
+            ? `Väntar på att ${n} ställer upp sin mobil`
+            : ""
+          : Net.bye
+            ? `${n} har lämnat. Matchen sparas, så att ni kan fortsätta senare.`
+            : `Ingen kontakt med ${n}. Försöker igen …`;
   if ($("netbar").textContent !== t) $("netbar").textContent = t;
   $("netbar").hidden = !t;
 }

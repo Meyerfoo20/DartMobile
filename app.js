@@ -36,11 +36,14 @@ if (!MODES[S.train]) S.train = "bob";
 if (S.tab !== "train") S.tab = "match";
 const save = () => {
   try {
-    localStorage.setItem(KEY, JSON.stringify(S));
+    localStorage.setItem(KEY, JSON.stringify(Net.remote ? { ...S, match: Net.kept } : S));
   } catch {}
   Net.push();
 };
-const show = (id) => ["setup", "calib", "play"].forEach((s) => ($(s).hidden = s !== id));
+const show = (id) => {
+  ["setup", "calib", "play"].forEach((s) => ($(s).hidden = s !== id));
+  Net.tell();
+};
 const fl = (i) => S.match?.fl?.[i] ?? S.fl[S.match?.lu?.[i] ?? i] ?? i % FLIGHTS.length;
 // Mobilens egen list får samma färg som skärmen
 const tint = (el) => (document.querySelector('meta[name="theme-color"]').content = el ? getComputedStyle(el).backgroundColor : "#000000");
@@ -79,7 +82,7 @@ function tally(turns) {
 // Spara matchen till statistiken (samma id skrivs över, så det går att göra ofta)
 function keepScore() {
   const M = S.match;
-  if (!M) return;
+  if (!M || Net.remote) return;
   const R = record(M),
     t = M.won == null ? tally(M.turns) : { cam: 0, fix: 0 };
   R.cam += t.cam;
@@ -116,7 +119,7 @@ function stopAuto() {
 }
 function armAuto(c) {
   stopAuto();
-  if (stream || !c.lock || c.win >= 0 || notMe()) return;
+  if (stream || !c.lock || c.win >= 0 || notMe() || Net.remote) return;
   void $("next").offsetWidth;
   $("next").classList.add("auto");
   autoT = setTimeout(() => {
@@ -127,7 +130,7 @@ function armAuto(c) {
 let botT = 0;
 function drive(wait) {
   clearTimeout(botT);
-  if ($("play").hidden || !isBot()) return;
+  if ($("play").hidden || !isBot() || Net.remote) return;
   const c = calc(S.match);
   if (c.win >= 0) return;
   botT = setTimeout(
@@ -162,6 +165,7 @@ async function clearBoard() {
   if (r && crop) aim(r.gen);
 }
 function next(auto, empty) {
+  if (Net.remote) return Net.ask("nasta");
   const M = S.match,
     t = turn(),
     now = calc(M),
@@ -198,6 +202,7 @@ function announce(c) {
   else if (M.names.length > 2) Sound.say([Caller.name(M, c.p)], M.names[c.p], true);
 }
 function undo() {
+  if (Net.remote) return Net.ask("angra");
   const M = S.match;
   if (M.net) {
     if (isFar()) return;
@@ -230,6 +235,7 @@ function winner(c) {
     res = solo && (mode.result?.(p) || [p.pts, `poäng i ${mode.n}`]),
     old =
       solo &&
+      !Net.remote &&
       results(
         past.filter((r) => r.id !== M.id),
         n,
@@ -252,7 +258,13 @@ function winner(c) {
     .join("");
   $("ws").textContent = solo
     ? (mode.note ? mode.note(p, c) + " " : "") +
-      (!old ? "Nu har du ett resultat att slå." : top ? `Nytt rekord! Ditt förra bästa var ${old.best}.` : `Ditt bästa är ${old.best}.`)
+      (Net.remote
+        ? ""
+        : !old
+          ? "Nu har du ett resultat att slå."
+          : top
+            ? `Nytt rekord! Ditt förra bästa var ${old.best}.`
+            : `Ditt bästa är ${old.best}.`)
     : (c.X
         ? `${p.dn} pilar, ut på ${c.sum}. `
         : mode
@@ -260,14 +272,16 @@ function winner(c) {
           : `${p.pts} poäng på ${p.dn} pilar. `) +
       (o.match
         ? ""
-        : `${stream && !isBot() && !isFar() ? "Dra ut pilarna eller tryck, så börjar" : "Nu börjar"} ${M.names[nextStarter(M, o)]}.`);
+        : `${hasCam() && !isBot() && !isFar() ? "Dra ut pilarna eller tryck, så börjar" : "Nu börjar"} ${M.names[nextStarter(M, o)]}.`);
   $("wb").innerHTML = solo
     ? old
       ? `<table class="cmp"><tr><th>Bäst</th><td>${top ? p.score : old.best}</td></tr><tr><th>Förra gången</th><td>${old.last}</td></tr><tr><th>Gånger du spelat</th><td>${old.n + 1}</td></tr></table>`
       : ""
     : Stats.table({ ...R, sets: o.sets, legs: o.match || M.needS === 1 ? R.legs : R.legs.filter((l) => l.s === M.setNo) });
-  $("again").textContent = cup ? "Till turneringen" : solo ? "En gång till" : o.match ? "Returmatch" : o.set ? "Nästa set" : "Nästa leg";
-  $("wstat").hidden = !o.match || cup;
+  $("again").textContent =
+    cup || (M.inCup && o.match) ? "Till turneringen" : solo ? "En gång till" : o.match ? "Returmatch" : o.set ? "Nästa set" : "Nästa leg";
+  $("wstat").hidden = !o.match || cup || Net.remote;
+  $("wend").textContent = Net.remote ? "Koppla från" : "Avsluta";
   $("wfix").textContent = isBot(M, w) || isFar(M, w) ? "Fel poäng? Ändra ett kast" : "Fel poäng? Ändra sista pilen";
   $("winner").showModal();
   fit($("wt"), $("wbox").clientWidth, Math.min(96, innerHeight * 0.11));
@@ -295,6 +309,7 @@ function clean() {
 }
 // Gå vidare till nästa leg, set eller en returmatch
 function goOn() {
+  if (Net.remote) return Net.ask("vidare");
   const M = S.match,
     w = calc(M).win;
   if (w < 0) return;
@@ -329,13 +344,14 @@ $("wfix").onclick = () => {
   openEdit(c.ti, S.match.turns[c.ti].d.length - 1);
 };
 function leave() {
+  if (Net.remote) return Net.part();
   const M = S.match;
   if (M && calc(M).win >= 0 && outcome(M, calc(M).win).match) {
-    view = toCup(M, calc(M).win) ? "cup" : M.net ? "online" : S.tab === "train" ? "train" : "home";
+    view = toCup(M, calc(M).win) ? "cup" : M.net ? "online" : Net.hosting() ? "lobby" : S.tab === "train" ? "train" : "home";
     keepScore();
     S.match = null;
   } else view = "home";
-  Net.leave();
+  if (view === "home" || !Net.hosting()) Net.leave(); // i samma rum är den andra kvar till nästa match
   $("winner").close();
   won = false;
   stopCam();
@@ -377,7 +393,8 @@ function render() {
     p = c.P[c.p],
     T = M.turns.length - 1,
     many = M.names.length;
-  $("play").className = `f${fl(c.p)} n${many}${rows ? "" : " ck"}${stream ? " live" : ""}${bot ? " bot" : ""}`;
+  $("play").className =
+    `f${fl(c.p)} n${many}${rows ? "" : " ck"}${stream ? " live" : ""}${bot ? " bot" : ""}${Net.remote ? " remote" : ""}`;
   // Spelarna: den som kastar har hela ytan, de andra väntar på en rad
   $("panels").hidden = !rows;
   $("cricket").hidden = rows;
@@ -460,7 +477,7 @@ function render() {
       : "Väntar på " + M.names[c.p]
     : bot && !c.lock
       ? "Snabba på"
-      : c.lock && stream && !bot
+      : c.lock && hasCam() && !bot
         ? "Pilarna är hämtade"
         : many > 1
           ? "Nästa: " + M.names[nextUp(M, c)]
@@ -468,7 +485,11 @@ function render() {
   $("next").classList.toggle("hot", !!c.lock && !far);
   $("next").disabled = !!far || waiting();
   $("miss").disabled = !!c.lock || !!bot || far || waiting();
-  $("undo").disabled = M.net ? far || !t.d.length : !hist.length && !M.turns.some((t) => t.d.length && !isBot(M, t.p));
+  $("undo").disabled = Net.remote
+    ? !Net.h
+    : M.net
+      ? far || !t.d.length
+      : !hist.length && !M.turns.some((t) => t.d.length && !isBot(M, t.p));
   if (!$("play").hidden) {
     sizes();
     if (!far) $("farpic").hidden = true;
@@ -476,6 +497,7 @@ function render() {
     if (render.away && !bot && !far && stream) status("Din tur, kasta", "on");
     render.away = bot || far;
     if (bot || far) status(M.names[c.p] + " kastar", "");
+    else if (Net.remote) status(...Net.stat);
     else if (!stream) status(HAND, "");
     if (rows) {
       const n = c.p + "/" + (mode ? p.big : p.rem);
@@ -708,9 +730,15 @@ function askTwist(d, nw, ti) {
   $("tw1").textContent =
     `Kameran läste ${d.r[0]} men det var ${nw.n}. Då är siffrorna troligen vridna på hela tavlan, och varje pil blir fel.`;
   setTimeout(() => $("twist").showModal(), 60);
+  if (Net.hosting()) setTimeout(() => Net.send({ t: "vrid", q: $("tw1").textContent }), 60);
   return true;
 }
 $("twyes").onclick = async () => {
+  if (Net.remote) {
+    Net.asked = false;
+    $("twist").close();
+    return Net.ask("vrid", { ja: 1 });
+  }
   $("twist").close();
   const t = twist;
   twist = null;
@@ -763,6 +791,7 @@ function setDart(nw, ti = et, i = ei) {
   if ($("edit").open) $("edit").close();
   if (!t) return;
   const old = t.d[i];
+  if (Net.remote) return same(old, nw) && !old.q ? null : Net.ask("satt", { k: old?.k, ti, i, n: nw.n, m: nw.m, at: nw.at });
   if (same(old, nw)) {
     if (old.q) {
       mark();
@@ -824,9 +853,11 @@ const onBoard = (el, f) => {
 };
 $("board").innerHTML = boardPad(false);
 $("eboard").innerHTML = boardPad(true);
-onBoard($("board"), (D) => {
+onBoard($("board"), throwAt);
+function throwAt(D) {
   const c = calc(S.match);
   if (c.win >= 0 || notMe()) return;
+  if (Net.remote) return c.lock && Net.cam ? null : Net.ask("kast", D);
   if (c.lock) {
     if (stream) return;
     next(true); // rundan är full, så det här är nästa spelares första pil
@@ -835,7 +866,7 @@ onBoard($("board"), (D) => {
   const d = addDart(D);
   navigator.vibrate?.(12);
   if (d) after(d);
-});
+}
 onBoard($("eboard"), (D) => setDart(D));
 $("alts").onclick = (e) => {
   const b = e.target.closest("button");
@@ -843,30 +874,36 @@ $("alts").onclick = (e) => {
 };
 $("edmiss").onclick = () => setDart({ n: 0, m: 0 });
 $("phuse").onclick = () => cross?.pick && setDart(cross.pick);
-$("eddel").onclick = () => {
+$("eddel").onclick = () => dropDart(et, ei);
+function dropDart(ti, i) {
+  if (Net.remote) {
+    $("edit").close();
+    return Net.ask("bort", { k: S.match.turns[ti].d[i]?.k });
+  }
   mark();
-  const [d] = S.match.turns[et].d.splice(ei, 1);
+  const [d] = S.match.turns[ti].d.splice(i, 1);
   if (d?.r) {
     logFail(d, null);
     S.match.cam++;
     S.match.fix++;
   }
   won = false;
-  $("edit").close();
+  if ($("edit").open) $("edit").close();
   save();
   render();
-};
+}
 $("edit").addEventListener("close", () => {
   const c = S.match && calc(S.match);
   if (c && c.win >= 0) winner(c);
   else if (c) armAuto(c);
 });
 for (const b of document.querySelectorAll("[data-close]")) b.onclick = () => b.closest("dialog").close();
-for (const i of ["edit", "hist", "sp", "menu", "player", "help", "cams"])
+for (const i of ["edit", "hist", "sp", "menu", "player", "help", "cams", "pair"])
   $(i).addEventListener("click", (e) => {
     if (e.target === $(i)) $(i).close();
   });
 $("miss").onclick = () => {
+  if (Net.remote) return Net.ask("kast", { n: 0, m: 0 });
   const d = addDart({ n: 0, m: 0 });
   if (d) after(d);
 };
@@ -1029,6 +1066,12 @@ function begin() {
     });
   }
   hist = [];
+  // fortsätter matchen efter en omladdning får den andra mobilen komma tillbaka med samma kod
+  if (!Net.on && !S.match.net) {
+    const r = !fresh && S.room && Date.now() - S.room.t < 6 * HOURS ? S.room.code : null;
+    S.room = null;
+    if (r) Net.openRoom(r).catch(() => {});
+  }
   if (S.match.net) {
     Net.resume();
     Net.ready = true;
@@ -1069,6 +1112,13 @@ function openMenu() {
       .filter(Boolean)
       .join(", ") + (MODES[M.game] ? ". " + MODES[M.game].about : "");
   $("mcam").hidden = !stream;
+  $("mpair").hidden = !!M.net || Net.remote;
+  $("mpair").firstChild.data = Net.hosting() && Net.live ? `${Net.far.name} är med` : "Koppla en mobil till";
+  $("recal").hidden = $("msnd").hidden = Net.remote;
+  $("quit").firstChild.data = Net.remote ? "Koppla från" : "Till startsidan";
+  $("quit").lastElementChild.textContent = Net.remote
+    ? "Matchen fortsätter på den andra mobilen"
+    : "Matchen sparas, så att du kan fortsätta senare";
   $("recal").textContent = stream ? "Rikta in kameran igen" : "Starta kameran";
   $("full").hidden = !document.fullscreenEnabled;
   $("full").textContent = document.fullscreenElement ? "Lämna helskärm" : "Helskärm";
@@ -1101,10 +1151,11 @@ async function lock() {
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
-  if (!$("play").hidden || !$("calib").hidden || view === "room") lock();
+  if (!$("play").hidden || !$("calib").hidden || view === "room" || Net.on) lock();
   if (Sound.ctx) Sound.unlock();
 });
 $("quit").onclick = () => {
+  if (Net.remote) return Net.part();
   $("menu").close();
   keepScore();
   stopAuto();
@@ -1128,7 +1179,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-27 n",
+const VERSION = "2026-12-27 o",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1825,6 +1876,7 @@ function status(t, c) {
   const s = $("stat");
   if (s.textContent !== t) s.textContent = t;
   s.className = c;
+  Net.tell();
 }
 // Närbild av senaste pilen, stor nog att se från kastlinjen: spetsen, trådarna runt om och vad den räknades som
 let closeup = null;
@@ -2187,6 +2239,7 @@ async function react(r) {
       closeup = { k: d.k, till: Date.now() + 4500 };
       after(d);
       if (S.match.net) Net.photo(d);
+      else Net.closeup(d.k);
     }
     status(q ? "Osäker pil" : "Redo för nästa pil", q ? "warn" : "on");
   } else if (r.type === "cleared" && r.fresh) {

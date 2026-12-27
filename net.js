@@ -5,6 +5,8 @@
 const Net = {
   on: false, // i ett rum eller en match
   live: false, // kontakt just nu
+  local: false, // samma rum: den andra mobilen visar och ändrar matchen här (room.js)
+  remote: false, // jag är den mobilen
   me: 0, // 0 = skapade rummet, 1 = gick med
   code: "",
   far: null, // den andra: {name, f, ready}
@@ -28,8 +30,9 @@ const Net = {
     }));
   },
   // Skapa ett rum och få en kod, eller öppna samma rum igen
-  async host(code) {
+  async host(code, local) {
     this.reset();
+    this.local = !!local;
     this.on = true;
     this.me = 0;
     const run = this.run,
@@ -155,7 +158,7 @@ const Net = {
       const first = (m) => {
         if (m?.t !== "hej") return;
         conn.off("data", first);
-        if (this.far && this.far.uid !== m.uid) {
+        if (this.far && this.far.uid !== m.uid && !(this.local && !this.live)) {
           conn.send({ t: "full" });
           return setTimeout(() => conn.close(), 500);
         }
@@ -254,6 +257,9 @@ const Net = {
     clearInterval(this.beat);
     clearTimeout(this.retry);
     this.stop?.();
+    if (this.remote) this.giveBack();
+    this.local = false;
+    this.told = "";
     this.ajar?.close();
     this.ajar = null;
     Air.rest();
@@ -266,7 +272,8 @@ const Net = {
     this.peer = null;
   },
   leave() {
-    if (!this.on) return;
+    S.room = S.join = null;
+    if (!this.on) return save();
     this.send({ t: "adjo" });
     const p = this.peer,
       c = this.conn;
@@ -276,6 +283,7 @@ const Net = {
       p?.destroy();
     }, 400);
     this.reset();
+    save();
     this.change();
   },
 
@@ -288,7 +296,8 @@ const Net = {
   hello(force) {
     if (!this.live) return;
     const m = { t: "hej", uid: (S.uid ||= Math.random().toString(36).slice(2, 12)), ...this.mine(), ready: this.ready };
-    if (this.me === 0 && this.far) m.set = this.set = this.rules();
+    if (this.me === 0 && this.local) m.local = 1;
+    else if (this.me === 0 && this.far) m.set = this.set = this.rules();
     const s = JSON.stringify(m);
     if (force || s !== this.said) this.send(m);
     this.said = s;
@@ -322,6 +331,7 @@ const Net = {
   at: (M) => [M.net.g, M.setNo, M.legNo],
   // Skicka läget när något ändrats. Hela matchen följer med när den andra ligger efter.
   push(force) {
+    if (this.local) return this.cast(force);
     const M = this.match();
     if (!this.live || !M) return;
     const at = this.at(M),
@@ -379,6 +389,7 @@ const Net = {
         ready: !!m.ready,
         relay: this.conn?.relay,
       };
+      if (this.me === 1 && m.local && !this.remote) this.borrow();
       if (this.me === 1 && m.set) {
         this.set = cleanSet(m.set);
         // reglerna ändrades medan jag redan står och väntar
@@ -390,19 +401,28 @@ const Net = {
       }
       if (this.me === 0) this.hello();
       if (!was) navigator.vibrate?.(60);
+      if (this.hosting() && was?.uid !== this.far.uid) this.meet();
       this.change();
     } else if (m.t === "synka") {
       this.hello(true);
       this.push(true);
-    } else if (m.t === "lage") this.take(m);
+    } else if (this.remote && m.t === "rum") this.mirror(m);
+    else if (this.remote && m.t === "narbild") this.photoOf(m);
+    else if (this.remote && m.t === "vrid") this.question(m);
+    else if (this.remote && m.t === "stat" && Array.isArray(m.s)) {
+      this.stat = cleanStat(m.s);
+      if (S.match && !isBot()) status(...this.stat);
+    } else if (m.t === "gor") this.obey(m);
+    else if (m.t === "lage") this.take(m);
     else if (m.t === "bild" && m.b?.byteLength < 3e5) this.picture(m);
     else if (m.t === "adjo") {
+      if (this.remote) return this.part(`${this.far.name} har avslutat.`);
       this.bye = true;
       if (!this.match()) this.far = null;
       this.lost();
     } else if (m.t === "full") {
       this.reset();
-      this.why = "Det är redan två spelare i den matchen.";
+      this.why = "Det är redan två mobiler i den matchen.";
       this.change();
     }
   },
@@ -479,6 +499,7 @@ const Net = {
     showFar(this.url);
   },
   change() {
+    if (this.local || this.remote) return this.face();
     if (!$("play").hidden && this.match()) {
       render();
       armAuto(calc(S.match));

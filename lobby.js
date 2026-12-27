@@ -51,11 +51,11 @@ function go(v) {
 }
 function back() {
   if (view === "home") return history.state && history.back();
-  if (view === "room") {
+  if (view === "room" || (view === "lobby" && Net.hosting())) {
     Net.leave();
     return go("online");
   }
-  go(view === "games" && Net.on ? "room" : view === "games" ? "lobby" : view === "lobby" && S.tab === "train" ? "train" : "home");
+  go(view === "games" && Net.on && !Net.local ? "room" : view === "games" ? "lobby" : view === "lobby" && S.tab === "train" ? "train" : "home");
 }
 function setup() {
   // En påbörjad turneringsmatch väntar på turneringens sida. En match utan kast finns inte kvar.
@@ -65,12 +65,16 @@ function setup() {
   } else if (!started()) S.match = null;
   if (!PAGES[view] || (view === "paused" && !S.match)) view = "home";
   if (view === "room" && !Net.on) view = "online";
+  if (Net.remote) view = "room";
+  if (Net.hosting() && !["lobby", "games", "train", "cup"].includes(view)) Net.leave();
+  const code = Net.hosting() && view === "lobby";
   for (const [id] of Object.values(PAGES)) $(id).hidden = id !== PAGES[view][0];
-  $("setup").className = "at-" + view;
+  $("setup").className = "at-" + view + (code ? " at-room" : "");
   $("nav").hidden = !NAV.includes(view);
   for (const b of $("nav").children) b.setAttribute("aria-current", b.dataset.go === view ? "page" : "false");
   $("startbar").hidden = !["lobby", "paused", "room"].includes(view);
-  $("codebox").hidden = view !== "room";
+  $("codebox").hidden = view !== "room" && !code;
+  if (code) drawCode();
   soundUI();
   tint(null);
   PAGES[view][1]();
@@ -121,7 +125,7 @@ function drawHome() {
       `<div class="art">${flight(0)}</div>`,
     ) +
     tile("bot", "f1 half", "Mot datorn", `Snitt ${lv}`, `<div class="art">${BOT_PIC}</div>`) +
-    tile("net", "f4 half", "Online", "Möt en vän", `<div class="art">${NET_PIC}</div>`) +
+    tile("net", "f4 half", "Online", "Eller i samma rum", `<div class="art">${NET_PIC}</div>`) +
     tile("train", "f2 half", "Träna", "Fem övningar", `<div class="art">${gamePic("bob")}</div>`) +
     tile(
       "cup",
@@ -183,7 +187,7 @@ $("gl").onclick = (e) => {
   S.tab = view === "train" ? "train" : "match";
   S[S.tab === "train" ? "train" : "game"] = g;
   save();
-  go(Net.on ? "room" : "lobby");
+  go(Net.on && !Net.local ? "room" : "lobby");
 };
 $("game").onclick = () => go(S.tab === "train" ? "train" : "games");
 
@@ -314,7 +318,7 @@ function fitNames() {
         h = b.clientHeight;
       fit(t, Math.min(w * t.dataset.w, h * 1.9), h * (t.dataset.w > 0.7 ? 0.24 : b.dataset.id === "play" ? 0.36 : 0.32), 150, 74);
     }
-  if (view === "room") fit($("codeb"), Math.min(W, 620) - 36, Net.far ? 26 : 84, 150, 74);
+  if (!$("codebox").hidden && !$("codeb").hidden) fit($("codeb"), Math.min(W, 620) - 36, 84, 150, 74);
   if (!["lobby", "paused", "room"].includes(view)) return;
   fit($("gamet"), $("gblock").clientWidth - 176, 58, 150, 74);
   for (const b of $("players").children) {
@@ -495,3 +499,11 @@ $("ver").textContent = "Version " + VERSION;
 setup();
 loadPast();
 Vision.init();
+// Laddades sidan om medan den visade en annan mobils match? Gå tillbaka dit.
+if (S.join && Date.now() - S.join.t < 2 * HOURS && view === "home") {
+  const c = S.join.code;
+  view = "online";
+  setup();
+  $("oncode").value = c;
+  connect(() => Net.join(c), $("onjoin").querySelector("button"));
+}

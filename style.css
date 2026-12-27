@@ -505,6 +505,7 @@ button.go {
     sans-serif;
 }
 /* Online */
+#onroom,
 #onnew {
   width: 100%;
   border-radius: 0;
@@ -513,15 +514,31 @@ button.go {
   text-align: left;
   padding: 24px 18px;
 }
+#onroom b,
 #onnew b {
   display: block;
   font: 900 34px/1 var(--num);
   letter-spacing: -0.01em;
 }
+#onroom small,
 #onnew small {
   display: block;
   margin-top: 8px;
   font-size: 17px;
+}
+#onroom {
+  background: var(--c);
+  color: var(--i);
+}
+#paircode {
+  display: block;
+  font: 900 84px/0.95 var(--num);
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  margin: 6px 0 14px;
+}
+#play.remote #snd {
+  display: none;
 }
 #onjoin {
   padding: 22px 18px 8px;
