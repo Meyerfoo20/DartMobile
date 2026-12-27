@@ -12,6 +12,7 @@ const Net = {
   peer: null,
   conn: null,
   opt: {}, // egen PeerServer: {host, port, path}
+  relays: undefined, // egna reservservrar, annars RELAYS
   id: (code) => "pilraknaren-" + code,
 
   load() {
@@ -76,21 +77,50 @@ const Net = {
         }),
     );
   },
-  // Ring upp den som skapade rummet
+  // Ring upp den som skapade rummet. Går det inte direkt inom några sekunder provas reservvägen samtidigt.
   dial() {
     return new Promise((ok, no) => {
-      const conn = this.peer.connect(this.id(this.code), { reliable: true }),
-        end = (e) => (clearTimeout(t), (this.fault = null), e ? no(new Error(e)) : ok()),
-        t = setTimeout(() => end("timeout"), 15000);
-      this.fault = end;
-      conn.on("open", () => {
-        this.use(conn);
-        end();
-      });
+      this.key ||= newKey();
+      const tries = [],
+        end = (e, conn) => {
+          clearTimeout(t);
+          clearTimeout(late);
+          this.fault = null;
+          for (const c of tries) if (c !== conn) c.close();
+          e ? no(new Error(e)) : ok();
+        },
+        go = (conn) => {
+          tries.push(conn);
+          conn.on("open", () => {
+            if (this.live) return;
+            this.use(conn);
+            end(null, conn);
+          });
+        },
+        t = setTimeout(() => end("timeout"), 22000);
+      this.fault = (e) => e === "peer-unavailable" && end(e);
+      go(this.peer.connect(this.id(this.code), { reliable: true, metadata: { k: this.key } }));
+      const late = setTimeout(() => go(new Relay(this.key, 1, this.relays)), this.far?.relay ? 300 : 4500);
     });
   },
-  // Någon ringer. Bara en motståndare släpps in, och samma person får komma tillbaka.
+  // Någon ringer. Nyckeln till reservvägen följer med samtalet.
   greet(conn) {
+    this.answer(conn);
+    const k = conn.metadata?.k;
+    if (!/^[0-9a-f]{32}$/.test(k || "")) return;
+    const run = this.run;
+    setTimeout(
+      () => {
+        if (run !== this.run || conn.open) return;
+        const r = new Relay(k, 0, this.relays);
+        this.answer(r);
+        setTimeout(() => this.conn !== r && r.close(), 25000);
+      },
+      this.far?.relay ? 300 : 3500,
+    );
+  },
+  // Bara en motståndare släpps in, och samma person får komma tillbaka
+  answer(conn) {
     conn.on("open", () => {
       const first = (m) => {
         if (m?.t !== "hej") return;
@@ -114,11 +144,16 @@ const Net = {
     this.farAt = null;
     conn.on("data", (m) => this.conn === conn && this.got(m));
     conn.on("close", () => this.conn === conn && this.lost());
+    conn.on("again", () => {
+      this.hello(true);
+      this.push(true);
+      this.send({ t: "synka" });
+    });
     clearInterval(this.beat);
     this.beat = setInterval(() => {
       this.send({ t: "puls" });
-      if (Date.now() - this.seen > 12000) this.lost();
-    }, 4000);
+      if (Date.now() - this.seen > 10000) this.lost();
+    }, 3000);
     this.live = true;
     this.hello(true);
     this.push(true);
@@ -174,18 +209,24 @@ const Net = {
     this.run = (this.run || 0) + 1;
     clearInterval(this.beat);
     clearTimeout(this.retry);
-    this.conn = this.far = this.set = this.fault = null;
+    const old = this.conn;
+    this.conn = this.far = this.set = this.fault = this.key = null;
     this.on = this.live = this.ready = this.bye = false;
     this.code = this.sent = this.said = "";
+    old?.close();
     this.peer?.destroy();
     this.peer = null;
   },
   leave() {
     if (!this.on) return;
     this.send({ t: "adjo" });
-    const p = this.peer;
-    this.peer = null; // låt hejdå hinna fram
-    setTimeout(() => p?.destroy(), 400);
+    const p = this.peer,
+      c = this.conn;
+    this.peer = this.conn = null; // låt hejdå hinna fram
+    setTimeout(() => {
+      c?.close();
+      p?.destroy();
+    }, 400);
     this.reset();
     this.change();
   },
@@ -256,7 +297,7 @@ const Net = {
   },
   // Bild på tavlan efter varje pil. Allt utanför tavlans kant klipps bort innan bilden skickas.
   async photo(d) {
-    if (!this.live || !crop) return;
+    if (!this.live || !crop || this.conn.relay) return; // bilderna går bara direkt mellan mobilerna
     const P = [...Array(72)].map((_, i) => crop.G.toImage(1.4 * Math.sin(i / 11.459), -1.4 * Math.cos(i / 11.459))),
       lim = (v, hi) => Math.max(0, Math.min(hi, v)),
       x0 = lim(Math.min(...P.map((p) => p[0])), crop.w),
@@ -283,7 +324,13 @@ const Net = {
     if (!m || typeof m !== "object") return;
     if (m.t === "hej") {
       const was = this.far;
-      this.far = { name: cleanName(m.name), f: cleanInt(m.f, 0, 5), uid: String(m.uid || "").slice(0, 12), ready: !!m.ready };
+      this.far = {
+        name: cleanName(m.name),
+        f: cleanInt(m.f, 0, 5),
+        uid: String(m.uid || "").slice(0, 12),
+        ready: !!m.ready,
+        relay: this.conn?.relay,
+      };
       if (this.me === 1 && m.set) {
         this.set = cleanSet(m.set);
         // reglerna ändrades medan jag redan står och väntar
@@ -296,6 +343,9 @@ const Net = {
       if (this.me === 0) this.hello();
       if (!was) navigator.vibrate?.(60);
       this.change();
+    } else if (m.t === "synka") {
+      this.hello(true);
+      this.push(true);
     } else if (m.t === "lage") this.take(m);
     else if (m.t === "bild" && m.b?.byteLength < 3e5) this.picture(m);
     else if (m.t === "adjo") {
