@@ -83,7 +83,7 @@ function cupSkip(C) {
         else advance(M, c.win);
       } else if (c.lock) M.turns.push({ p: nextUp(M, c), d: [] });
       else {
-        const { n, m } = scoreAt(...botThrow(botAim(M, c), bots[c.p]));
+        const { n, m } = scoreAt(...botThrow(botAim(M, c), botSpread(M, c, bots[c.p])));
         M.turns.at(-1).d.push({ n, m });
       }
     }

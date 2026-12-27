@@ -240,7 +240,7 @@ function rules(g, train, room) {
         ? `<div class="seg" id="lvlin" role="group" aria-label="Datorns snitt">${segs(
             BOTS.map(([v]) => [v, v]),
             S.bots.find((b) => b),
-          )}</div><p>Datorns nivå: ${BOT_NAMES[S.bots.find((b) => b)].toLowerCase()}, snitt ${S.bots.find((b) => b)} i 501.</p>`
+          )}</div><p>Datorns nivå: ${BOT_NAMES[S.bots.find((b) => b)].toLowerCase()}, snitt ${S.bots.find((b) => b)}${isX01(g) ? "" : " i 501"}.</p>`
         : "",
     len = train
       ? ""

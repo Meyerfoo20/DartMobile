@@ -142,7 +142,8 @@ function drive(wait) {
   );
 }
 function botDart() {
-  const [x, y] = botThrow(botAim(S.match, calc(S.match)), isBot()),
+  const c = calc(S.match),
+    [x, y] = botThrow(botAim(S.match, c), botSpread(S.match, c, isBot())),
     { n, m } = scoreAt(x, y);
   turn().d.push({ n, m, k: (newest = ++kid), c: [x, y] });
 }
@@ -1126,7 +1127,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-27 k",
+const VERSION = "2026-12-27 l",
   EYE = "2026-12-27"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
