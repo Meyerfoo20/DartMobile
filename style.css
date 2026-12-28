@@ -5602,3 +5602,23 @@ dialog .go {
 #panels {
   isolation: isolate;
 }
+/* nätmeddelanden ligger på raden överst, så att de aldrig täcker namn eller poäng */
+#netbar {
+  position: relative;
+  inset: auto;
+  grid-area: top;
+  align-self: end;
+  height: 54px;
+  margin: 0 calc(var(--k) + 112px) 0 0;
+  padding: 0 8px 0 var(--k);
+  display: flex;
+  align-items: center;
+  background: var(--c);
+  color: var(--i);
+  font-size: 15px;
+  line-height: 1.15;
+  overflow: hidden;
+}
+#netbar[hidden] {
+  display: none;
+}

@@ -131,7 +131,7 @@ function netBar() {
             ? `Väntar på att ${n} ställer upp sin mobil`
             : ""
           : Net.bye
-            ? `${n} har lämnat. Matchen sparas, så att ni kan fortsätta senare.`
+            ? `${n} har lämnat. Matchen är sparad.`
             : `Ingen kontakt med ${n}. Försöker igen …`;
   if ($("netbar").textContent !== t) $("netbar").textContent = t;
   $("netbar").hidden = !t;
