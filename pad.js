@@ -279,3 +279,49 @@ $("mask").onclick = () => {
   save();
   $("mask").lastElementChild.textContent = S.askDbl ? "På" : "Av";
 };
+
+// ===== Pil för pil: välj enkel, dubbel eller trippel och tryck på siffran =====
+let field = 1, // gäller nästa pil, sedan tillbaka till enkel
+  fieldAt = "";
+const FIELDS = ["", "Enkel", "Dubbel", "Trippel"];
+$("pins").innerHTML =
+  `<div id="mul" role="group" aria-label="Vad träffade pilen?">${[1, 2, 3].map((m) => `<button data-x="${m}">${FIELDS[m]}</button>`).join("")}` +
+  `<button data-n="25" data-m="2">Bull<small>50</small></button><button data-n="25" data-m="1">Yttre<small>25</small></button></div>` +
+  `<div id="nums" role="group" aria-label="Siffror">${Array.from({ length: 20 }, (_, i) => `<button data-n="${i + 1}"><b>${i + 1}</b><small></small></button>`).join("")}</div>`;
+// aim: fälten att sikta på, dim: siffror som inte ger något
+function drawPins(c, aim, dim) {
+  const at = S.match.turns.length + "/" + turn().d.length;
+  if (at !== fieldAt) field = 1;
+  fieldAt = at;
+  $("pins").className = "m" + field;
+  for (const b of $("mul").querySelectorAll("[data-x]")) {
+    const x = +b.dataset.x;
+    b.setAttribute("aria-pressed", x === field);
+    b.classList.toggle("hint", x > 1 && x !== field && aim.some((d) => d.m === x && d.n !== 25));
+  }
+  for (const b of $("pins").querySelectorAll("[data-n]")) {
+    const n = +b.dataset.n,
+      m = +b.dataset.m || 0;
+    b.classList.toggle(
+      "lit",
+      aim.some((d) => d.n === n && (!m || !d.m || d.m === m)),
+    );
+    b.classList.toggle("shut", dim.includes(n));
+    if (m) continue;
+    b.lastElementChild.textContent = field > 1 ? n * field : "";
+    b.setAttribute("aria-label", `${FIELDS[field]} ${n}`);
+  }
+}
+$("pins").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const { x, n, m } = b.dataset;
+  if (x) {
+    field = field === +x ? 1 : +x; // ett tryck till på samma tar tillbaka valet
+    navigator.vibrate?.(6);
+    return render.pins?.();
+  }
+  const D = { n: +n, m: +m || field };
+  field = 1;
+  throwAt(D);
+};

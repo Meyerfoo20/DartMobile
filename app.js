@@ -21,7 +21,7 @@ let S = {
   modeL: 1, // leg i de andra spelen
   focus: 20, // numret i Skarpskytt
   cup: null, // pågående turnering
-  input: "sum", // utan kamera: sum = skriv rundans summa, dart = tryck in pil för pil
+  input: "dart", // utan kamera: dart = tryck in pil för pil, sum = skriv rundans summa
   askDbl: true, // fråga hur många pilar som kastades mot en dubbel
   adj: [0, 0], // justering längs pilen i mm: vanlig avläsning, avläsning med skugga
 };
@@ -29,6 +29,7 @@ try {
   Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}"));
 } catch {}
 if (S.v !== 2) Object.assign(S, { v: 2, voice: S.voice !== false, say: { dart: false, left: true, route: false } });
+if (S.pins !== 1) Object.assign(S, { pins: 1, input: "dart" }); // siffrorna pil för pil är nytt förval
 if (S.match?.v !== 2) S.match = null;
 if (!Array.isArray(S.fl) || new Set(S.fl).size < 4) S.fl = [0, 1, 2, 3];
 S.bots = S.names.map((_, i) => (BOT_NAMES[S.bots?.[i]] ? S.bots[i] : 0));
@@ -53,7 +54,7 @@ const tint = (el) => (document.querySelector('meta[name="theme-color"]').content
 const segs = (opts, now) =>
   opts.map(([t, v]) => `<button data-v="${v}" aria-pressed="${String(now) === String(v)}">${t}</button>`).join("");
 
-const HAND = "Tryck där pilen sitter"; // utan kamera
+const HAND = "Tryck in pilarna"; // utan kamera
 
 // ---------- Spelet ----------
 const turn = () => S.match.turns.at(-1);
@@ -470,7 +471,13 @@ function render() {
     hand = pad && !bot && !far; // jag skriver själv: vägen ut i stället för tre pilrutor
   $("play").classList.toggle("pad", pad);
   $("pad").hidden = !pad;
-  $("field").hidden = $("btm").hidden = pad;
+  // Egen pil för pil: siffrorna. Tavlan syns när kameran läser, när någon annan kastar och när en pil är osäker.
+  const pins = !pad && !stream && !bot && !far && !t.d.some((d) => d.q);
+  $("play").classList.toggle("pins", pins);
+  $("pins").hidden = !pins;
+  $("field").hidden = pad || pins;
+  $("btm").hidden = pad;
+  $("camb").hidden = !pins || Net.remote;
   $("tosum").hidden = pad || !c.X || hasCam();
   if (pad) drawPad(c);
   $("darts").classList.toggle("line", hand);
@@ -485,6 +492,8 @@ function render() {
     darts: t.d,
     fresh: t.d.at(-1)?.k === newest ? newest : 0,
   });
+  render.pins = () => pins && drawPins(c, mode ? c.aim || [] : go ? [go[0]] : [], rows ? [] : ORDER.filter((n) => !CN.includes(n)));
+  render.pins();
   // osäker pil: svara med ett enda tryck
   const qi = t.d.findLastIndex((d) => d.q),
     q = t.d[qi];
@@ -1197,7 +1206,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-28 c",
+const VERSION = "2026-12-28 d",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1404,9 +1413,16 @@ let stream = null,
   touched = false,
   tries = 0,
   shots = [];
-function fail(t) {
+function fail(t, short = "Kameran startade inte") {
   $("err").textContent = t;
   $("err").hidden = false;
+  if (from === "play" && S.match) {
+    // matchen är igång: spela vidare för hand
+    stopCam();
+    show("play");
+    render();
+    return status(short, "warn");
+  }
   if (view === "play") view = "home";
   stopCam();
   show("setup");
@@ -1430,7 +1446,10 @@ $("cam").onclick = async () => {
   $("err").hidden = true;
   save();
   if (!navigator.mediaDevices?.getUserMedia)
-    return fail("Webbläsaren släpper inte fram kameran här. Öppna sidan i Chrome eller Safari via en https-adress.");
+    return fail(
+      "Webbläsaren släpper inte fram kameran här. Öppna sidan i Chrome eller Safari via en https-adress.",
+      "Kameran går inte att nå här",
+    );
   $("cam").disabled = true;
   try {
     guard(); // före kameran: på iPhone kan ett nytt steg i historiken pausa en kamera som är igång
@@ -1442,6 +1461,8 @@ $("cam").onclick = async () => {
         : e.name === "NotReadableError"
           ? "Kameran används av en annan app. Stäng den och försök igen."
           : "Kameran är inte tillgänglig. Tillåt kameran om du får frågan och tryck en gång till. I Claude-appen går det inte: öppna sidans länk i Chrome eller Safari i stället.",
+      { NotFoundError: "Ingen kamera hittades", NotReadableError: "Kameran används av en annan app" }[e.name] ||
+        "Tillåt kameran och tryck igen",
     );
   } finally {
     $("cam").disabled = false;
@@ -1825,6 +1846,10 @@ $("calback").onclick = () => {
     show("setup");
     setup();
   }
+};
+$("camb").onclick = () => {
+  stopAuto();
+  $("cam").onclick();
 };
 $("recal").onclick = () => {
   $("menu").close();

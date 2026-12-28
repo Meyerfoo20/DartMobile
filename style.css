@@ -2930,6 +2930,180 @@ g:has(> .s.o) text {
   color: var(--black);
   font-size: 18px;
 }
+/* Pil för pil: allt i en enda ruta, med Ångra, Miss och Kamera som sista rad */
+#pins {
+  grid-area: field;
+  height: max(190px, var(--field));
+  display: grid;
+  grid-template-rows: 1fr 4fr;
+  overflow: hidden;
+  border: 1px solid var(--kant);
+  border-bottom: 0;
+  border-radius: 26px 26px 0 0;
+  background: var(--fylld);
+  --t: #fff;
+}
+#pins.m2 {
+  --t: #8fb2ff;
+}
+#pins.m3 {
+  --t: #ff8fc6;
+}
+#mul,
+#nums {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#nums {
+  grid-auto-rows: minmax(0, 1fr);
+}
+#pins button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+#pins #mul button {
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.1);
+  position: relative;
+  font-size: 16px;
+  line-height: 1.1;
+}
+#pins button:nth-child(5n + 1) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+#pins #mul button:first-child {
+  box-shadow: none;
+}
+#pins small {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--dim);
+}
+#pins small:empty {
+  display: none;
+}
+#nums b {
+  font: 700 clamp(22px, 3.3dvh, 29px) / 1 var(--num);
+  letter-spacing: -0.04em;
+  color: var(--t);
+}
+#pins button:active {
+  transform: none;
+  background: rgba(255, 255, 255, 0.2);
+}
+#mul [aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: var(--krom) 40% 0/220% 100%;
+}
+#mul [data-x="2"][aria-pressed="true"] {
+  background: rgba(74, 107, 255, 0.4);
+}
+#mul [data-x="3"][aria-pressed="true"] {
+  background: rgba(255, 47, 134, 0.4);
+}
+#mul .hint::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffe14a;
+}
+#pins button.lit {
+  background: rgba(255, 225, 74, 0.2);
+}
+#pins .lit b {
+  color: #ffe14a;
+}
+#pins .shut {
+  opacity: 0.36;
+}
+.pins #btm {
+  margin-top: -8px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  height: clamp(54px, 8.4dvh, 72px);
+  overflow: hidden;
+  border: 1px solid var(--kant);
+  border-radius: 0 0 26px 26px;
+  background: var(--fylld);
+}
+.pins #btm button {
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.1);
+}
+.pins #btm #miss,
+.pins #btm #next {
+  grid-column: span 2;
+  font: 700 19px/1.1 var(--num);
+  letter-spacing: -0.04em;
+}
+.pins #btm #tosum[hidden] ~ #miss,
+.pins #btm #tosum[hidden] ~ #next {
+  grid-column: span 3;
+}
+.pins #btm #camb[hidden] ~ * {
+  grid-column: auto;
+}
+.pins #btm #next:not(.hot),
+.pins #btm:has(#next.hot) #miss {
+  display: none;
+}
+.pins #btm #next.hot {
+  background: #fff;
+  color: var(--black);
+  font-size: 15px;
+  padding: 0 8px;
+}
+.pins #btm #undo,
+.pins #btm #tosum,
+.pins #btm #camb {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1;
+}
+.pins #btm [hidden] {
+  display: none !important;
+}
+#btm svg {
+  width: 24px;
+  height: 24px;
+}
+#btm #undo svg,
+#btm #tosum span {
+  display: none;
+}
+.pins #btm #undo svg,
+.pins #btm #tosum span {
+  display: block;
+}
+.pins #btm #camb {
+  background: var(--krom) 0 0/220% 100%;
+  color: var(--black);
+}
 #netbar {
   position: absolute;
   z-index: 3;
@@ -3858,6 +4032,19 @@ dialog::backdrop {
   }
 }
 @media (max-height: 640px) and (orientation: portrait) {
+  .pins #huge {
+    display: none;
+  }
+  #play.pins {
+    --field: calc(100dvh - 288px);
+    align-content: end;
+  }
+  #play.pins.n4 {
+    --field: calc(100dvh - 336px);
+  }
+  #play.pins.ck {
+    --field: 0px;
+  }
   #play {
     --field: min(100vw - 24px, 100dvh - 300px);
   }
@@ -4011,6 +4198,23 @@ dialog::backdrop {
   #play.pad {
     grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) min(50vw, 460px);
     grid-template-areas: "top pad" "panels pad" "huge pad" "darts pad";
+  }
+  #pins {
+    height: auto;
+    width: var(--field);
+  }
+  .pins #btm {
+    margin-top: 0;
+    height: 50px;
+    border-radius: 18px;
+  }
+  #nums b {
+    font-size: 20px;
+  }
+  #pins {
+    border-bottom: 1px solid var(--kant);
+    border-radius: 24px;
+    margin: 8px 0;
   }
   #pad {
     align-content: center;
