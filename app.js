@@ -934,7 +934,7 @@ $("edit").addEventListener("close", () => {
   else if (c) armAuto(c);
 });
 for (const b of document.querySelectorAll("[data-close]")) b.onclick = () => b.closest("dialog").close();
-for (const i of ["edit", "sume", "hist", "sp", "menu", "player", "help", "cams", "pair"])
+for (const i of ["edit", "sume", "hist", "sp", "menu", "player", "cams", "pair"])
   $(i).addEventListener("click", (e) => {
     if (e.target === $(i)) $(i).close();
   });
@@ -1152,7 +1152,7 @@ function openMenu() {
   $("mask").lastElementChild.textContent = S.askDbl === false ? "Av" : "På";
   $("mpair").hidden = !!M.net || Net.remote;
   $("mpair").firstChild.data = Net.hosting() && Net.live ? `${Net.far.name} är med` : "Koppla en mobil till";
-  $("recal").hidden = $("msnd").hidden = Net.remote;
+  $("recal").hidden = $("mguide").hidden = $("msnd").hidden = Net.remote;
   $("quit").firstChild.data = Net.remote ? "Koppla från" : "Till startsidan";
   $("quit").lastElementChild.textContent = Net.remote
     ? "Matchen fortsätter på den andra mobilen"
@@ -1206,7 +1206,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-28 d",
+const VERSION = "2026-12-28 e",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1440,6 +1440,7 @@ function stopCam() {
 }
 let from = "setup"; // sidan man kom ifrån när kameran startades
 $("cam").onclick = async () => {
+  if (Guide.first(() => $("cam").onclick())) return; // första gången: visa hur mobilen ställs
   from = $("play").hidden ? "setup" : "play";
   Sound.unlock();
   Tilt.start();
@@ -1835,7 +1836,6 @@ $("ov").onpointerup = $("ov").onpointercancel = async (e) => {
   draw();
 };
 $("auto").onclick = () => openCal();
-$("calhelp").onclick = () => $("help").showModal();
 $("calback").onclick = () => {
   stopCam();
   if (from === "play") {

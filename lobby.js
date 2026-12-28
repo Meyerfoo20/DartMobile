@@ -132,14 +132,15 @@ function drawHome() {
             : `<button class="go" data-id="play">Ny match</button>`
         }</section>`) +
     tile("bot", "Mot datorn", `Snitt ${lv}`, film("robot", 183, 13)) +
-    tile("net", "Online", "Eller i samma rum", pic("mobiler", 260, 246)) +
+    tile("net", "Online", "Eller samma rum", pic("mobiler", 260, 246)) +
     tile("train", "Träna", "Fem övningar", pic("traff", 260, 184)) +
     tile(
       "cup",
       "Turnering",
       x ? `${C.now ? "Pausad" : "Nästa"}: ${esc(C.P[x.a].n)} mot ${esc(C.P[x.b].n)}` : "3 till 8 spelare",
       film("guld", 253, 15),
-    );
+    ) +
+    `<button class="kort" id="howto" data-id="guide"><img src="img/guide.webp?1" width="56" height="56" alt=""><span><b>Så ställer du mobilen</b><small>Fyra korta steg</small></span></button>`;
 }
 $("tiles").onclick = (e) => {
   const { id, now } = e.target.closest("button")?.dataset || {};
@@ -163,6 +164,7 @@ function openTile(id) {
   }
   if (id === "train" || id === "cup") go(id);
   if (id === "net") go("online");
+  if (id === "guide") Guide.open();
 }
 // Uppställningen med kompisar och den mot datorn ligger kvar var för sig
 function useTeam(t) {
