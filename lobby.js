@@ -33,8 +33,9 @@ const PAGES = {
   online: ["v-online", () => drawOnline()],
   room: ["v-lobby", () => drawRoom()],
   stats: ["stats", () => Stats.all && Stats.draw()],
+  more: ["v-more", () => drawMore()],
 };
-const NAV = ["home", "train", "cup", "stats"];
+const NAV = ["home", "train", "cup", "stats", "more"];
 function go(v) {
   view = v;
   $("err").hidden = true;
@@ -95,6 +96,7 @@ $("nav").onclick = (e) => {
 $("setup").addEventListener("click", (e) => e.target.closest(".back") && back());
 
 // ---------- Hem ----------
+const icon = (n) => `<svg><use href="#i-${n}"/></svg>`;
 const dartPic = (f) => flight(f, "vinge");
 const listed = (L) => (L.length > 1 ? L.slice(0, -1).join(", ") + " och " + L.at(-1) : L[0]);
 function drawHome() {
@@ -107,7 +109,7 @@ function drawHome() {
     lv = bots?.find((b) => b) || botLevel(),
     [L, T] = MODES[S.game] ? [S.modeL, 1] : [S.needL, S.needS],
     long = T > 1 ? `först till ${T} set` : L > 1 ? `först till ${L} leg` : "ett leg";
-  const tile = (id, title, sub, art) => `<button class="tile kort" data-id="${id}"><b>${title}</b><small>${sub}</small>${art}</button>`,
+  const tile = (id, title, sub, art) => `<button class="tile kort" data-id="${id}">${art}<b>${title}</b><small>${sub}</small></button>`,
     rest = (i) => (c.X ? c.P[i].rem : (c.P[i].big ?? c.P[i].pts));
   $("tiles").className = M ? "on" : "";
   $("tiles").innerHTML =
@@ -119,11 +121,11 @@ function drawHome() {
           set ? `${known.length > 2 ? esc(listed(known)) : esc(known.join(" mot "))}<br>${gname(S.game)}, ${long}` : "Välj spelare och spel"
         }</small></span>${set ? "<u>Ändra</u>" : ""}</button>${
           set
-            ? `<button class="go" data-now="cam">Starta med kamera</button><button data-now="nocam">Räkna själv</button>`
+            ? `<button class="go" data-now="cam"><svg><use href="#i-ca"/></svg><span>Starta med kamera<small>Mobilen räknar åt er</small></span></button><button data-now="nocam"><svg><use href="#i-ke"/></svg><span>Räkna själv<small>Tryck in pilarna</small></span></button>`
             : `<button class="go" data-id="play">Ny match</button>`
         }</section>`) +
-    tile("bot", "Mot datorn", "Datorns snitt", `<i>${lv}</i>`) +
-    tile("net", "Online", "Eller samma rum", "<i>vs</i>");
+    tile("bot", "Mot datorn", `${BOT_NAMES[lv]}, snitt ${lv}`, icon("ro")) +
+    tile("net", "Mot en vän", "Online eller i samma rum", icon("on"));
 }
 $("tiles").onclick = (e) => {
   const { id, now } = e.target.closest("button")?.dataset || {};
@@ -483,6 +485,36 @@ document.fonts?.ready.then(() => {
   sizes();
   if (!$("setup").hidden) fitNames();
 });
+// ---------- Mer: färg, ljud och guiden ----------
+const ROOTS = {
+  skogsgron: ["Grön", "#10b981"],
+  teal: ["Turkos", "#14b8a6"],
+  salvia: ["Lime", "#a3e635"],
+  smaragd: ["Gul", "#facc15"],
+  barnsten: ["Bärnsten", "#f59e0b"],
+  terracotta: ["Orange", "#fb923c"],
+  vinrod: ["Röd", "#f43f5e"],
+  plommon: ["Lila", "#c084fc"],
+  kobolt: ["Blå", "#60a5fa"],
+  marin: ["Ljusblå", "#38bdf8"],
+  grafit: ["Grå", "#e2e8f0"],
+  standard: ["Vit", "#f1f1ee"],
+};
+function drawMore() {
+  const now = root.dataset.root;
+  $("farg").innerHTML = Object.entries(ROOTS)
+    .map(([k, [n, c]]) => `<button data-root="${k}" aria-pressed="${k === now}"><i style="background:${c}"></i>${n}</button>`)
+    .join("");
+}
+$("farg").onclick = (e) => {
+  const k = e.target.closest("button")?.dataset.root;
+  if (!k) return;
+  S.root = root.dataset.root = k;
+  save();
+  drawMore();
+};
+$("moresnd").onclick = () => $("snd").onclick();
+$("moreguide").onclick = () => Guide.open();
 $("ver").textContent = "Version " + VERSION;
 // Laddade mobilen om sidan mitt i en match med kamera? Gå tillbaka dit, allt är sparat.
 const died = S.live && Date.now() - S.live < 5 * 60000 && started() && S.match.cup == null;

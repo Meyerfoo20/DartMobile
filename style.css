@@ -1471,7 +1471,7 @@ dialog > .row {
   --num: Inter, system-ui, sans-serif;
   --night: var(--bg-main);
   --ink: var(--text-main);
-  --dim: var(--text-muted);
+  --dim: var(--mjuk);
   --black: var(--btn-text);
   --go: var(--accent-main);
   --haze: var(--border-color);
@@ -1510,7 +1510,7 @@ dialog > .row {
 }
 .f3 {
   --c: #2fa36b;
-  --i: #fff;
+  --i: #111;
   --a: #f1f1ee;
   --p: #2fa36b;
   --g: #facc15;
@@ -1679,7 +1679,7 @@ button.go small {
   background: none;
   font-size: 14px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--mjuk);
   display: grid;
   justify-items: center;
   align-content: center;
@@ -1907,7 +1907,7 @@ button.go small {
 #ver {
   margin-top: 1px;
   font-size: 13px;
-  color: var(--text-muted);
+  color: var(--mjuk);
 }
 .page {
   position: relative;
@@ -2001,7 +2001,7 @@ button.go small {
   fill: transparent;
 }
 .gp .gr {
-  fill: var(--text-muted);
+  fill: var(--mjuk);
 }
 .gp .gl {
   fill: var(--accent-main);
@@ -2054,7 +2054,7 @@ button.go small {
   letter-spacing: 0.02em;
 }
 #oncode::placeholder {
-  color: var(--text-muted);
+  color: var(--mjuk);
 }
 #v-online .tips {
   padding: 6px 12px 0 30px;
@@ -2132,7 +2132,7 @@ button.go small {
   margin: 0;
   max-width: calc(100% - 124px);
   font-size: 16px;
-  color: var(--text-muted);
+  color: var(--mjuk);
 }
 #gpic {
   position: absolute;
@@ -2226,7 +2226,7 @@ button.go small {
 .pc small {
   font-size: 15px;
   font-weight: 500;
-  color: var(--text-muted);
+  color: var(--mjuk);
 }
 .pc .dart {
   position: absolute;
@@ -2692,7 +2692,7 @@ button.go small {
 #ok:disabled {
   opacity: 1;
   background: var(--bg-card);
-  color: var(--text-muted);
+  color: var(--mjuk);
   box-shadow: none;
   animation: none;
 }
@@ -3100,7 +3100,7 @@ g:has(> .s.o) text {
   background: var(--bg-main);
 }
 #cricket .out th {
-  color: var(--text-muted);
+  color: var(--mjuk);
 }
 #cricket .t td {
   font-size: 23px;
@@ -3187,7 +3187,7 @@ dialog::backdrop {
 }
 .f2 .fs,
 .f5 .fs {
-  stroke: var(--text-muted);
+  stroke: var(--mjuk);
 }
 #lvl small {
   color: inherit;
@@ -3219,7 +3219,7 @@ dialog::backdrop {
   letter-spacing: -0.02em;
 }
 #suval.none {
-  color: var(--text-muted);
+  color: var(--mjuk);
 }
 #sukeys {
   display: grid;
@@ -3369,7 +3369,7 @@ dialog::backdrop {
   text-wrap: balance;
 }
 .gu p {
-  color: var(--text-muted);
+  color: var(--mjuk);
   font-size: 17px;
   line-height: 1.4;
 }
@@ -3539,7 +3539,7 @@ dialog::backdrop {
   letter-spacing: -0.02em;
 }
 #gur span {
-  color: var(--text-muted);
+  color: var(--mjuk);
 }
 .gu:has(#gux) h2 {
   order: -1;
@@ -3739,7 +3739,7 @@ dialog::backdrop {
   }
 }
 .wall {
-  fill: var(--text-muted);
+  fill: var(--mjuk);
 }
 /* Turnering */
 #cuptab {
@@ -3808,7 +3808,7 @@ dialog::backdrop {
   opacity: 1;
   position: static;
   background: var(--bg-card);
-  color: var(--text-muted);
+  color: var(--mjuk);
   box-shadow: none;
   animation: none;
 }
@@ -3845,7 +3845,7 @@ dialog::backdrop {
   font-weight: 600;
 }
 #cupadd input::placeholder {
-  color: var(--text-muted);
+  color: var(--mjuk);
 }
 .cm {
   border-radius: 4px;
@@ -4020,7 +4020,7 @@ dialog::backdrop {
   margin: 2px 0 8px;
 }
 #ws {
-  color: var(--text-muted);
+  color: var(--mjuk);
 }
 #wpic {
   height: min(21dvh, 170px);
@@ -4651,7 +4651,7 @@ button.go:active {
 button.go:disabled {
   opacity: 1;
   background: var(--bg-alt);
-  color: var(--text-muted);
+  color: var(--mjuk);
 }
 .ic {
   border-color: transparent;
@@ -4680,7 +4680,7 @@ h3,
   font: 700 12px/1.2 var(--num);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--mjuk);
 }
 #cupb h3 small,
 #lteam h3 small,
@@ -4748,7 +4748,7 @@ h3,
 }
 #hal text {
   font: 600 7px/1 var(--num);
-  fill: var(--text-muted);
+  fill: var(--mjuk);
   text-anchor: middle;
 }
 /* Kort: Fyra hörn, runt det viktigaste */
@@ -4763,17 +4763,25 @@ h3,
 }
 .snabb::before,
 #wbox::before,
-.cwin::before,
-.hero::before {
+.cwin::before {
+  --h: 26px;
   content: "";
   position: absolute;
   z-index: 1;
   inset: 0;
   pointer-events: none;
   border-radius: inherit;
-  border: 26px solid transparent;
-  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='78' height='78' fill='none' stroke='%23f1f1ee' stroke-width='2'%3E%3Cpath d='M1 26V5a4 4 0 014-4h21M52 1h21a4 4 0 014 4v21M77 52v21a4 4 0 01-4 4H52M26 77H5a4 4 0 01-4-4V52'/%3E%3C/svg%3E")
-    26 stretch;
+  border: 2px solid var(--accent-main);
+  -webkit-mask:
+    linear-gradient(#000 0 0) top left / var(--h) var(--h) no-repeat,
+    linear-gradient(#000 0 0) top right / var(--h) var(--h) no-repeat,
+    linear-gradient(#000 0 0) bottom left / var(--h) var(--h) no-repeat,
+    linear-gradient(#000 0 0) bottom right / var(--h) var(--h) no-repeat;
+  mask:
+    linear-gradient(#000 0 0) top left / var(--h) var(--h) no-repeat,
+    linear-gradient(#000 0 0) top right / var(--h) var(--h) no-repeat,
+    linear-gradient(#000 0 0) bottom left / var(--h) var(--h) no-repeat,
+    linear-gradient(#000 0 0) bottom right / var(--h) var(--h) no-repeat;
 }
 .snabb {
   padding: 22px;
@@ -4786,7 +4794,7 @@ h3,
   letter-spacing: -0.03em;
 }
 .rub small {
-  color: var(--text-muted);
+  color: var(--mjuk);
   font-size: 15px;
   line-height: 1.5;
 }
@@ -4910,7 +4918,7 @@ h3,
   flex: none;
   width: 34px;
   font: 700 13px/1 var(--num);
-  color: var(--text-muted);
+  color: var(--mjuk);
 }
 .games button::after {
   content: "→";
@@ -4929,7 +4937,7 @@ h3,
 .games button[aria-pressed="true"] {
   background: var(--bg-alt);
   color: var(--text-main);
-  --dim: var(--text-muted);
+  --dim: var(--mjuk);
 }
 .games button[aria-pressed="true"]::after {
   content: "Vald";
@@ -4978,7 +4986,7 @@ h3,
   border-radius: 0;
   background: none;
   font-size: 13px;
-  color: var(--text-muted);
+  color: var(--mjuk);
 }
 #nav button:last-child {
   border-right: 0;
@@ -5023,7 +5031,7 @@ h3,
 .seg button {
   border: 0;
   background: none;
-  color: var(--text-muted);
+  color: var(--mjuk);
 }
 .seg button[aria-pressed="true"],
 .chips button[aria-pressed="true"],
@@ -5082,7 +5090,7 @@ h3,
 }
 #keys .qk {
   background: none;
-  color: var(--text-muted);
+  color: var(--mjuk);
   font-size: 17px;
 }
 #keys .fn,
@@ -5264,7 +5272,7 @@ dialog button:not(.go, .ic, [aria-pressed="true"]) {
   margin: 0 auto;
   padding: 16px;
   text-align: center;
-  color: var(--text-muted);
+  color: var(--mjuk);
   font-size: 12px;
 }
 .bars u {
@@ -5327,6 +5335,397 @@ dialog button:not(.go, .ic, [aria-pressed="true"]) {
 #gur.ok {
   border-left-color: #3fae6f;
 }
+/* ===== Mer färg och tydligare knappar ===== */
+#hal .kn {
+  fill: var(--bg-card);
+  stroke: none;
+}
+#hal path,
+#hal .ac,
+#hal .ro {
+  stroke: var(--bg-main);
+  stroke-width: 1;
+}
+#hal .mo {
+  fill: var(--bg-alt);
+}
+#hal .lj {
+  fill: var(--text-main);
+}
+#hal .ac {
+  fill: var(--accent-main);
+}
+#hal .ro {
+  fill: #e5484d;
+}
+#hal circle:nth-last-of-type(1) {
+  fill: #e5484d;
+}
+#hal text {
+  font: 700 9px/1 var(--num);
+  fill: var(--text-main);
+}
+[data-root="vinrod"] #hal .ro,
+[data-root="vinrod"] #hal circle:nth-last-of-type(1) {
+  fill: #3e7bfa;
+}
+.snabb {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+.snabb > button[data-now],
+.snabb [data-id="on"] {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 66px;
+  padding: 10px 60px 10px 16px;
+  text-align: left;
+  font-size: 17px;
+}
+.snabb > button svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.snabb > button small {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.snabb [data-now="nocam"] small {
+  color: var(--mjuk);
+}
+.snabb [data-now="cam"]::after,
+.snabb [data-id="on"]::after {
+  width: 48px;
+}
+.snabb .go {
+  font-size: 17px;
+}
+.snabb:has(.stall) {
+  grid-template-columns: 1.6fr 1fr;
+}
+.snabb:has(.stall) button {
+  min-height: 58px;
+}
+.rub u {
+  padding: 10px 0 10px 14px;
+  color: var(--accent-main);
+  font-weight: 600;
+  font-size: 16px;
+}
+.rub small {
+  font-size: 16px;
+}
+/* Rutorna: en färg var, med ikon */
+.tile {
+  height: auto;
+  min-height: 104px;
+  gap: 3px;
+  background: var(--bg-card);
+  padding: 14px;
+}
+.tile svg {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 9px;
+  padding: 8px;
+  border-radius: 4px;
+  background: var(--t);
+  color: #111;
+  fill: none;
+  stroke: #111;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tile[data-id="bot"] {
+  --t: #60a5fa;
+  border-color: #60a5fa;
+}
+.tile[data-id="net"] {
+  --t: #fb923c;
+  border-color: #fb923c;
+}
+.tile small {
+  display: block;
+  margin: 0;
+  line-height: 1.35;
+  overflow: visible;
+}
+/* Menyn: fem rutor */
+#nav {
+  grid-template-columns: repeat(5, 1fr);
+}
+#nav [aria-current="page"] {
+  color: var(--accent-main);
+}
+/* Matchen: den kastandes färg */
+.pn.cur,
+.stall .cur {
+  background: var(--c);
+  color: var(--i);
+  border-color: var(--c);
+}
+.pn.cur dt {
+  color: var(--i);
+}
+#huge {
+  color: var(--c);
+}
+.f0 #huge {
+  color: #ff6b70;
+}
+.f1 #huge {
+  color: #6ea0ff;
+}
+.f3 #huge {
+  color: #3fc78a;
+}
+#cricket .h .cur {
+  background: var(--c);
+  color: var(--i);
+}
+#play #stat {
+  font-weight: 700;
+  font-size: 17px;
+}
+.dt.nx {
+  border-color: var(--accent-main);
+}
+.dt.nx small {
+  margin: 0;
+  font-size: 15px;
+  color: var(--mjuk);
+}
+#mul [data-x][aria-pressed="true"] {
+  background: var(--accent-main);
+  color: var(--btn-text);
+}
+#pins.m3 #mul [aria-pressed="true"] {
+  background: #e5484d;
+  color: #fff;
+}
+#pins.m2 #nums b,
+#pins.m2 #nums small {
+  color: var(--accent-main);
+}
+#pins.m3 #nums b,
+#pins.m3 #nums small {
+  color: #ff8a8e;
+}
+#pins.m2 #nums .lit b,
+#pins.m2 #nums .lit small,
+#pins.m3 #nums .lit b,
+#pins.m3 #nums .lit small {
+  color: #111;
+}
+#pins small {
+  font-size: 13.5px;
+}
+#pins #mul button {
+  font-size: 15px;
+}
+.pins #btm button {
+  font-size: 14px;
+}
+.pins #btm #miss {
+  color: #ff8a8e;
+}
+.pins #btm #next.hot {
+  background: var(--accent-main);
+}
+#keys .qk {
+  color: var(--accent-main);
+  font-weight: 600;
+}
+#keys .qk.ut,
+#keys .qk.ut small {
+  color: var(--btn-text);
+}
+/* Spelare: en ton av den egna färgen */
+.pc:not(.empty),
+.cvs div,
+.cps button {
+  background: color-mix(in srgb, var(--c) 18%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--c) 45%, var(--bg-card));
+  border-left-color: var(--c);
+}
+.pc small {
+  font-size: 15px;
+}
+/* Listorna */
+.games button::before {
+  color: var(--accent-main);
+  font-size: 14px;
+}
+.games button::after {
+  color: var(--accent-main);
+}
+.games button[aria-pressed="true"]::after {
+  padding: 7px 10px;
+  border-radius: 4px;
+  background: var(--accent-main);
+  color: var(--btn-text);
+}
+.games small {
+  font-size: 15px;
+}
+#gl h3,
+#cupb h3,
+#stb h3,
+#lteam h3,
+#askb h3,
+#winner h3,
+.fld,
+#sp h3,
+#v-more h3 {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+.gp .gl {
+  fill: #e5484d;
+}
+.gp .gr {
+  fill: var(--accent-main);
+}
+/* Statistik */
+.hero {
+  background: var(--accent-main);
+  color: var(--btn-text);
+}
+.hero * {
+  color: inherit;
+}
+.cards div b,
+.cards b {
+  color: var(--accent-main);
+}
+.ch .ln {
+  stroke: var(--accent-main);
+}
+.ch .pt {
+  fill: var(--accent-main);
+  stroke: var(--bg-card);
+}
+/* Vinnaren och 180 i spelarens färg */
+#winner {
+  background: var(--c);
+}
+#winner #wbox {
+  background: var(--bg-main);
+}
+#winner #wbox::before {
+  display: none;
+}
+#winner button.go {
+  background: #fff;
+  color: #111;
+}
+#boom {
+  background: var(--c);
+  color: var(--i);
+}
+/* Mer */
+#v-more > * {
+  width: auto;
+  margin-inline: max(18px, 50% - 302px) !important;
+}
+#v-more > .ph {
+  margin-inline: 0 !important;
+}
+#v-more h3 {
+  margin-block: 6px 12px;
+}
+#v-more .rad {
+  margin-bottom: 8px;
+}
+#farg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 26px;
+}
+#farg button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 6px 10px;
+  font-size: 14.5px;
+}
+#farg i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+}
+#farg [aria-pressed="true"] {
+  border: 2px solid var(--accent-main);
+}
+.rad {
+  border-top: 1.5px solid var(--accent-main);
+}
+.rad button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 76px;
+  padding: 12px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--border-color);
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+.rad button::after {
+  content: "→";
+  margin-left: auto;
+  color: var(--accent-main);
+  font-size: 17px;
+}
+.rad svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: var(--accent-main);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rad b {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+}
+.rad small {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--mjuk);
+}
+#v-more #ver {
+  padding: 18px 4px;
+  color: var(--mjuk);
+  font-size: 13px;
+}
+.sw {
+  font-size: 16px;
+}
+#menu .list button {
+  font-size: 16px;
+}
+#menu #quit {
+  color: #ff8a8e;
+}
 @media (orientation: landscape) and (max-height: 620px) {
   #tiles {
     grid-template-columns: 1fr 1fr;
@@ -5344,19 +5743,33 @@ dialog button:not(.go, .ic, [aria-pressed="true"]) {
 }
 @media (max-height: 640px) and (orientation: portrait) {
   .snabb {
-    padding: 16px;
+    padding: 14px;
+    gap: 8px;
+  }
+  .snabb > button[data-now],
+  .snabb [data-id="on"] {
+    min-height: 56px;
+  }
+  .rub b {
+    font-size: 24px;
   }
   .tile {
-    padding: 12px;
+    min-height: 0;
+    padding: 10px 12px;
   }
-  .tile i {
-    font-size: 46px;
+  .tile svg {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    width: 30px;
+    height: 30px;
+    padding: 5px;
   }
 }
 .flight .fs,
 .f2 .fs,
 .f5 .fs {
-  stroke: var(--text-muted);
+  stroke: var(--mjuk);
 }
 #wh {
   font: 600 20px/1.2 var(--num) !important;
@@ -5364,18 +5777,6 @@ dialog button:not(.go, .ic, [aria-pressed="true"]) {
   text-transform: none !important;
   color: var(--text-main) !important;
   margin: 4px 0 6px;
-}
-.snabb {
-  grid-template-columns: 1.9fr 1fr;
-}
-.snabb [data-now="cam"] {
-  padding: 8px 48px 8px 14px;
-}
-.snabb [data-now="cam"]::after {
-  width: 40px;
-}
-.snabb > button {
-  padding-inline: 8px;
 }
 .cwin {
   margin-bottom: 18px;
@@ -5393,4 +5794,56 @@ dialog button:not(.go, .ic, [aria-pressed="true"]) {
 }
 .smack.stor {
   color: var(--btn-text);
+}
+
+/* Den dämpade texten, lite ljusare så att den går att läsa på håll */
+:root {
+  --mjuk: color-mix(in srgb, var(--text-muted) 62%, var(--text-main));
+}
+
+/* Startsidan på små och liggande skärmar */
+@media (max-height: 640px) and (orientation: portrait) {
+  .tile svg {
+    top: 9px;
+    right: 9px;
+    width: 24px;
+    height: 24px;
+    padding: 4px;
+  }
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  #v-home {
+    justify-content: safe center;
+  }
+  .snabb {
+    grid-template-columns: 1fr 1fr;
+    padding: 14px;
+  }
+  .snabb > :not(button) {
+    grid-column: 1 / -1;
+  }
+  .snabb:has(.stall) > .stall {
+    grid-column: 1 / -1;
+  }
+  .snabb > button[data-now],
+  .snabb [data-id="on"] {
+    min-height: 58px;
+  }
+  .tile {
+    min-height: 0;
+    padding: 10px 14px 10px 62px;
+  }
+  .tile svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    width: 36px;
+    height: 36px;
+    margin: -18px 0 0;
+  }
+}
+#farg button {
+  gap: 7px;
+  padding: 6px 8px;
+  font-size: 14px;
 }

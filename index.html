@@ -10,8 +10,9 @@
 <link rel="icon" href="icon-192.png?4" type="image/png">
 <link rel="preload" href="font/inter.woff2" as="font" type="font/woff2" crossorigin>
 <!-- ?v= gör att webbläsaren hämtar nya filer i stället för sparade. Ändra på alla ställen, och i VERSION i app.js, när något uppdateras. -->
-<link rel="stylesheet" href="root.css?1">
-<link rel="stylesheet" href="style.css?v=2026-12-28j">
+<script>try{document.documentElement.dataset.root=JSON.parse(localStorage.pilraknaren1).root||"skogsgron"}catch{document.documentElement.dataset.root="skogsgron"}</script>
+<link rel="stylesheet" href="root.css?2">
+<link rel="stylesheet" href="style.css?v=2026-12-28k">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -28,6 +29,10 @@
 <symbol id="i-ke" viewBox="0 0 24 24"><path d="M5 6h.1M12 6h.1M19 6h.1M5 12h.1M12 12h.1M19 12h.1M5 18h.1M12 18h.1M19 18h.1" stroke-width="3.600"/></symbol>
 <symbol id="i-un" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" d="M9 5L3.500 10.500L9 16M4 10.500h9.500a6.500 6.500 0 016.500 6.500v2"/></symbol>
 <symbol id="i-ca" viewBox="0 0 24 24"><path d="M3 7.500A1.500 1.500 0 014.500 6h9A1.500 1.500 0 0115 7.500v9a1.500 1.500 0 01-1.500 1.500h-9A1.500 1.500 0 013 16.500zM15 11l6-3.500v9L15 13z"/></symbol>
+<symbol id="i-me" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></symbol>
+<symbol id="i-ro" viewBox="0 0 24 24"><path d="M12 7V3.500M5 7h14v12H5zM2.500 11v4M21.500 11v4M9.500 15.500h5"/><path d="M9 11.500h.1M15 11.500h.1" stroke-width="3"/></symbol>
+<symbol id="i-on" viewBox="0 0 24 24"><circle cx="8.500" cy="8" r="3.200"/><path d="M2.500 19c0-3.600 2.600-5.500 6-5.500s6 1.900 6 5.500M15.500 5.200a3 3 0 010 5.700M17.500 14c2.500.6 4 2.300 4 5"/></symbol>
+<symbol id="i-mo" viewBox="0 0 24 24"><path d="M7.500 3h9v18h-9zM11 17.800h2"/></symbol>
 <symbol id="i-pe" viewBox="0 0 24 24"><path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z"/></symbol>
 </svg>
 
@@ -63,13 +68,14 @@
   </section>
   <section class="page" id="v-list" hidden><header class="ph" id="listh"></header><div id="gl"></div></section>
   <section class="page" id="v-cup" hidden><header class="ph"><h2 data-big>Turnering</h2></header><div id="cuptab"></div></section>
-  <section class="page" id="stats" hidden><header class="ph"><h2 data-big>Statistik</h2></header><div id="stb"></div><p id="ver"></p></section>
+  <section class="page" id="stats" hidden><header class="ph"><h2 data-big>Statistik</h2></header><div id="stb"></div></section>
+  <section class="page" id="v-more" hidden><header class="ph"><h2>Mer</h2></header><h3>Färg</h3><div id="farg" role="group" aria-label="Färg"></div><h3>Inställningar</h3><div class="rad"><button id="moresnd"><svg><use href="#i-sp"/></svg><span><b>Ljud och röst</b><small>Speaker, publik och musik</small></span></button><button id="moreguide"><svg><use href="#i-mo"/></svg><span><b>Så ställer du mobilen</b><small>Fyra korta steg med film</small></span></button></div><p id="ver"></p></section>
   <div id="startbar" hidden>
     <p class="err" id="need" role="status" hidden></p>
     <div class="acts"><button class="go" id="cam"><span id="camw">Starta med kamera</span><small>Mobilen läser pilarna</small></button><button id="nocam">Räkna själv<small>Tryck in pilarna</small></button></div>
     <button id="fresh" hidden>Avsluta matchen</button>
   </div>
-  <nav id="nav" aria-label="Meny"><button data-go="home"><svg><use href="#i-ho"/></svg>Hem</button><button data-go="train"><svg><use href="#i-tr"/></svg>Träna</button><button data-go="cup"><svg><use href="#i-cu"/></svg>Turnering</button><button data-go="stats"><svg><use href="#i-st"/></svg>Statistik</button></nav>
+  <nav id="nav" aria-label="Meny"><button data-go="home"><svg><use href="#i-ho"/></svg>Hem</button><button data-go="train"><svg><use href="#i-tr"/></svg>Träna</button><button data-go="cup"><svg><use href="#i-cu"/></svg>Turnering</button><button data-go="stats"><svg><use href="#i-st"/></svg>Statistik</button><button data-go="more"><svg><use href="#i-me"/></svg>Mer</button></nav>
 </main>
 
 <section id="calib" hidden>
@@ -136,7 +142,7 @@
   <footer><button id="gub">Tillbaka</button><button class="go" id="gun">Nästa</button></footer></dialog>
 <dialog id="menu"><header><h2 id="menut"></h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
   <p id="menus"></p>
-  <div class="list"><button id="mcam">Visa kameran</button><button id="mguide">Så ställer du mobilen</button><button id="recal">Rikta in kameran igen</button><button id="mhist">Alla kast</button><button id="mpair">Koppla en mobil till<small>Se och ändra poängen från en annan mobil</small></button><button id="mask">Fråga om pilar på dubbel<small>På</small></button><button id="msnd">Ljud och musik</button><button id="full">Helskärm</button><button id="quit">Till startsidan<small>Matchen sparas, så att du kan fortsätta senare</small></button></div></dialog>
+  <div class="list"><button id="mhist">Alla kast</button><button id="recal">Rikta in kameran igen</button><button id="mcam">Visa kameran</button><button id="msnd">Ljud och musik</button><button id="mpair">Koppla en mobil till<small>Se och ändra poängen från en annan mobil</small></button><button id="mguide">Så ställer du mobilen</button><button id="mask">Fråga om pilar på dubbel<small>På</small></button><button id="full">Helskärm</button><button id="quit">Till startsidan<small>Matchen sparas, så att du kan fortsätta senare</small></button></div></dialog>
 <dialog id="edit"><header><h2 id="edt">Pil 1</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
   <p id="phs"></p>
   <div id="alts"></div>
@@ -181,32 +187,32 @@
 <dialog id="winner"><div id="rain" aria-hidden="true"></div><div id="wbox"><div id="wpic" aria-hidden="true"></div><h2 id="wt"></h2><h3 id="wh"></h3><p id="ws"></p><div id="wb"></div></div><div class="acts"><button class="go" id="again">Nästa leg</button><button id="wfix">Fel poäng? Ändra sista pilen</button><button id="wstat" hidden>Statistik</button><button id="wend">Avsluta</button></div></dialog>
 <dialog id="onematch"><header><h2 id="mt"></h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="mb"></div></dialog>
 
-<script src="vision.js?v=2026-12-28j"></script>
-<script src="engine.js?v=2026-12-28j"></script>
-<script src="game.js?v=2026-12-28j"></script>
-<script src="board.js?v=2026-12-28j"></script>
-<script src="modes.js?v=2026-12-28j"></script>
-<script src="bot.js?v=2026-12-28j"></script>
-<script src="store.js?v=2026-12-28j"></script>
-<script src="stats.js?v=2026-12-28j"></script>
-<script src="audio.js?v=2026-12-28j"></script>
-<script src="nostr.js?v=2026-12-28j"></script>
-<script src="relay.js?v=2026-12-28j"></script>
-<script src="net.js?v=2026-12-28j"></script>
-<script src="cup.js?v=2026-12-28j"></script>
-<script src="app.js?v=2026-12-28j"></script>
-<script src="liv.js?v=2026-12-28j"></script>
-<script src="vakt.js?v=2026-12-28j"></script>
-<script src="guide.js?v=2026-12-28j"></script>
-<script src="pad.js?v=2026-12-28j"></script>
-<script src="cupview.js?v=2026-12-28j"></script>
-<script src="netview.js?v=2026-12-28j"></script>
-<script src="room.js?v=2026-12-28j"></script>
-<script src="lobby.js?v=2026-12-28j"></script>
+<script src="vision.js?v=2026-12-28k"></script>
+<script src="engine.js?v=2026-12-28k"></script>
+<script src="game.js?v=2026-12-28k"></script>
+<script src="board.js?v=2026-12-28k"></script>
+<script src="modes.js?v=2026-12-28k"></script>
+<script src="bot.js?v=2026-12-28k"></script>
+<script src="store.js?v=2026-12-28k"></script>
+<script src="stats.js?v=2026-12-28k"></script>
+<script src="audio.js?v=2026-12-28k"></script>
+<script src="nostr.js?v=2026-12-28k"></script>
+<script src="relay.js?v=2026-12-28k"></script>
+<script src="net.js?v=2026-12-28k"></script>
+<script src="cup.js?v=2026-12-28k"></script>
+<script src="app.js?v=2026-12-28k"></script>
+<script src="liv.js?v=2026-12-28k"></script>
+<script src="vakt.js?v=2026-12-28k"></script>
+<script src="guide.js?v=2026-12-28k"></script>
+<script src="pad.js?v=2026-12-28k"></script>
+<script src="cupview.js?v=2026-12-28k"></script>
+<script src="netview.js?v=2026-12-28k"></script>
+<script src="room.js?v=2026-12-28k"></script>
+<script src="lobby.js?v=2026-12-28k"></script>
 <script>
 // Har webbläsaren ändå blandat gamla och nya filer? Hämta sidan igen, en gång.
 {
-  const v = "2026-12-28 j";
+  const v = "2026-12-28 k";
   if (typeof VERSION !== "string" || VERSION !== v || !$("setup").className)
     try {
       if (sessionStorage.getItem("hämtad") !== v) {

@@ -71,17 +71,16 @@ function burst(c) {
     $("panels").animate([{ transform: "scale(1.035)" }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)" });
 }
 
-// ---------- Startsidans tavla, i tunna linjer ----------
-$("hal").innerHTML =
-  `<svg viewBox="-112 -112 224 224" aria-hidden="true">${[100, 94, 62, 56, 9, 4].map((r) => `<circle r="${r}"/>`).join("")}<path d="${ORDER.map(
-    (_, i) => {
-      const a = (i * 18 + 9) * RAD,
-        p = (r) => `${(r * Math.sin(a)).toFixed(1)} ${(-r * Math.cos(a)).toFixed(1)}`;
-      return `M${p(9)}L${p(100)}`;
-    },
-  ).join(
-    "",
-  )}"/>${ORDER.map((n, i) => `<text x="${(107 * Math.sin(i * 18 * RAD)).toFixed(1)}" y="${(2.6 - 107 * Math.cos(i * 18 * RAD)).toFixed(1)}">${n}</text>`).join("")}</svg>`;
+const root = document.documentElement;
+// ---------- Startsidans tavla: hela fält, i temats färg ----------
+{
+  const p = (r, k) => `${(r * Math.sin(k * 18 * RAD)).toFixed(1)} ${(-r * Math.cos(k * 18 * RAD)).toFixed(1)}`,
+    bit = (a, b, k) =>
+      `M${p(a, k - 0.5)}L${p(b, k - 0.5)}A${b} ${b} 0 0 1 ${p(b, k + 0.5)}L${p(a, k + 0.5)}A${a} ${a} 0 0 0 ${p(a, k - 0.5)}`,
+    all = (a, b, odd) => ORDER.map((_, i) => (i % 2 === odd ? bit(a, b, i) : "")).join("");
+  $("hal").innerHTML =
+    `<svg viewBox="-114 -114 228 228" aria-hidden="true"><circle class="kn" r="112"/><path class="mo" d="${all(10, 88, 0)}"/><path class="lj" d="${all(10, 88, 1)}"/><path class="ac" d="${all(52, 58, 1)}${all(88, 94, 1)}"/><path class="ro" d="${all(52, 58, 0)}${all(88, 94, 0)}"/><circle class="ac" r="10"/><circle class="ro" r="4.500"/>${ORDER.map((n, i) => `<text x="${(103 * Math.sin(i * 18 * RAD)).toFixed(1)}" y="${(3 - 103 * Math.cos(i * 18 * RAD)).toFixed(1)}">${n}</text>`).join("")}</svg>`;
+}
 
 // Loggan skrattar när man trycker på den
 $("logo").onclick = () => {

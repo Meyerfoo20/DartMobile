@@ -380,7 +380,7 @@ $("winner").addEventListener("cancel", (e) => e.preventDefault());
 
 // ---------- Rita spelet ----------
 const tile = (d, ti, i, goal, now) =>
-  `<button class="dt ${d ? (d.q ? "q" : d.v ? "v" : "") : goal ? "goal" : "e"} ${now ? "nx" : ""}" data-t="${ti}" data-i="${i}" aria-label="${d?.v ? "Runda" : `Pil ${i + 1}`}: ${d ? lab(d) + (d.q ? ", osäker" : "") + ". Ändra" : (goal ? "sikta på " + goalName(goal).toLowerCase() : "inte kastad") + ". Lägg till"}">${d ? lab(d) + (d.q ? "?" : "") : goal ? `<small>Sikta</small><span${goalName(goal).length > 4 ? ' class="lng"' : ""}>${goalName(goal)}</span>` : ""}</button>`;
+  `<button class="dt ${d ? (d.q ? "q" : d.v ? "v" : "") : goal ? "goal" : "e"} ${now ? "nx" : ""}" data-t="${ti}" data-i="${i}" aria-label="${d?.v ? "Runda" : `Pil ${i + 1}`}: ${d ? lab(d) + (d.q ? ", osäker" : "") + ". Ändra" : (goal ? "sikta på " + goalName(goal).toLowerCase() : "inte kastad") + ". Lägg till"}">${d ? lab(d) + (d.q ? "?" : "") : goal ? `<small>Sikta</small><span${goalName(goal).length > 4 ? ' class="lng"' : ""}>${goalName(goal)}</span>` : now ? `<small>Pil ${i + 1}</small>` : ""}</button>`;
 const dots = (v, of, w) =>
   `<i class="legs" role="img" aria-label="${v} av ${of} ${w}">${[...Array(of)].map((_, k) => `<u class="${k < v ? "w" : ""}"></u>`).join("")}</i>`;
 // Vunna leg som prickar, så länge de får plats
@@ -530,7 +530,7 @@ function render() {
     if (pad) status(length(M), "");
     else if (bot || far) status(M.names[c.p] + " kastar", "");
     else if (Net.remote) status(...Net.stat);
-    else if (!stream) status(HAND, "");
+    else if (!stream) status(many > 1 ? `${M.names[c.p]} kastar` : HAND, "");
     if (rows) {
       const n = c.p + "/" + (mode ? p.big : p.rem);
       if (n !== shown) {
@@ -1198,7 +1198,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-28 j",
+const VERSION = "2026-12-28 k",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
