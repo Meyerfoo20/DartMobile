@@ -1,0 +1,36 @@
+/* Fenrac's Library · root: Standard
+   Bibliotekets egen grund: svart på svalt, ljust grått. Aktivera för att gå tillbaka till originalet.
+   Ljust läge gäller som standard. Sätt data-tema="mork" på <html> för mörkt läge. */
+:root {
+  --bg-main: #eef2f7;
+  --bg-alt: #e2e8f1;
+  --bg-card: #fbfcfe;
+  --bg-glass: rgba(238, 242, 247, .82);
+  --text-main: #0b101b;
+  --text-muted: #586378;
+  --border-color: #cdd6e3;
+  --shadow-elevated: 0 12px 32px rgba(0, 0, 0, .05);
+  --btn-text: #ffffff;
+  --bg-footer: #181816;
+  --accent-main: #0b101b;
+  --accent-hover: #1f2a3d;
+  --accent-light: #dde6f2;
+  --accent-pop: #0b101b;
+}
+
+:root[data-tema="mork"] {
+  --bg-main: #0e0e0d;
+  --bg-alt: #181817;
+  --bg-card: #1c1c1b;
+  --bg-glass: rgba(14, 14, 13, .82);
+  --text-main: #f1f1ee;
+  --text-muted: #9a9a93;
+  --border-color: #33332f;
+  --shadow-elevated: 0 16px 40px rgba(0, 0, 0, .4);
+  --btn-text: #111111;
+  --bg-footer: #050505;
+  --accent-main: #f1f1ee;
+  --accent-hover: #ffffff;
+  --accent-light: #f1f1ee1f;
+  --accent-pop: #ffffff;
+}

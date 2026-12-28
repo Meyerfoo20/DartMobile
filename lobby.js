@@ -84,10 +84,8 @@ function setup() {
   $("codebox").hidden = view !== "room" && !code;
   if (code) drawCode();
   soundUI();
-  tint(null);
   PAGES[view][1]();
   fitNames();
-  scen();
 }
 $("nav").onclick = (e) => {
   const v = e.target.closest("button")?.dataset.go;
@@ -97,12 +95,7 @@ $("nav").onclick = (e) => {
 $("setup").addEventListener("click", (e) => e.target.closest(".back") && back());
 
 // ---------- Hem ----------
-// Bilderna är renderade i 3D och ligger i img/
-const PV = "?4", // höjs när en bild byts ut
-  pic = (n, w, h, cls = "art") => `<img class="${cls}" src="img/${n}.webp${PV}" width="${w}" height="${h}" alt="">`,
-  // en rad rutor efter varandra, som style.css bläddrar i
-  film = (n, w, k) => `<span class="art film ${n}" style="--n:${k};aspect-ratio:${w}/300">${pic(n, w * k, 300, "")}</span>`,
-  dartPic = (f) => pic("pil" + f, 420, 118, "dart");
+const dartPic = (f) => flight(f, "vinge");
 const listed = (L) => (L.length > 1 ? L.slice(0, -1).join(", ") + " och " + L.at(-1) : L[0]);
 function drawHome() {
   const M = S.match,
@@ -129,8 +122,8 @@ function drawHome() {
             ? `<button class="go" data-now="cam">Starta med kamera</button><button data-now="nocam">Räkna själv</button>`
             : `<button class="go" data-id="play">Ny match</button>`
         }</section>`) +
-    tile("bot", "Mot datorn", `Snitt ${lv}`, film("robot", 183, 13)) +
-    tile("net", "Online", "Eller samma rum", pic("mobiler", 260, 246));
+    tile("bot", "Mot datorn", "Datorns snitt", `<i>${lv}</i>`) +
+    tile("net", "Online", "Eller samma rum", "<i>vs</i>");
 }
 $("tiles").onclick = (e) => {
   const { id, now } = e.target.closest("button")?.dataset || {};
@@ -139,7 +132,6 @@ $("tiles").onclick = (e) => {
   // samma spelare och spel som sist
   S.tab = "match";
   useTeam("match");
-  if (D3.on) Tunnel.kast(0, 0);
   $(now).onclick();
 };
 function openTile(id) {

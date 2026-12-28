@@ -1,14 +1,8 @@
 /* ===== Grund ===== */
 @font-face {
-  font-family: Unbounded;
-  src: url(font/unbounded.woff2) format("woff2");
-  font-weight: 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Familjen Grotesk";
-  src: url(font/familjen-grotesk.woff2) format("woff2");
-  font-weight: 400 700;
+  font-family: Inter;
+  src: url(font/inter.woff2) format("woff2");
+  font-weight: 100 900;
   font-display: swap;
 }
 * {
@@ -24,7 +18,7 @@ body {
   background: var(--night);
   color: var(--ink);
   font:
-    500 16px/1.4 "Familjen Grotesk",
+    500 16px/1.4 Inter,
     system-ui,
     sans-serif;
   overflow-x: clip;
@@ -142,7 +136,7 @@ button:disabled {
 .ph h2,
 #gamet {
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   line-height: 0.95;
   white-space: nowrap;
 }
@@ -158,26 +152,26 @@ button:disabled {
 }
 .games b {
   display: block;
-  font: 700 26px/1.05 var(--num);
-  letter-spacing: -0.01em;
+  font: 700 27.5px/1.05 var(--num);
+  letter-spacing: -0.02em;
 }
 .games i {
   text-align: right;
-  font: 700 30px/0.9 var(--num);
+  font: 700 32px/0.9 var(--num);
   color: var(--go);
 }
 .games i small {
   color: var(--dim);
   font:
-    500 14px/1 "Familjen Grotesk",
+    500 14px/1 Inter,
     sans-serif;
 }
 /* Online */
 #onroom b,
 #onnew b {
   display: block;
-  font: 700 27px/1 var(--num);
-  letter-spacing: -0.01em;
+  font: 700 28.5px/1 var(--num);
+  letter-spacing: -0.02em;
 }
 #onroom small,
 #onnew small {
@@ -190,8 +184,8 @@ button:disabled {
 }
 #paircode {
   display: block;
-  font: 700 84px/0.95 var(--num);
-  letter-spacing: -0.015em;
+  font: 700 89px/0.95 var(--num);
+  letter-spacing: -0.02em;
   white-space: nowrap;
   margin: 6px 0 14px;
   color: var(--go);
@@ -200,7 +194,7 @@ button:disabled {
   display: none;
 }
 #onjoin label {
-  font: 700 20px/1.1 var(--num);
+  font: 700 21px/1.1 var(--num);
 }
 #onjoin div {
   display: grid;
@@ -221,7 +215,7 @@ button:disabled {
 #codeb {
   font-weight: 700;
   line-height: 0.95;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   white-space: nowrap;
   margin: 14px 0;
   color: var(--go);
@@ -263,7 +257,7 @@ button:disabled {
   font-size: 17px;
 }
 #lvlin button {
-  font: 700 20px/1 var(--num) !important;
+  font: 700 21px/1 var(--num) !important;
 }
 .pills {
   display: grid;
@@ -278,7 +272,7 @@ button:disabled {
   line-height: 1.1;
 }
 .pill b {
-  font: 700 28px/1 var(--num);
+  font: 700 29.5px/1 var(--num);
   vertical-align: -3px;
 }
 #foc {
@@ -289,12 +283,12 @@ button:disabled {
 #foc button {
   min-height: 50px;
   padding: 2px;
-  font: 700 19px/1 var(--num);
+  font: 700 20px/1 var(--num);
 }
 #lteam h3 small,
 #cupb h3 small {
   font:
-    500 16px/1 "Familjen Grotesk",
+    500 16px/1 Inter,
     sans-serif;
   color: var(--dim);
   margin-left: 6px;
@@ -310,8 +304,8 @@ button:disabled {
   height: 78px;
 }
 .pc b {
-  font: 700 32px/0.95 var(--num);
-  letter-spacing: -0.015em;
+  font: 700 34px/0.95 var(--num);
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 .pc small {
@@ -580,7 +574,7 @@ button:disabled {
 .dt small {
   display: block;
   font:
-    600 13px/1.1 "Familjen Grotesk",
+    600 13px/1.1 Inter,
     sans-serif;
   margin-bottom: 2px;
 }
@@ -602,7 +596,7 @@ button:disabled {
   text-align: center;
 }
 #sum b {
-  font: 700 32px/0.95 var(--num);
+  font: 700 34px/0.95 var(--num);
 }
 #sum small {
   font-size: 13px;
@@ -612,7 +606,7 @@ button:disabled {
 /* Knappsatsen */
 #val.none {
   font:
-    500 16px/1.1 "Familjen Grotesk",
+    500 16px/1.1 Inter,
     sans-serif;
   color: var(--dim);
 }
@@ -716,7 +710,7 @@ button:disabled {
   line-height: 1.1;
 }
 #quick span b {
-  font: 700 18px/1 var(--num);
+  font: 700 19px/1 var(--num);
 }
 #btm #next {
   flex: 1;
@@ -778,7 +772,7 @@ button:disabled {
   display: block;
   margin-top: 5px;
   font:
-    600 14px/1 "Familjen Grotesk",
+    600 14px/1 Inter,
     sans-serif;
 }
 #cricket .t td {
@@ -875,7 +869,7 @@ dialog > .row {
   margin-top: 16px;
 }
 .cps b {
-  font: 700 20px/1.1 var(--num);
+  font: 700 21px/1.1 var(--num);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -914,7 +908,7 @@ dialog > .row {
   margin-top: 24px;
 }
 .cnow {
-  font: 700 20px/1.1 var(--num);
+  font: 700 21px/1.1 var(--num);
   margin: 4px 0 10px;
 }
 .cvs,
@@ -924,8 +918,8 @@ dialog > .row {
 .cvs b,
 .cwin b {
   display: block;
-  font: 700 40px/0.95 var(--num);
-  letter-spacing: -0.015em;
+  font: 700 42.5px/0.95 var(--num);
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 #cupb > .acts button:only-child {
@@ -938,7 +932,7 @@ dialog > .row {
   font-weight: 600;
 }
 .cwin p {
-  font: 700 24px/1.1 var(--num);
+  font: 700 25.5px/1.1 var(--num);
   margin-top: 8px;
 }
 .cwin .flight {
@@ -958,7 +952,7 @@ dialog > .row {
   flex-direction: column;
 }
 .tree h4 {
-  font: 700 16px/1.1 var(--num);
+  font: 700 17px/1.1 var(--num);
   margin: 0 0 8px;
 }
 .tree section {
@@ -988,7 +982,7 @@ dialog > .row {
   white-space: nowrap;
 }
 .cm i {
-  font: 700 18px/1 var(--num);
+  font: 700 19px/1 var(--num);
 }
 .cm .w {
   background: var(--c);
@@ -1042,7 +1036,7 @@ dialog > .row {
   display: block;
   margin-top: 3px;
   font:
-    600 13px/1 "Familjen Grotesk",
+    600 13px/1 Inter,
     sans-serif;
 }
 #how2 {
@@ -1202,7 +1196,7 @@ dialog > .row {
 }
 #wt {
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   line-height: 0.95;
   white-space: nowrap;
 }
@@ -1273,7 +1267,7 @@ dialog > .row {
   color: var(--dim);
 }
 .cmp td {
-  font: 700 20px/1 var(--num);
+  font: 700 21px/1 var(--num);
 }
 /* ===== Statistiken ===== */
 #stb {
@@ -1292,8 +1286,8 @@ dialog > .row {
   color: var(--black);
 }
 .hero b {
-  font: 700 92px/0.76 var(--num);
-  letter-spacing: -0.015em;
+  font: 700 97.5px/0.76 var(--num);
+  letter-spacing: -0.02em;
 }
 .hero span {
   font-weight: 700;
@@ -1314,7 +1308,7 @@ dialog > .row {
 }
 .cards b {
   display: block;
-  font: 700 28px/1.1 var(--num);
+  font: 700 29.5px/1.1 var(--num);
 }
 .cards small {
   color: var(--dim);
@@ -1334,7 +1328,7 @@ dialog > .row {
 .ch text {
   fill: var(--dim);
   font:
-    500 13px "Familjen Grotesk",
+    500 13px Inter,
     sans-serif;
 }
 .ch .lb {
@@ -1381,7 +1375,7 @@ dialog > .row {
   text-align: left;
 }
 .ml b {
-  font: 700 25px/1 var(--num);
+  font: 700 26.5px/1 var(--num);
   min-width: 52px;
 }
 .ml small {
@@ -1397,7 +1391,7 @@ dialog > .row {
 }
 .cam b {
   color: var(--ink);
-  font: 700 28px/1 var(--num);
+  font: 700 29.5px/1 var(--num);
 }
 .two {
   display: grid;
@@ -1410,7 +1404,7 @@ dialog > .row {
 }
 #ask h3 {
   font:
-    600 17px/1.3 "Familjen Grotesk",
+    600 17px/1.3 Inter,
     sans-serif;
   margin: 14px 0 10px;
 }
@@ -1470,102 +1464,83 @@ dialog > .row {
 .filmar #calib[hidden] #lens {
   transform: none !important;
 }
-/* ===== Temat: en ljustunnel med flytande krom ===== */
+/* ===== Temat: Fenrac's Library ===== */
+/* Färgerna kommer från root.css, en root ur library.fenrac.se. Byt fil så byter hela appen tema. */
 :root {
   color-scheme: dark;
-  --num: Unbounded, sans-serif;
-  --night: #0b0618;
-  --ink: #fff;
-  --dim: #cbc1e8;
-  --black: #170b33;
-  --go: #ffb8da;
-  --haze: #4a3b78;
-  --yta: #1a1035;
-  --fylld: #1d1339;
-  --pan: rgba(255, 255, 255, 0.08);
-  --well: rgba(255, 255, 255, 0.08);
-  --line: rgba(255, 255, 255, 0.16);
-  --kant: #57458f;
-  --knapp: #ff6db3;
+  --num: Inter, system-ui, sans-serif;
+  --night: var(--bg-main);
+  --ink: var(--text-main);
+  --dim: var(--text-muted);
+  --black: var(--btn-text);
+  --go: var(--accent-main);
+  --haze: var(--border-color);
+  --yta: var(--bg-card);
+  --fylld: var(--bg-card);
+  --pan: var(--bg-alt);
+  --well: var(--bg-alt);
+  --line: var(--border-color);
+  --kant: var(--border-color);
   --safe: env(safe-area-inset-bottom, 0px);
   --topp: env(safe-area-inset-top, 0px);
-  --c: #3f78ff;
+  --c: #3e7bfa;
   --i: #fff;
 }
 /* c: spelarens färg, i: text på den, a och p: flighten och dess mönster, g: fältet att sikta på */
 .f0 {
-  --c: #ff2f55;
+  --c: #e5484d;
   --i: #fff;
-  --a: #fff;
-  --p: #ff2f55;
-  --g: #ffe14a;
+  --a: #f1f1ee;
+  --p: #e5484d;
+  --g: #facc15;
 }
 .f1 {
-  --c: #3f78ff;
+  --c: #3e7bfa;
   --i: #fff;
-  --a: #fff;
-  --p: #3f78ff;
-  --g: #ffe14a;
+  --a: #f1f1ee;
+  --p: #3e7bfa;
+  --g: #facc15;
 }
 .f2 {
-  --c: #ffc83a;
-  --i: #170b33;
-  --a: #ffc83a;
-  --p: #17102e;
-  --g: #ffe14a;
+  --c: #f2b705;
+  --i: #111;
+  --a: #f2b705;
+  --p: #111;
+  --g: #facc15;
 }
 .f3 {
-  --c: #14cf9c;
-  --i: #170b33;
-  --a: #fff;
-  --p: #14cf9c;
-  --g: #ffe14a;
+  --c: #2fa36b;
+  --i: #fff;
+  --a: #f1f1ee;
+  --p: #2fa36b;
+  --g: #facc15;
 }
 .f4 {
-  --c: #ff62b8;
-  --i: #170b33;
-  --a: #ff62b8;
-  --p: #5b0f7a;
-  --g: #ffe14a;
+  --c: #e879a9;
+  --i: #111;
+  --a: #e879a9;
+  --p: #6d1f45;
+  --g: #facc15;
 }
 .f5 {
-  --c: #f1ecff;
-  --i: #170b33;
-  --a: #f4efff;
-  --p: #ff2f55;
-  --g: #ffe14a;
+  --c: #f1f1ee;
+  --i: #111;
+  --a: #f1f1ee;
+  --p: #e5484d;
+  --g: #facc15;
 }
 html {
-  background: #000;
+  background: var(--bg-main);
 }
 body {
   background: none;
-}
-#tunnel {
-  position: fixed;
-  z-index: -1;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-/* utan 3D, och när en iPhone filmar, ligger en bild av tunneln bakom */
-.flat #tunnel {
-  visibility: hidden;
-}
-.flat body::before {
-  content: "";
-  position: fixed;
-  z-index: -2;
-  inset: 0;
-  background: url(img/tunnel.webp?4) 50% 0 / cover;
 }
 
 h1,
 h2,
 h3,
 .go {
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
 }
 h1 {
   font-size: 18px;
@@ -1575,7 +1550,7 @@ h2 {
 }
 h3 {
   font:
-    700 18px/1.2 "Familjen Grotesk",
+    700 18px/1.2 Inter,
     sans-serif;
   letter-spacing: 0;
   margin: 22px 0 10px;
@@ -1590,15 +1565,15 @@ h3 {
 #cupb > section,
 .cm {
   background: var(--yta);
-  border: 2px solid var(--kant);
-  border-radius: 16px;
+  border: 1px solid var(--kant);
+  border-radius: 6px;
 }
 button {
   min-height: 52px;
-  border: 2px solid var(--kant);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  border: 1px solid var(--kant);
+  border-radius: 6px;
+  background: var(--bg-card);
+  color: var(--text-main);
   padding: 8px 20px;
   font-weight: 700;
   cursor: pointer;
@@ -1613,13 +1588,13 @@ button:active {
 button.go {
   border: 0;
   min-height: 60px;
-  border-radius: 16px;
-  font: 700 17px/1.15 var(--num);
+  border-radius: 6px;
+  font: 700 18px/1.15 var(--num);
   color: var(--black);
-  background: var(--knapp);
+  background: var(--accent-main);
 }
 button.go small {
-  font-family: "Familjen Grotesk", sans-serif;
+  font-family: Inter, sans-serif;
   letter-spacing: 0;
 }
 .ic {
@@ -1649,23 +1624,23 @@ button.go small {
   grid-auto-columns: minmax(0, 1fr);
   gap: 5px;
   padding: 5px;
-  border-radius: 16px;
+  border-radius: 6px;
   background: var(--well);
 }
 .seg button {
   min-height: 48px;
   padding: 4px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 4px;
   background: none;
-  color: #e9e2ff;
+  color: var(--text-main);
 }
 .seg button[aria-pressed="true"],
 .chips button[aria-pressed="true"],
 #lvl button[aria-pressed="true"],
 #foc button[aria-pressed="true"],
 #ask .row [aria-pressed="true"] {
-  background: #fff;
+  background: var(--accent-main);
   color: var(--black);
   box-shadow: none;
 }
@@ -1679,10 +1654,10 @@ button.go small {
   pointer-events: none;
 }
 .err {
-  background: #ffe14a;
+  background: #facc15;
   color: var(--black);
   padding: 12px 18px;
-  border-radius: 12px;
+  border-radius: 4px;
   font-weight: 700;
 }
 
@@ -1693,30 +1668,30 @@ button.go small {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   padding: 4px max(6px, 50% - 320px) var(--safe);
-  background: rgba(9, 5, 20, 0.92);
-  border-top: 2px solid #3a2d68;
+  background: var(--bg-main);
+  border-top: 1px solid var(--border-color);
 }
 #nav button {
   min-height: 62px;
   padding: 4px 2px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 4px;
   background: none;
   font-size: 14px;
   font-weight: 600;
-  color: #b9aedb;
+  color: var(--text-muted);
   display: grid;
   justify-items: center;
   align-content: center;
   gap: 3px;
 }
 #nav [aria-current="page"] {
-  color: #fff;
+  color: var(--text-main);
   font-weight: 700;
 }
 #nav [aria-current="page"] svg {
   animation: hopp 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
-  stroke: #ff8fcb;
+  stroke: var(--accent-main);
 }
 @keyframes hopp {
   from {
@@ -1745,7 +1720,7 @@ button.go small {
   width: max-content;
   font-size: 27px;
   line-height: 1.1;
-  color: #fff;
+  color: inherit;
 }
 /* Loggan: tre miner i rad, öppna ögon, blinkning och skratt */
 #logo {
@@ -1756,7 +1731,7 @@ button.go small {
   margin-right: 10px;
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: 4px;
   background: none;
 }
 #logo .film {
@@ -1805,7 +1780,7 @@ button.go small {
 }
 .snabb {
   grid-column: 1/-1;
-  border-radius: 16px;
+  border-radius: 6px;
   padding: 14px;
   display: grid;
   grid-template-columns: 1.5fr 1fr;
@@ -1833,13 +1808,13 @@ button.go small {
   background: none;
   border: 0;
   min-height: 0 !important;
-  border-radius: 8px;
+  border-radius: 4px;
 }
 .rub b,
 .snabb h2 {
   display: block;
-  font: 700 27px/1.05 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 28.5px/1.05 var(--num);
+  letter-spacing: -0.02em;
 }
 .rub small {
   display: block;
@@ -1853,9 +1828,9 @@ button.go small {
   flex: none;
   text-decoration: none;
   padding: 13px 20px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 2px solid var(--kant);
+  border-radius: 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--kant);
   font-size: 16px;
 }
 .snabb h2 {
@@ -1873,12 +1848,12 @@ button.go small {
 .stall i {
   font-style: normal;
   padding: 8px 12px 9px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--pan);
   border-left: 5px solid var(--c);
 }
 .stall .cur {
-  background: #fff;
+  background: var(--accent-main);
   color: var(--black);
 }
 .stall small {
@@ -1890,8 +1865,8 @@ button.go small {
   white-space: nowrap;
 }
 .stall u {
-  font: 700 22px/1.1 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 23.5px/1.1 var(--num);
+  letter-spacing: -0.02em;
   text-decoration: none;
 }
 .tile {
@@ -1907,8 +1882,8 @@ button.go small {
   background: var(--yta);
 }
 .tile b {
-  font: 700 15.5px/1.15 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 16.5px/1.15 var(--num);
+  letter-spacing: -0.02em;
 }
 .tile small {
   max-width: 56%;
@@ -1932,7 +1907,7 @@ button.go small {
 #ver {
   margin-top: 1px;
   font-size: 13px;
-  color: #a79bcb;
+  color: var(--text-muted);
 }
 .page {
   position: relative;
@@ -1957,7 +1932,7 @@ button.go small {
 #huge,
 #paircode,
 #codeb {
-  color: #fff;
+  color: inherit;
   padding: 0.06em;
 }
 .ph h2 {
@@ -1993,13 +1968,13 @@ button.go small {
   background: var(--yta);
 }
 .games button[aria-pressed="true"] {
-  background: #fff;
+  background: var(--accent-main);
   color: var(--black);
-  --dim: #55467f;
+  --dim: #5c5c56;
 }
 .games b {
-  font: 700 18px/1.1 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 19px/1.1 var(--num);
+  letter-spacing: -0.02em;
 }
 .games small {
   display: block;
@@ -2010,7 +1985,7 @@ button.go small {
   color: var(--dim);
 }
 .games i {
-  font: 700 21px/1 var(--num);
+  font: 700 22.5px/1 var(--num);
   font-style: normal;
   color: var(--go);
 }
@@ -2023,13 +1998,13 @@ button.go small {
   border-radius: 50%;
 }
 .gp circle:first-child {
-  fill: #0a0520;
+  fill: transparent;
 }
 .gp .gr {
-  fill: #6b5bb0;
+  fill: var(--text-muted);
 }
 .gp .gl {
-  fill: #ff4f9f;
+  fill: var(--accent-main);
 }
 
 /* Online */
@@ -2049,37 +2024,37 @@ button.go small {
 #onroom,
 #onnew {
   min-height: 0;
-  color: #fff;
+  color: var(--text-main);
   text-align: left;
   padding: 17px 20px;
 }
 #onroom b,
 #onnew b {
-  font: 700 19px/1.1 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 20px/1.1 var(--num);
+  letter-spacing: -0.02em;
 }
 #onjoin {
   padding: 17px 16px 16px;
 }
 #onjoin label {
   font:
-    700 18px/1.2 "Familjen Grotesk",
+    700 18px/1.2 Inter,
     sans-serif;
   padding-left: 4px;
 }
 #oncode {
   width: 100%;
   min-height: 60px;
-  border: 2px solid var(--kant);
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.35);
-  color: #fff;
+  border: 1px solid var(--kant);
+  border-radius: 4px;
+  background: var(--bg-main);
+  color: var(--text-main);
   padding: 4px 18px;
-  font: 700 26px/1 var(--num);
+  font: 700 27.5px/1 var(--num);
   letter-spacing: 0.02em;
 }
 #oncode::placeholder {
-  color: #75679f;
+  color: var(--text-muted);
 }
 #v-online .tips {
   padding: 6px 12px 0 30px;
@@ -2112,7 +2087,7 @@ button.go small {
   max-width: 420px;
 }
 #paircode {
-  font: 700 44px/1.15 var(--num);
+  font: 700 46.5px/1.15 var(--num);
   width: max-content;
   margin: 8px auto 14px;
 }
@@ -2157,7 +2132,7 @@ button.go small {
   margin: 0;
   max-width: calc(100% - 124px);
   font-size: 16px;
-  color: #e2daf7;
+  color: var(--text-muted);
 }
 #gpic {
   position: absolute;
@@ -2177,7 +2152,7 @@ button.go small {
   grid-template-columns: 50px minmax(0, 1fr) 50px;
   align-items: center;
   background: var(--well);
-  border-radius: 16px;
+  border-radius: 6px;
   padding: 4px;
 }
 .pill button {
@@ -2189,18 +2164,18 @@ button.go small {
   line-height: 1;
 }
 .pill b {
-  font: 700 20px/1 var(--num);
+  font: 700 21px/1 var(--num);
   vertical-align: -1px;
 }
 #foc button {
-  border-radius: 12px;
-  font: 700 15px/1 var(--num);
-  letter-spacing: -0.04em;
+  border-radius: 4px;
+  font: 700 16px/1 var(--num);
+  letter-spacing: -0.02em;
   min-height: 48px;
 }
 #lvlin button {
-  font: 700 16px/1 var(--num) !important;
-  letter-spacing: -0.04em;
+  font: 700 17px/1 var(--num) !important;
+  letter-spacing: -0.02em;
 }
 #lteam {
   padding: 14px 12px 12px;
@@ -2230,10 +2205,10 @@ button.go small {
   gap: 5px;
   padding: 6px 16px 6px 20px;
   overflow: hidden;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--c) 20%, #1d1339);
+  border-radius: 4px;
+  background: var(--bg-card);
   border-color: var(--kant);
-  color: #fff;
+  color: var(--text-main);
 }
 .pc::before {
   content: "";
@@ -2245,13 +2220,13 @@ button.go small {
   background: var(--c);
 }
 .pc b {
-  font: 700 18px/1.1 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 19px/1.1 var(--num);
+  letter-spacing: -0.02em;
 }
 .pc small {
   font-size: 15px;
   font-weight: 500;
-  color: #ded5f5;
+  color: var(--text-muted);
 }
 .pc .dart {
   position: absolute;
@@ -2266,9 +2241,9 @@ button.go small {
   right: 18px;
   top: 50%;
   transform: translateY(-50%);
-  font: 700 28px/1 var(--num);
+  font: 700 29.5px/1 var(--num);
   font-style: normal;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 .pc.empty {
@@ -2281,7 +2256,7 @@ button.go small {
 }
 #onme .pc {
   height: 76px;
-  background: color-mix(in srgb, var(--c) 20%, #1d1339);
+  background: var(--bg-card);
 }
 #addrow {
   display: grid;
@@ -2293,8 +2268,8 @@ button.go small {
   position: relative;
   z-index: 2;
   padding: 10px max(14px, 50% - 320px) calc(12px + var(--safe));
-  background: rgba(9, 5, 20, 0.92);
-  border-top: 2px solid #3a2d68;
+  background: var(--bg-main);
+  border-top: 1px solid var(--border-color);
 }
 #need {
   margin-bottom: 10px;
@@ -2306,7 +2281,7 @@ button.go small {
 #startbar .acts button,
 #cupb > .acts button {
   min-height: 68px;
-  border-radius: 16px;
+  border-radius: 6px;
   font-size: 16px;
   padding: 6px 10px;
 }
@@ -2360,7 +2335,7 @@ button.go small {
 #stat {
   min-height: 48px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 4px;
   padding: 4px 14px;
   font-size: 17px;
 }
@@ -2370,7 +2345,7 @@ button.go small {
 #stat.warn,
 #stat.call {
   color: var(--black);
-  background: #ffe14a;
+  background: #facc15;
 }
 #stat.call {
   font-size: 19px;
@@ -2379,15 +2354,15 @@ button.go small {
   min-height: 48px;
   padding-inline: 18px;
   background: var(--yta);
-  border: 2px solid var(--kant);
+  border: 1px solid var(--kant);
 }
 #huge {
   grid-area: huge;
   display: grid;
   place-items: center;
   min-height: 0;
-  font: 700 90px/1.1 var(--num);
-  letter-spacing: -0.035em;
+  font: 700 95.5px/1.1 var(--num);
+  letter-spacing: -0.02em;
   white-space: nowrap;
   width: max-content;
   min-width: 0;
@@ -2415,9 +2390,9 @@ button.go small {
   grid-template: auto 27px auto / minmax(0, 1fr) auto;
   gap: 5px 8px;
   padding: 10px 12px 9px 18px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--yta);
-  border: 2px solid var(--kant);
+  border: 1px solid var(--kant);
   overflow: hidden;
   cursor: pointer;
   transition:
@@ -2434,7 +2409,7 @@ button.go small {
   background: var(--c);
 }
 .pn.cur {
-  background: #fff;
+  background: var(--accent-main);
   color: var(--black);
 }
 .pn h2 {
@@ -2456,8 +2431,8 @@ button.go small {
   height: 27px;
   display: flex;
   align-items: center;
-  font: 700 28px/1 var(--num);
-  letter-spacing: -0.035em;
+  font: 700 29.5px/1 var(--num);
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 .pn dl {
@@ -2479,7 +2454,7 @@ button.go small {
   color: var(--dim);
 }
 .pn.cur dt {
-  color: #55467f;
+  color: #5c5c56;
 }
 .pn dt:empty {
   display: none;
@@ -2589,9 +2564,9 @@ button.go small {
   min-height: 48px;
   padding: 4px 6px 4px 18px;
   font-size: 17px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--yta);
-  border: 2px solid var(--kant);
+  border: 1px solid var(--kant);
 }
 .say small {
   padding-right: 12px;
@@ -2602,11 +2577,11 @@ button.go small {
 .way u {
   text-decoration: none;
   padding: 10px 11px;
-  border-radius: 12px;
-  background: #fff;
+  border-radius: 4px;
+  background: var(--accent-main);
   color: var(--black);
-  font: 700 15px/1 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 16px/1 var(--num);
+  letter-spacing: -0.02em;
   animation: poppa2 0.32s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
 }
 .way u:nth-child(2) {
@@ -2623,26 +2598,26 @@ button.go small {
 .dt {
   min-height: 56px;
   padding: 2px;
-  border-radius: 12px;
-  background: #fff;
+  border-radius: 4px;
+  background: var(--accent-main);
   color: var(--black);
-  font: 700 20px/1 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 21px/1 var(--num);
+  letter-spacing: -0.02em;
 }
 .dt.e,
 .dt.goal {
   background: var(--yta);
-  color: #fff;
+  color: var(--text-main);
 }
 .dt.goal {
-  color: #ffb8da;
-  border-color: rgba(255, 126, 190, 0.55);
+  color: var(--accent-main);
+  border-color: var(--accent-main);
 }
 .dt.nx {
   border: 2px solid #fff;
 }
 .dt.q {
-  background: #ffe14a;
+  background: #facc15;
   color: var(--black);
 }
 .dt small {
@@ -2654,17 +2629,17 @@ button.go small {
 }
 @keyframes wait {
   50% {
-    background: rgba(255, 255, 255, 0.3);
+    background: var(--bg-alt);
   }
 }
 #sum {
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--yta);
-  border: 2px solid var(--kant);
+  border: 1px solid var(--kant);
 }
 #sum b {
-  font: 700 21px/1 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 22.5px/1 var(--num);
+  letter-spacing: -0.02em;
 }
 #sum small {
   font-size: 14px;
@@ -2681,9 +2656,9 @@ button.go small {
   grid-template-columns: 52px minmax(0, 1fr) 48px 108px;
   align-items: center;
   height: 60px;
-  border-radius: 16px;
+  border-radius: 6px;
   background: var(--fylld);
-  border: 2px solid var(--kant);
+  border: 1px solid var(--kant);
   padding: 4px;
 }
 #bar .ic {
@@ -2692,32 +2667,32 @@ button.go small {
 }
 #val {
   text-align: center;
-  font: 700 26px/1 var(--num);
-  letter-spacing: -0.03em;
+  font: 700 27.5px/1 var(--num);
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 #val.no,
 #suval.no {
-  color: #ff8b9b;
+  color: #ff8a8e;
 }
 #ok {
   min-height: 50px;
   height: 50px;
-  border-radius: 12px;
+  border-radius: 4px;
   padding: 4px;
   font-size: 16px;
 }
 #ok.bust {
-  background: #ff3a63;
-  color: #fff;
+  background: #e5484d;
+  color: var(--text-main);
   box-shadow: none;
   animation: none;
 }
 #ok:disabled {
   opacity: 1;
-  background: rgba(255, 255, 255, 0.12);
-  color: #9d91c2;
+  background: var(--bg-card);
+  color: var(--text-muted);
   box-shadow: none;
   animation: none;
 }
@@ -2730,40 +2705,40 @@ button.go small {
 #sukeys button {
   min-height: var(--h);
   padding: 0;
-  border-radius: 12px;
-  border: 2px solid #3a2d68;
-  background: #2c1f55;
-  color: #fff;
-  font: 700 22px/1 var(--num);
-  letter-spacing: -0.03em;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font: 700 23.5px/1 var(--num);
+  letter-spacing: -0.02em;
 }
 #keys button:active,
 #sukeys button:active {
-  background: #fff;
+  background: var(--accent-main);
   color: var(--black);
 }
 #keys .qk {
   font-size: 16px;
-  background: #1b1238;
-  color: #ffb8da;
+  background: var(--bg-alt);
+  color: var(--accent-main);
 }
 #keys .fn,
 #sukeys .fn {
   font:
-    700 16px/1 "Familjen Grotesk",
+    700 16px/1 Inter,
     sans-serif;
   letter-spacing: 0;
-  background: #1b1238;
+  background: var(--bg-alt);
 }
 #keys .ut {
   position: relative;
-  background: #fff;
+  background: var(--accent-main);
   color: var(--black);
 }
 #keys .ut small {
   display: block;
   font:
-    700 13px/1 "Familjen Grotesk",
+    700 13px/1 Inter,
     sans-serif;
   letter-spacing: 0;
   margin-top: 2px;
@@ -2772,8 +2747,8 @@ button.go small {
   content: "";
   position: absolute;
   inset: -4px;
-  border-radius: 12px;
-  border: 3px solid #ff7fc4;
+  border-radius: 4px;
+  border: 3px solid var(--accent-main);
   animation: puls 1s ease-in-out infinite alternate;
 }
 @keyframes puls {
@@ -2795,26 +2770,26 @@ button.go small {
   cursor: pointer;
 }
 .rim {
-  fill: #0a0716;
+  fill: var(--bg-card);
 }
 #board path,
 #eboard path {
-  stroke: #d9d2ff;
+  stroke: var(--border-color);
   stroke-width: 0.9;
   cursor: pointer;
   outline-offset: -2px;
 }
 .s.e {
-  fill: #171130;
+  fill: #111110;
 }
 .s.o {
-  fill: #efeaff;
+  fill: #e9e6dc;
 }
 .r.e {
-  fill: #ff2f86;
+  fill: #c8352f;
 }
 .r.o {
-  fill: #4a6bff;
+  fill: #1f8a5b;
 }
 #board text,
 #eboard text {
@@ -2831,20 +2806,19 @@ g:has(> .s.o) text {
   font-size: 8.5px;
 }
 #board {
-  filter: drop-shadow(0 0 16px rgba(190, 90, 255, 0.45));
 }
 .live #board {
   filter: none;
 }
 @keyframes lit {
   50% {
-    fill: #fff6b8;
+    fill: #fff;
   }
 }
 #thumb,
 #farpic {
-  border-radius: 12px;
-  border: 2px solid var(--kant);
+  border-radius: 4px;
+  border: 1px solid var(--kant);
   left: 0;
 }
 #farpic {
@@ -2858,10 +2832,9 @@ g:has(> .s.o) text {
   align-items: center;
   gap: 6px;
   padding: 7px;
-  border-radius: 16px;
+  border-radius: 6px;
   background: var(--fylld);
-  border: 2px solid var(--kant);
-  box-shadow: 0 10px 40px #000;
+  border: 1px solid var(--kant);
   font-weight: 700;
 }
 #quick span {
@@ -2873,14 +2846,14 @@ g:has(> .s.o) text {
 #quick button {
   min-height: 48px;
   padding: 4px 13px;
-  background: #fff;
+  background: var(--accent-main);
   color: var(--black);
-  font: 700 15px/1 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 16px/1 var(--num);
+  letter-spacing: -0.02em;
 }
 #quick button:last-child {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: var(--bg-card);
+  color: var(--text-main);
 }
 #btm {
   grid-area: btm;
@@ -2901,7 +2874,7 @@ g:has(> .s.o) text {
   opacity: 0.45;
 }
 #btm #next.hot {
-  background: #fff;
+  background: var(--accent-main);
   color: var(--black);
   font-size: 18px;
 }
@@ -2912,9 +2885,9 @@ g:has(> .s.o) text {
   display: grid;
   grid-template-rows: 1fr 4fr;
   overflow: hidden;
-  border: 2px solid var(--kant);
+  border: 1px solid var(--kant);
   border-bottom: 0;
-  border-radius: 16px 16px 0 0;
+  border-radius: 6px 6px 0 0;
   background: var(--fylld);
   --t: #fff;
 }
@@ -2938,7 +2911,7 @@ g:has(> .s.o) text {
   border: 0;
   border-radius: 0;
   background: none;
-  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: inset 1px 1px 0 var(--bg-alt);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2946,13 +2919,13 @@ g:has(> .s.o) text {
   gap: 3px;
 }
 #pins #mul button {
-  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.1);
+  box-shadow: inset 1px 0 0 var(--bg-alt);
   position: relative;
   font-size: 16px;
   line-height: 1.1;
 }
 #pins button:nth-child(5n + 1) {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 var(--bg-alt);
 }
 #pins #mul button:first-child {
   box-shadow: none;
@@ -2968,25 +2941,25 @@ g:has(> .s.o) text {
 }
 #nums b {
   font: 700 clamp(22px, 3.3dvh, 29px) / 1 var(--num);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   color: var(--t);
 }
 #pins button:active {
   transform: none;
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--border-color);
 }
 #mul [aria-pressed="true"]::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
   height: 5px;
-  background: var(--knapp);
+  background: var(--accent-main);
 }
 #mul [data-x="2"][aria-pressed="true"] {
-  background: rgba(74, 107, 255, 0.4);
+  background: var(--bg-alt);
 }
 #mul [data-x="3"][aria-pressed="true"] {
-  background: rgba(255, 47, 134, 0.4);
+  background: var(--bg-alt);
 }
 #mul .hint::before {
   content: "";
@@ -2996,13 +2969,13 @@ g:has(> .s.o) text {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #ffe14a;
+  background: #facc15;
 }
 #pins button.lit {
-  background: rgba(255, 225, 74, 0.2);
+  background: #3a320c;
 }
 #pins .lit b {
-  color: #ffe14a;
+  color: #facc15;
 }
 #pins .shut {
   opacity: 0.36;
@@ -3014,8 +2987,8 @@ g:has(> .s.o) text {
   gap: 0;
   height: clamp(54px, 8.4dvh, 72px);
   overflow: hidden;
-  border: 2px solid var(--kant);
-  border-radius: 0 0 16px 16px;
+  border: 1px solid var(--kant);
+  border-radius: 0 0 6px 6px;
   background: var(--fylld);
 }
 .pins #btm button {
@@ -3025,13 +2998,13 @@ g:has(> .s.o) text {
   border: 0;
   border-radius: 0;
   background: none;
-  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: inset 1px 1px 0 var(--bg-alt);
 }
 .pins #btm #miss,
 .pins #btm #next {
   grid-column: span 2;
-  font: 700 19px/1.1 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 20px/1.1 var(--num);
+  letter-spacing: -0.02em;
 }
 .pins #btm #tosum[hidden] ~ #miss,
 .pins #btm #tosum[hidden] ~ #next {
@@ -3045,7 +3018,7 @@ g:has(> .s.o) text {
   display: none;
 }
 .pins #btm #next.hot {
-  background: #fff;
+  background: var(--accent-main);
   color: var(--black);
   font-size: 15px;
   padding: 0 8px;
@@ -3076,15 +3049,15 @@ g:has(> .s.o) text {
   display: block;
 }
 .pins #btm #camb {
-  background: var(--knapp);
+  background: var(--accent-main);
   color: var(--black);
 }
 #netbar {
   position: absolute;
   z-index: 3;
   inset: calc(58px + var(--topp)) 12px auto;
-  border-radius: 12px;
-  background: #ffe14a;
+  border-radius: 4px;
+  background: #facc15;
   color: var(--black);
   padding: 11px 18px;
   font-weight: 700;
@@ -3097,56 +3070,56 @@ g:has(> .s.o) text {
   height: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  border-radius: 12px;
+  border-radius: 4px;
   overflow: hidden;
   table-layout: fixed;
-  font: 700 16px/1 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 17px/1 var(--num);
+  letter-spacing: -0.02em;
   background: var(--yta);
-  border: 2px solid var(--kant);
+  border: 1px solid var(--kant);
 }
 #cricket td,
 #cricket th {
   padding: 2px 8px;
   text-align: center;
-  border-bottom: 2px solid #3a2d68;
+  border-bottom: 1px solid var(--border-color);
 }
 #cricket .cur {
-  background: rgba(255, 255, 255, 0.13);
+  background: var(--bg-alt);
 }
 #cricket .h td {
   font-size: 15px;
   border-top: 6px solid var(--c);
 }
 #cricket .h .cur {
-  background: #fff;
+  background: var(--accent-main);
   color: var(--black);
 }
 #cricket th {
   width: 64px;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--bg-main);
 }
 #cricket .out th {
-  color: #786aa3;
+  color: var(--text-muted);
 }
 #cricket .t td {
   font-size: 23px;
 }
 #cricket svg {
-  stroke: #ff9fd3;
+  stroke: var(--text-main);
 }
 /* Kameran */
 #calib {
-  background: #0b0618;
-  --go: #ffe14a;
+  background: var(--bg-main);
+  --go: #facc15;
 }
 .bar {
   position: relative;
   display: grid;
   gap: 10px;
-  border-radius: 16px 16px 0 0;
-  background: #170f2e;
-  border-top: 2px solid var(--kant);
+  border-radius: 6px 6px 0 0;
+  background: var(--bg-card);
+  border-top: 1px solid var(--kant);
   padding: 20px max(18px, 50% - 300px) calc(16px + var(--safe));
 }
 .bar h2 {
@@ -3154,13 +3127,13 @@ g:has(> .s.o) text {
 }
 #calback,
 #calhelp {
-  background: rgba(20, 12, 42, 0.86);
+  background: var(--bg-card);
 }
 #checks .ok::before {
-  background-color: #14b886;
+  background-color: #3fae6f;
 }
 #sleep {
-  color: #ffe14a;
+  color: #facc15;
   min-height: 0;
 }
 #play {
@@ -3169,12 +3142,11 @@ g:has(> .s.o) text {
 
 /* ===== Rutor ===== */
 dialog {
-  border: 2px solid var(--kant);
+  border: 1px solid var(--kant);
   border-bottom: 0;
-  border-radius: 16px 16px 0 0;
-  background: #1a1134;
+  border-radius: 6px 6px 0 0;
+  background: var(--bg-card);
   color: var(--ink);
-  box-shadow: 0 -20px 60px #000;
   padding: 14px 18px calc(18px + var(--safe));
   width: 100%;
   max-width: 540px;
@@ -3184,38 +3156,38 @@ dialog {
   margin: auto auto 0;
 }
 dialog::backdrop {
-  background: rgba(4, 2, 12, 0.7);
+  background: rgba(0, 0, 0, 0.7);
 }
 .fld input {
   display: block;
   width: 100%;
   margin: 8px 0 14px;
   min-height: 58px;
-  border: 2px solid var(--kant);
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.35);
-  color: #fff;
+  border: 1px solid var(--kant);
+  border-radius: 4px;
+  background: var(--bg-main);
+  color: var(--text-main);
   padding: 8px 18px;
-  font: 700 21px/1 var(--num);
-  letter-spacing: -0.03em;
+  font: 700 22.5px/1 var(--num);
+  letter-spacing: -0.02em;
 }
 #flights button {
   aspect-ratio: 1;
   min-height: 0;
   padding: 14%;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  background: var(--bg-alt);
   overflow: hidden;
 }
 #flights button[aria-pressed="true"] {
-  background: #fff;
+  background: var(--accent-main);
 }
 .flight .fs {
-  stroke: #0b0618;
+  stroke: var(--bg-main);
 }
 .f2 .fs,
 .f5 .fs {
-  stroke: #6a5c94;
+  stroke: var(--text-muted);
 }
 #lvl small {
   color: inherit;
@@ -3224,30 +3196,30 @@ dialog::backdrop {
 #alts button {
   min-height: 64px;
   padding: 4px 2px;
-  border-radius: 12px;
-  font: 700 18px/1 var(--num);
-  letter-spacing: -0.05em;
+  border-radius: 4px;
+  font: 700 19px/1 var(--num);
+  letter-spacing: -0.02em;
 }
 #alts small {
   letter-spacing: 0;
 }
 #phc,
 #cams canvas {
-  border-radius: 12px;
+  border-radius: 4px;
 }
 #suval {
   display: block;
   margin: 12px 0;
   padding: 14px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.4);
-  border: 2px solid var(--kant);
+  border-radius: 4px;
+  background: var(--bg-main);
+  border: 1px solid var(--kant);
   text-align: center;
-  font: 700 34px/1.1 var(--num);
-  letter-spacing: -0.03em;
+  font: 700 36px/1.1 var(--num);
+  letter-spacing: -0.02em;
 }
 #suval.none {
-  color: #8e80b8;
+  color: var(--text-muted);
 }
 #sukeys {
   display: grid;
@@ -3258,7 +3230,7 @@ dialog::backdrop {
 }
 #ask .row button {
   min-height: 72px;
-  font: 700 26px/1 var(--num);
+  font: 700 27.5px/1 var(--num);
 }
 #asknot {
   background: none;
@@ -3276,7 +3248,7 @@ dialog::backdrop {
   gap: 6px;
   align-items: center;
   padding: 8px 8px 8px 16px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--pan);
   border-left: 6px solid var(--c);
 }
@@ -3285,14 +3257,14 @@ dialog::backdrop {
   width: 56px;
   font-size: 14px;
   flex: none;
-  border-radius: 12px;
+  border-radius: 4px;
 }
 #hl .dt.v {
   width: 92px;
   font-size: 18px;
 }
 #hl .dt.e {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--bg-alt);
 }
 .list {
   display: grid;
@@ -3319,18 +3291,18 @@ dialog::backdrop {
   width: 56px;
   height: 32px;
   margin: 0;
-  border-radius: 8px;
-  background: #5a4c86;
+  border-radius: 4px;
+  background: var(--border-color);
   cursor: pointer;
 }
 .sw input:checked {
-  background: #ff4f9f;
+  background: var(--accent-main);
 }
 #songs .btn {
   position: relative;
-  background: rgba(255, 255, 255, 0.12);
-  border: 2px solid var(--kant);
-  border-radius: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--kant);
+  border-radius: 6px;
   padding: 8px 16px;
   min-height: 52px;
   display: flex;
@@ -3347,7 +3319,7 @@ dialog::backdrop {
   border: 0;
   border-radius: 0;
   padding: calc(10px + var(--topp)) 16px calc(12px + var(--safe));
-  background: #0d0722;
+  background: var(--bg-main);
   overflow: hidden;
 }
 #guide[open] {
@@ -3370,10 +3342,10 @@ dialog::backdrop {
 #gup i {
   height: 5px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--border-color);
 }
 #gup .on {
-  background: var(--knapp);
+  background: var(--accent-main);
 }
 #guq {
   min-height: 48px;
@@ -3390,14 +3362,14 @@ dialog::backdrop {
   display: none;
 }
 .gu h2 {
-  font: 700 25px/1.12 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 26.5px/1.12 var(--num);
+  letter-spacing: -0.02em;
   margin: 16px 0 8px;
   outline: 0;
   text-wrap: balance;
 }
 .gu p {
-  color: #d9cff5;
+  color: var(--text-muted);
   font-size: 17px;
   line-height: 1.4;
 }
@@ -3409,9 +3381,9 @@ dialog::backdrop {
   aspect-ratio: 1;
   min-height: 0;
   margin: 0 auto;
-  border-radius: 16px;
+  border-radius: 6px;
   overflow: hidden;
-  background: #150b36;
+  background: var(--bg-alt);
 }
 .gua video,
 .gua img {
@@ -3433,8 +3405,8 @@ dialog::backdrop {
   right: 14px;
   top: 14px;
   padding: 8px 14px;
-  border-radius: 12px;
-  background: #3ddc84;
+  border-radius: 4px;
+  background: #3fae6f;
   color: #04210f;
   font-weight: 700;
 }
@@ -3451,17 +3423,17 @@ dialog::backdrop {
   width: 100%;
   aspect-ratio: 16/9;
   max-height: 34dvh;
-  border-radius: 12px;
+  border-radius: 4px;
   overflow: hidden;
-  background: #3a2d68;
+  background: var(--bg-alt);
 }
 .gucam > span {
   position: absolute;
   left: 12px;
   bottom: 10px;
   padding: 5px 11px;
-  border-radius: 8px;
-  background: rgba(8, 4, 24, 0.75);
+  border-radius: 4px;
+  background: var(--bg-main);
   font-size: 14px;
   font-weight: 600;
 }
@@ -3488,19 +3460,19 @@ dialog::backdrop {
   min-height: 170px;
   width: 100%;
   margin-top: 10px;
-  border-radius: 12px;
-  background: #150b36;
+  border-radius: 4px;
+  background: var(--bg-alt);
   touch-action: none;
   cursor: grab;
 }
 #gux text {
   fill: var(--dim);
   font:
-    600 13px "Familjen Grotesk",
+    600 13px Inter,
     sans-serif;
 }
 #gub2 {
-  fill: rgba(255, 90, 110, 0.16);
+  fill: rgba(229, 72, 77, 0.2);
 }
 #guo {
   stroke: #fff;
@@ -3509,13 +3481,13 @@ dialog::backdrop {
   opacity: 0.7;
 }
 #gux {
-  --c: #ff7a8c;
+  --c: #e5484d;
 }
 #gux.mid {
-  --c: #ffe14a;
+  --c: #facc15;
 }
 #gux.ok {
-  --c: #3ddc84;
+  --c: #3fae6f;
 }
 #guk {
   fill: var(--c);
@@ -3550,24 +3522,24 @@ dialog::backdrop {
   gap: 2px;
   margin-top: 10px;
   padding: 11px 16px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--fylld);
-  border-left: 6px solid #ff7a8c;
+  border-left: 6px solid #e5484d;
   min-height: 82px;
   align-content: center;
 }
 #gur.mid {
-  border-color: #ffe14a;
+  border-color: #facc15;
 }
 #gur.ok {
-  border-color: #3ddc84;
+  border-color: #3fae6f;
 }
 #gur b {
-  font: 700 17px/1.2 var(--num);
-  letter-spacing: -0.03em;
+  font: 700 18px/1.2 var(--num);
+  letter-spacing: -0.02em;
 }
 #gur span {
-  color: #d9cff5;
+  color: var(--text-muted);
 }
 .gu:has(#gux) h2 {
   order: -1;
@@ -3588,7 +3560,7 @@ dialog::backdrop {
   margin: 0;
   padding: 10px 6px;
   list-style: none;
-  background: rgba(8, 4, 24, 0.8);
+  background: var(--bg-main);
   font-size: 14px;
   font-weight: 600;
 }
@@ -3602,7 +3574,7 @@ dialog::backdrop {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #3ddc84;
+  background: #3fae6f;
   animation: guide-ja 6s infinite both;
 }
 .klar li:nth-child(2)::before {
@@ -3617,16 +3589,16 @@ dialog::backdrop {
 @keyframes guide-ja {
   0%,
   14% {
-    background: rgba(255, 255, 255, 0.25);
+    background: var(--border-color);
     transform: none;
   }
   18% {
-    background: #3ddc84;
+    background: #3fae6f;
     transform: scale(1.5);
   }
   22%,
   96% {
-    background: #3ddc84;
+    background: #3fae6f;
     transform: none;
   }
 }
@@ -3636,7 +3608,7 @@ dialog::backdrop {
 #gubo2 svg {
   animation: guide-nat 6s infinite both;
   fill: none;
-  stroke: #ffe14a;
+  stroke: #facc15;
   stroke-width: 5;
 }
 @keyframes guide-nat {
@@ -3655,7 +3627,7 @@ dialog::backdrop {
   margin: 12px 0 4px;
   font-size: 16px;
   line-height: 1.35;
-  color: #fff;
+  color: var(--text-main);
 }
 #guide footer {
   flex: none;
@@ -3767,7 +3739,7 @@ dialog::backdrop {
   }
 }
 .wall {
-  fill: #6b5bb0;
+  fill: var(--text-muted);
 }
 /* Turnering */
 #cuptab {
@@ -3780,7 +3752,7 @@ dialog::backdrop {
   border: 0;
   border-radius: 0;
   margin: auto;
-  background: #0f0823;
+  background: var(--bg-main);
 }
 #cupb h3 {
   font-size: 18px;
@@ -3790,7 +3762,7 @@ dialog::backdrop {
 }
 .cnow {
   font:
-    700 18px/1.2 "Familjen Grotesk",
+    700 18px/1.2 Inter,
     sans-serif;
 }
 .cvs {
@@ -3800,29 +3772,29 @@ dialog::backdrop {
   margin: 0 0 10px;
 }
 .cvs div {
-  border-radius: 12px;
+  border-radius: 4px;
   padding: 18px 16px;
-  background: color-mix(in srgb, var(--c) 20%, #1d1339);
-  border: 2px solid var(--kant);
+  background: var(--bg-card);
+  border: 1px solid var(--kant);
 }
 .cvs b,
 .cwin b {
-  font: 700 18px/1.15 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 19px/1.15 var(--num);
+  letter-spacing: -0.02em;
 }
 .cwin {
   position: relative;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 6px;
   min-height: 168px;
   padding: 30px 150px 30px 20px;
   margin: 0 0 16px;
-  border: 2px solid var(--kant);
-  background: color-mix(in srgb, var(--c) 20%, #1d1339);
+  border: 1px solid var(--kant);
+  background: var(--bg-card);
 }
 .cwin p {
   font:
-    700 18px/1.2 "Familjen Grotesk",
+    700 18px/1.2 Inter,
     sans-serif;
 }
 #cupb > .acts {
@@ -3835,8 +3807,8 @@ dialog::backdrop {
 #cupb > .go:disabled {
   opacity: 1;
   position: static;
-  background: rgba(255, 255, 255, 0.12);
-  color: #b9aedb;
+  background: var(--bg-card);
+  color: var(--text-muted);
   box-shadow: none;
   animation: none;
 }
@@ -3852,41 +3824,41 @@ dialog::backdrop {
   gap: 0 8px;
   text-align: left;
   padding: 6px 12px 6px 16px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--c) 20%, #1d1339);
+  border-radius: 4px;
+  background: var(--bg-card);
   border-left: 6px solid var(--c);
 }
 .cps b {
-  font: 700 15px/1.15 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 16px/1.15 var(--num);
+  letter-spacing: -0.02em;
 }
 #cupadd input,
 .cbot select {
   width: 100%;
   min-height: 52px;
-  border: 2px solid var(--kant);
-  border-radius: 16px;
-  background: #1d1339;
-  color: #fff;
+  border: 1px solid var(--kant);
+  border-radius: 6px;
+  background: var(--bg-card);
+  color: var(--text-main);
   padding: 8px 18px;
   font: inherit;
   font-weight: 600;
 }
 #cupadd input::placeholder {
-  color: #9d91c2;
+  color: var(--text-muted);
 }
 .cm {
-  border-radius: 12px;
+  border-radius: 4px;
   overflow: hidden;
 }
 .cm span {
   border-left-width: 6px;
 }
 .cm i {
-  font: 700 15px/1 var(--num);
+  font: 700 16px/1 var(--num);
 }
 .cm .w {
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--accent-main);
   color: var(--black);
 }
 .cm.now {
@@ -3895,14 +3867,14 @@ dialog::backdrop {
 }
 .tree h4 {
   font:
-    700 15px/1.2 "Familjen Grotesk",
+    700 15px/1.2 Inter,
     sans-serif;
 }
 #cuptab table,
 #stb table {
   background: var(--yta);
-  border: 2px solid var(--kant);
-  border-radius: 12px;
+  border: 1px solid var(--kant);
+  border-radius: 4px;
   border-collapse: separate;
   border-spacing: 0;
   overflow: hidden;
@@ -3928,11 +3900,11 @@ dialog::backdrop {
   gap: 16px;
   margin-top: 10px;
   padding: 20px 18px;
-  background: color-mix(in srgb, var(--c) 20%, #1d1339);
+  background: var(--bg-card);
 }
 .hero b {
-  font: 700 46px/1 var(--num);
-  letter-spacing: -0.05em;
+  font: 700 49px/1 var(--num);
+  letter-spacing: -0.02em;
 }
 .cards {
   display: grid;
@@ -3941,28 +3913,28 @@ dialog::backdrop {
   margin-top: 8px;
 }
 .cards div {
-  border: 2px solid var(--kant);
-  border-radius: 12px;
+  border: 1px solid var(--kant);
+  border-radius: 4px;
   background: var(--yta);
   padding: 13px 16px 12px;
 }
 .cards b {
-  font: 700 21px/1.25 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 22.5px/1.25 var(--num);
+  letter-spacing: -0.02em;
 }
 .ch,
 .map,
 .bars {
   background: var(--yta);
-  border: 2px solid var(--kant);
-  border-radius: 12px;
+  border: 1px solid var(--kant);
+  border-radius: 4px;
   padding: 14px;
 }
 .ch text {
   fill: var(--dim);
 }
 .ch .gr {
-  stroke: rgba(255, 255, 255, 0.14);
+  stroke: var(--bg-card);
 }
 .ch .lb {
   font: 700 14px var(--num);
@@ -3970,17 +3942,17 @@ dialog::backdrop {
 }
 .ch .ln {
   fill: none;
-  stroke: #c9b6ff;
+  stroke: var(--text-main);
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
 .ch .pt {
-  fill: #ff4f9f;
+  fill: var(--accent-main);
   stroke: #fff;
   stroke-width: 2;
 }
 .map circle:not(.nb) {
-  fill: #ffe14a;
+  fill: #facc15;
   fill-opacity: 0.9;
   stroke: #000;
   stroke-width: 1;
@@ -3988,13 +3960,13 @@ dialog::backdrop {
 .bars u {
   display: block;
   height: 100%;
-  border-radius: 8px;
+  border-radius: 4px;
   min-width: 4px;
-  background: #ff6db3;
+  background: var(--accent-main);
 }
 .ml b {
-  font: 700 18px/1 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 19px/1 var(--num);
+  letter-spacing: -0.02em;
   min-width: 58px;
 }
 .ml [data-open] {
@@ -4002,11 +3974,11 @@ dialog::backdrop {
   min-height: 62px;
 }
 .cam b {
-  font: 700 21px/1 var(--num);
+  font: 700 22.5px/1 var(--num);
 }
 .cmp td {
-  font: 700 16px/1.1 var(--num);
-  letter-spacing: -0.04em;
+  font: 700 17px/1.1 var(--num);
+  letter-spacing: -0.02em;
 }
 .tipr {
   padding: 0 6px;
@@ -4022,7 +3994,7 @@ dialog::backdrop {
   border-radius: 0;
   padding: calc(18px + var(--topp)) 18px calc(16px + var(--safe));
   overflow: hidden auto;
-  background: rgba(8, 4, 20, 0.72);
+  background: var(--bg-main);
   box-shadow: none;
 }
 #winner::backdrop {
@@ -4030,16 +4002,16 @@ dialog::backdrop {
 }
 #wbox {
   padding: 20px 18px 16px;
-  border-radius: 16px;
-  background: rgba(20, 12, 42, 0.9);
-  border: 2px solid var(--kant);
+  border-radius: 6px;
+  background: var(--bg-alt);
+  border: 1px solid var(--kant);
 }
 #wt {
   line-height: 1.15;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.02em;
   animation: slam 0.5s 0.1s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
   transform-origin: 0 50%;
-  color: #fff;
+  color: inherit;
   width: max-content;
   max-width: 100%;
 }
@@ -4048,7 +4020,7 @@ dialog::backdrop {
   margin: 2px 0 8px;
 }
 #ws {
-  color: #e2daf7;
+  color: var(--text-muted);
 }
 #wpic {
   height: min(21dvh, 170px);
@@ -4248,16 +4220,13 @@ dialog::backdrop {
   position: absolute;
   z-index: 4;
   pointer-events: none;
-  font: 700 56px/1 var(--num);
-  letter-spacing: -0.04em;
-  color: #fff;
-  text-shadow:
-    0 0 18px #ff4fb0,
-    0 2px 0 #170b33;
+  font: 700 59.5px/1 var(--num);
+  letter-spacing: -0.02em;
+  color: var(--text-main);
   animation: smack 0.95s both;
 }
 .smack.stor {
-  color: #ffe14a;
+  color: #facc15;
 }
 .smack.bust {
   color: #ff7d92;
@@ -4290,7 +4259,7 @@ dialog::backdrop {
   place-content: center;
   justify-items: center;
   gap: 10px;
-  background: rgba(6, 3, 16, 0.8);
+  background: var(--bg-main);
   animation: boom 2.3s linear both;
 }
 #boom i {
@@ -4315,9 +4284,8 @@ dialog::backdrop {
   animation-delay: 0.32s;
 }
 #boom b {
-  font: 700 120px/1.1 var(--num);
-  letter-spacing: -0.05em;
-  filter: drop-shadow(0 0 26px rgba(255, 90, 180, 0.7));
+  font: 700 127px/1.1 var(--num);
+  letter-spacing: -0.02em;
   animation: slam 0.45s 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
 }
 @keyframes boom {
@@ -4333,42 +4301,9 @@ dialog::backdrop {
   }
 }
 
-/* Mörk ton bakom text som annars skulle ligga på ljuslinjerna */
 .page > * {
   width: 100%;
 }
-#gl,
-#cuptab,
-#stb {
-  border-radius: 8px;
-  background: #0f0921;
-}
-#gblock {
-  isolation: isolate;
-}
-#gblock::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 -14px;
-  background: rgba(9, 5, 22, 0.8);
-}
-#head,
-#top {
-  position: relative;
-  isolation: isolate;
-}
-#head::before,
-#top::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 calc(50% - 50vw) -6px;
-  background: #0b0618;
-  border-bottom: 2px solid var(--kant);
-  pointer-events: none;
-}
-/* bakom vinnaren syns bara tunneln */
 #play:has(~ #winner[open]) {
   opacity: 0;
 }
@@ -4591,14 +4526,14 @@ dialog::backdrop {
   .pins #btm {
     margin-top: 0;
     height: 50px;
-    border-radius: 12px;
+    border-radius: 4px;
   }
   #nums b {
     font-size: 20px;
   }
   #pins {
-    border-bottom: 2px solid var(--kant);
-    border-radius: 12px;
+    border-bottom: 1px solid var(--kant);
+    border-radius: 4px;
     margin: 8px 0;
   }
   #pad {
@@ -4658,7 +4593,7 @@ dialog::backdrop {
     width: 330px;
     align-content: center;
     overflow: auto;
-    border-radius: 16px 0 0 16px;
+    border-radius: 6px 0 0 6px;
     padding: 14px 18px;
   }
 }
@@ -4679,49 +4614,102 @@ dialog::backdrop {
   }
 }
 
-/* Kanterna: den som kastar och det viktigaste på sidan får en egen färg */
-.snabb,
-#wbox,
-.hero {
-  border-color: var(--knapp);
+/* ===== Elementen ur Fenrac's Library ===== */
+body {
+  font-family: Inter, system-ui, sans-serif;
 }
-.pn,
-.pc:not(.empty) {
-  border-color: var(--c);
+/* Knappar: Tunn ram */
+button {
+  min-height: 52px;
+  border: 1.5px solid var(--border-color);
+  border-radius: 4px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
 }
-.pn.cur {
-  border-color: #fff;
+button:active {
+  transform: none;
+  background: var(--accent-light);
 }
-/* 3D-siffran syns i stället för texten */
-.tal #huge {
-  color: transparent;
-}
-#play #top::before {
-  border: 0;
-}
-#gl,
-#cuptab,
-#stb {
-  padding-top: 14px;
-}
+/* Knappar: Helsvart */
 button.go {
-  border: 2px solid var(--knapp);
+  min-height: 56px;
+  border: 0;
+  background: var(--accent-main);
+  color: var(--btn-text);
+  font: 600 16px/1.2 var(--num);
+  letter-spacing: 0;
 }
-#v-online .tips {
-  padding: 12px 14px 12px 32px;
-  border: 2px solid var(--kant);
-  border-radius: 16px;
-  background: var(--yta);
+button.go:active {
+  background: var(--accent-hover);
 }
-/* Startsidan: bara loggan överst, ingen list */
+button.go:disabled {
+  opacity: 1;
+  background: var(--bg-alt);
+  color: var(--text-muted);
+}
+.ic {
+  border-color: transparent;
+  background: none;
+}
+.back,
+#calback,
+#calhelp {
+  border-radius: 4px;
+}
+/* Rubriker */
+h1,
+h2,
+h3,
+.go {
+  letter-spacing: -0.02em;
+}
+#gl h3,
+#cupb h3,
+#stb h3,
+#lteam h3,
+#askb h3,
+#winner h3,
+.fld,
+#sp h3 {
+  font: 700 12px/1.2 var(--num);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+#cupb h3 small,
+#lteam h3 small,
+#lteam h3 span {
+  font: inherit;
+}
+.ph {
+  min-height: 0;
+  justify-items: start;
+  padding: calc(20px + var(--topp)) 18px 18px;
+}
+.ph:has(.back) {
+  padding-left: 76px;
+}
+.ph .back {
+  left: 14px;
+  top: calc(14px + var(--topp));
+}
+.ph h2 {
+  font: 700 34px/1.1 var(--num);
+  letter-spacing: -0.03em;
+  padding: 0;
+}
+/* Startsidan */
 #head {
   position: absolute;
-  width: auto;
   z-index: 1;
+  width: auto;
   padding: calc(12px + var(--topp)) 0 0;
-}
-#head::before {
-  display: none;
 }
 #head h1 {
   position: absolute;
@@ -4731,18 +4719,613 @@ button.go {
   clip-path: inset(50%);
 }
 #logo {
-  width: 72px;
-  height: 80px;
+  width: 64px;
+  height: 71px;
   margin: 0;
+  background: none;
 }
 #hal {
-  min-height: 96px;
+  min-height: 90px;
+  display: grid;
+  place-items: center;
+  padding: calc(16px + var(--topp)) 0 18px;
+}
+#hal svg {
+  height: 100%;
+  max-height: 330px;
+  width: 100%;
+}
+#hal circle,
+#hal path {
+  fill: none;
+  stroke: var(--border-color);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+#hal circle:nth-last-of-type(1) {
+  fill: var(--accent-main);
+  stroke: none;
+}
+#hal text {
+  font: 600 7px/1 var(--num);
+  fill: var(--text-muted);
+  text-anchor: middle;
+}
+/* Kort: Fyra hörn, runt det viktigaste */
+.snabb,
+#wbox,
+.cwin,
+.hero {
+  position: relative;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg-alt);
+}
+.snabb::before,
+#wbox::before,
+.cwin::before,
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  border: 26px solid transparent;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='78' height='78' fill='none' stroke='%23f1f1ee' stroke-width='2'%3E%3Cpath d='M1 26V5a4 4 0 014-4h21M52 1h21a4 4 0 014 4v21M77 52v21a4 4 0 01-4 4H52M26 77H5a4 4 0 01-4-4V52'/%3E%3C/svg%3E")
+    26 stretch;
+}
+.snabb {
+  padding: 22px;
+}
+.rub {
+  padding: 0 !important;
+}
+.rub b {
+  font: 700 30px/1.1 var(--num);
+  letter-spacing: -0.03em;
+}
+.rub small {
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.5;
 }
 .rub u {
-  padding: 6px 4px;
+  padding: 6px 0;
   border: 0;
   background: none;
-  color: var(--knapp);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.snabb h2 {
+  font-size: 22px;
+  padding: 0;
+}
+.snabb .go {
+  font-size: 15px;
+}
+/* Knappar: Pilfack */
+.snabb [data-now="cam"],
+.snabb [data-id="on"],
+#startbar #cam {
+  position: relative;
+  padding-right: 60px;
+  text-align: left;
+  padding-left: 18px;
+}
+.snabb [data-now="cam"]::after,
+.snabb [data-id="on"]::after,
+#startbar #cam::after {
+  content: "→";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 48px;
+  display: grid;
+  place-items: center;
+  border-left: 1px solid rgba(0, 0, 0, 0.16);
+  font-size: 18px;
+}
+/* Kort: Stort nummer */
+.tile {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 16px;
+}
+.tile b {
+  font: 700 18px/1.2 var(--num);
+  letter-spacing: -0.02em;
+}
+.tile small {
+  font-size: 14px;
+  max-width: none;
+}
+.tile i {
+  position: absolute;
+  z-index: 0;
+  right: -4px;
+  bottom: -0.19em;
+  font: 800 82px/1 var(--num);
+  letter-spacing: -0.06em;
+  color: var(--border-color);
+}
+.tile b,
+.tile small {
+  position: relative;
+  z-index: 1;
+}
+/* Kort: Vänsterkant, i spelarens färg */
+.pc,
+.pn,
+.cps button,
+.stall i,
+#hl div {
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--c);
+  border-radius: 6px;
+  background: var(--bg-card);
+}
+.pc::before,
+.pn::before {
+  display: none;
+}
+.pc .vinge {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin-top: -17px;
+}
+.pn.cur,
+.stall .cur {
+  background: var(--accent-main);
+  color: var(--btn-text);
+  border-color: var(--accent-main);
+  border-left-color: var(--c);
+}
+.pn {
+  border-left-width: 5px;
+}
+/* Sektioner: Numrerad lista */
+#gl {
+  counter-reset: g;
+}
+.games {
+  gap: 0;
+  border-top: 1.5px solid var(--accent-main);
+}
+.games button {
+  counter-increment: g;
+  min-height: 74px;
+  padding: 12px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--border-color);
+  border-radius: 0;
+  background: none;
+}
+.games button::before {
+  content: counter(g, decimal-leading-zero);
+  flex: none;
+  width: 34px;
+  font: 700 13px/1 var(--num);
+  color: var(--text-muted);
+}
+.games button::after {
+  content: "→";
+  font-size: 17px;
+  color: var(--text-main);
+}
+.games button > span {
+  flex: 1;
+}
+.games .gp {
+  display: none;
+}
+.games b {
+  font: 600 18px/1.2 var(--num);
+}
+.games button[aria-pressed="true"] {
+  background: var(--bg-alt);
+  color: var(--text-main);
+  --dim: var(--text-muted);
+}
+.games button[aria-pressed="true"]::after {
+  content: "Vald";
+  font: 600 13px/1 var(--num);
+}
+.games i {
+  font-size: 17px;
+  color: var(--text-main);
+}
+.gp .gr {
+  fill: var(--border-color);
+}
+/* Fält: Med knapp */
+#oncode,
+.fld input,
+#cupadd input,
+.cbot select {
+  border: 1.5px solid var(--border-color);
+  border-radius: 4px;
+  background: var(--bg-main);
+  color: var(--text-main);
+}
+#onjoin div {
+  gap: 0;
+  border-radius: 4px;
+}
+#oncode {
+  border-color: var(--accent-main);
+  border-right: 0;
+  border-radius: 4px 0 0 4px;
+}
+#onjoin .go {
+  border-radius: 0 4px 4px 0;
+}
+/* Navbar: Rutor med toppstreck */
+#nav {
+  padding: 0 max(0px, 50% - 320px) var(--safe);
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-color);
+}
+#nav button {
+  position: relative;
+  min-height: 64px;
+  border: 0;
+  border-right: 1px solid var(--border-color);
+  border-radius: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+#nav button:last-child {
+  border-right: 0;
+}
+#nav [aria-current="page"] {
+  color: var(--text-main);
+  font-weight: 600;
+}
+#nav button::before {
+  content: "";
+  position: absolute;
+  inset: -1px -1px auto;
+  height: 3px;
+  background: var(--accent-main);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.6, 0, 0.2, 1);
+}
+#nav [aria-current="page"]::before {
+  transform: none;
+}
+#nav [aria-current="page"] svg {
+  stroke: currentColor;
+  animation: none;
+}
+#startbar {
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-color);
+}
+/* Matchen */
+#play {
+  background: var(--bg-main);
+}
+#huge {
+  font-weight: 750;
+  letter-spacing: -0.045em;
+}
+.seg {
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+}
+.seg button {
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+}
+.seg button[aria-pressed="true"],
+.chips button[aria-pressed="true"],
+#lvl button[aria-pressed="true"],
+#foc button[aria-pressed="true"],
+#ask .row [aria-pressed="true"] {
+  background: var(--accent-main);
+  color: var(--btn-text);
+}
+.pill {
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+.pill button {
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-size: 22px;
+}
+.dt,
+.way u {
+  background: var(--accent-main);
+  color: var(--btn-text);
+  border: 1px solid var(--accent-main);
+}
+.dt.e,
+.dt.goal {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border-color: var(--border-color);
+}
+.dt.nx {
+  border: 2px solid var(--accent-main);
+}
+.dt.q {
+  background: #facc15;
+  border-color: #facc15;
+  color: #111;
+}
+#sum,
+.say,
+#bar,
+#cricket {
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-card);
+}
+#keys button,
+#sukeys button {
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-weight: 600;
+  font-size: 24px;
+}
+#keys .qk {
+  background: none;
+  color: var(--text-muted);
+  font-size: 17px;
+}
+#keys .fn,
+#sukeys .fn {
+  background: none;
+  font: 600 15px/1 var(--num);
+}
+#keys .ut {
+  background: var(--accent-main);
+  color: var(--btn-text);
+}
+#keys .ut::after {
+  display: none;
+}
+#ok {
+  font-size: 16px;
+  min-height: 0;
+}
+#ok.bust {
+  background: none;
+  border: 1.5px solid #e5484d;
+  color: #ff8a8e;
+}
+#pins {
+  border: 1px solid var(--border-color);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+}
+#pins button {
+  background: none;
+  box-shadow: inset 1px 1px 0 var(--border-color);
+  border: 0;
+  border-radius: 0;
+  font-weight: 600;
+}
+#pins #mul button {
+  box-shadow: inset 1px 0 0 var(--border-color);
+  font-size: 14px;
+}
+#pins button:nth-child(5n + 1) {
+  box-shadow: inset 0 1px 0 var(--border-color);
+}
+#pins #mul button:first-child {
+  box-shadow: none;
+}
+#pins small {
+  font-size: 12.5px;
+}
+#pins.m2,
+#pins.m3 {
+  --t: var(--text-main);
+}
+#nums b {
+  font-weight: 600;
+}
+#mul [data-x][aria-pressed="true"] {
+  background: var(--accent-main);
+  color: var(--btn-text);
+}
+#mul [aria-pressed="true"]::after {
+  display: none;
+}
+#pins button.lit {
+  background: #facc15;
+}
+#pins .lit b,
+#pins .lit small {
+  color: #111;
+}
+.pins #btm {
+  border: 1px solid var(--border-color);
+  border-radius: 0 0 6px 6px;
+}
+.pins #btm button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 1px 1px 0 var(--border-color);
+  font-weight: 600;
+  font-size: 13px;
+}
+.pins #btm #miss,
+.pins #btm #next {
+  font: 600 17px/1.1 var(--num);
+}
+.pins #btm #camb,
+.pins #btm #next.hot,
+#btm #next.hot {
+  background: var(--accent-main);
+  color: var(--btn-text);
+}
+#camb svg {
+  fill: currentColor;
+}
+#cricket td,
+#cricket th {
+  border-bottom: 1px solid var(--border-color);
+}
+#cricket th {
+  background: var(--bg-alt);
+  color: var(--text-main);
+}
+#cricket .cur {
+  background: var(--bg-alt);
+}
+#cricket .h td {
+  border-top: 4px solid var(--c);
+}
+#cricket .h .cur {
+  background: var(--accent-main);
+  color: var(--btn-text);
+}
+.rim {
+  fill: #1c1c1b;
+}
+.smack {
+  padding: 0 0.2em;
+  border-radius: 4px;
+  background: var(--accent-main);
+  color: var(--btn-text);
+}
+.smack.bust {
+  background: #e5484d;
+  color: #fff;
+}
+#boom {
+  background: var(--accent-main);
+  color: var(--btn-text);
+}
+#boom b {
+  font-weight: 800;
+  letter-spacing: -0.06em;
+}
+/* Rutor och övrigt */
+dialog {
+  border: 0;
+  border-top: 1.5px solid var(--accent-main);
+  border-radius: 0;
+  background: var(--bg-card);
+  padding: 18px 18px calc(18px + var(--safe));
+}
+dialog h2 {
+  font: 700 26px/1.15 var(--num);
+  letter-spacing: -0.02em;
+}
+dialog button:not(.go, .ic, [aria-pressed="true"]) {
+  background: var(--bg-alt);
+}
+#winner {
+  border: 0;
+  background: var(--bg-main);
+}
+#winner button:not(.go) {
+  background: var(--bg-card);
+}
+#wbox {
+  padding: 26px 22px;
+}
+#wt {
+  font-weight: 700;
+}
+#wpic {
+  position: absolute;
+  right: 24px;
+  top: 26px;
+  width: 54px;
+  height: 54px;
+  margin: 0;
+  animation: none;
+}
+.cwin {
+  padding: 26px 22px;
+  margin: 0;
+}
+.cwin b {
+  letter-spacing: -0.03em;
+}
+#stats #ver {
+  margin: 0 auto;
+  padding: 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.bars u {
+  border-radius: 2px;
+}
+.sw input {
+  border-radius: 16px;
+}
+.sw input:checked {
+  background: var(--accent-main);
+}
+.err {
+  border-radius: 4px;
+  background: #facc15;
+  color: #111;
+}
+/* Guiden */
+#guide {
+  border: 0;
+  background: var(--bg-main);
+}
+#gup i {
+  height: 3px;
+  border-radius: 0;
+  background: var(--border-color);
+}
+#gup .on {
+  background: var(--accent-main);
+}
+.gu h2 {
+  font: 700 28px/1.15 var(--num);
+  letter-spacing: -0.03em;
+}
+.gua,
+.gucam {
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-alt);
+}
+#gux {
+  background: var(--bg-alt);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+.gul {
+  border-radius: 4px;
+  background: var(--accent-main);
+  color: var(--btn-text);
+  font-size: 14px;
+}
+#gur {
+  border: 1px solid var(--border-color);
+  border-left: 3px solid #e5484d;
+  border-radius: 6px;
+  background: var(--bg-card);
+}
+#gur.mid {
+  border-left-color: #facc15;
+}
+#gur.ok {
+  border-left-color: #3fae6f;
 }
 @media (orientation: landscape) and (max-height: 620px) {
   #tiles {
@@ -4751,13 +5334,63 @@ button.go {
   #v-home {
     justify-content: center;
   }
+  #hal {
+    display: none;
+  }
   #head {
     top: 0;
     left: 14px;
   }
 }
-#stats #ver {
-  margin: 0 auto;
-  padding: 14px;
-  text-align: center;
+@media (max-height: 640px) and (orientation: portrait) {
+  .snabb {
+    padding: 16px;
+  }
+  .tile {
+    padding: 12px;
+  }
+  .tile i {
+    font-size: 46px;
+  }
+}
+.flight .fs,
+.f2 .fs,
+.f5 .fs {
+  stroke: var(--text-muted);
+}
+#wh {
+  font: 600 20px/1.2 var(--num) !important;
+  letter-spacing: -0.01em !important;
+  text-transform: none !important;
+  color: var(--text-main) !important;
+  margin: 4px 0 6px;
+}
+.snabb {
+  grid-template-columns: 1.9fr 1fr;
+}
+.snabb [data-now="cam"] {
+  padding: 8px 48px 8px 14px;
+}
+.snabb [data-now="cam"]::after {
+  width: 40px;
+}
+.snabb > button {
+  padding-inline: 8px;
+}
+.cwin {
+  margin-bottom: 18px;
+}
+.cvs div {
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--c);
+  border-radius: 6px;
+  background: var(--bg-card);
+}
+#cupb > button.go {
+  box-shadow:
+    0 -12px 0 var(--bg-main),
+    0 12px 0 var(--bg-main);
+}
+.smack.stor {
+  color: var(--btn-text);
 }
