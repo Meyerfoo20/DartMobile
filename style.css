@@ -6192,3 +6192,241 @@ dialog:not(#winner, #guide) > header {
 .introt #head h1 {
   visibility: hidden;
 }
+
+/* =====================================================================
+   Kontrast. Regeln: på ett färgfält är huvudknappen vit och de andra svarta.
+   Aldrig en mörkare ton av samma färg, den syns för dåligt.
+   ===================================================================== */
+:root {
+  --gray: #383838;
+  --dim: #dcdcdc;
+  --kant: #6a6a6a;
+  --linje: #555;
+  --border-color: #6a6a6a;
+  --shade: #000;
+}
+#play {
+  --shade: #000;
+}
+#nav {
+  border-top-color: #555;
+}
+#nav button:not([aria-current]) {
+  color: #d0d0d0;
+}
+#ver,
+#v-more #ver,
+.tankar span {
+  color: #dcdcdc;
+}
+#oncode::placeholder {
+  color: #a0a0a0;
+}
+#cupadd input::placeholder {
+  color: #c8c8c8;
+}
+.games button,
+#v-more .rad button,
+.sw,
+.cards div,
+#camr th,
+#camr td {
+  border-bottom-color: #555;
+}
+.sw input {
+  background: #757575;
+}
+.gp .gr,
+.gp circle.gr {
+  fill: #6b6b6b;
+}
+.games .gp circle:first-child {
+  stroke: #7a7a7a;
+}
+.ch .gr {
+  stroke: #5a5a5a;
+}
+#cricket .out th {
+  color: #a8a8a8;
+}
+#startbar .acts :disabled,
+#cupb > .go:disabled {
+  background: #4d4d4d;
+  color: #e2e2e2;
+  opacity: 1;
+}
+
+/* knappsatserna */
+#pins button,
+#keys button,
+#keys .qk,
+.f5 #keys .qk,
+#pins.m2 #nums button,
+#pins.m3 #nums button,
+.f5 #pins.m2 #nums button,
+.f5 #pins.m3 #nums button {
+  background: #000;
+  color: #fff;
+}
+#mul button[aria-pressed="true"],
+#keys .qk.ut,
+.f5 #keys .qk.ut,
+#pins button:active,
+#keys button:active {
+  background: #fff;
+  color: #000;
+}
+#pins button.lit,
+#pins.m2 #nums button.lit,
+#pins.m3 #nums button.lit {
+  background: #ffcb00;
+  color: #000;
+}
+.f2 #pins button.lit,
+.f2 #pins.m2 #nums button.lit,
+.f2 #pins.m3 #nums button.lit {
+  background: #fff;
+  color: #000;
+}
+#mul .hint::after {
+  background: #ffcb00;
+}
+#pins small {
+  opacity: 1;
+}
+#play .go {
+  background: #fff;
+  color: #000;
+}
+.f5 #mul button[aria-pressed="true"],
+.f5 #pins button.lit,
+.f5 #keys .qk.ut,
+#play.f5 .go {
+  box-shadow: inset 0 0 0 3px #000;
+}
+.dt.e,
+.dt.goal {
+  box-shadow: inset 0 0 0 2px var(--i);
+}
+.dt.nx {
+  box-shadow: inset 0 0 0 4px var(--i);
+}
+
+/* den som väntar ska gå att läsa lika lätt */
+.n2 #panels .pn:not(.cur) > :not(.vatten),
+.n3 #panels .pn:not(.cur) > :not(.vatten),
+.n4 #panels .pn:not(.cur) > :not(.vatten) {
+  opacity: 1;
+}
+
+/* vattnet: tydligare skillnad mellan fullt och tomt. Ljusa färger blir ljusare i stället för bruna */
+.pool,
+#panels .pn {
+  --tom: color-mix(in srgb, var(--c) 36%, #000);
+}
+.pool:is(.f2, .f4),
+#panels .pn:is(.f2, .f4) {
+  --tom: color-mix(in srgb, var(--c) 30%, #fff);
+}
+.pool.f5,
+#panels .pn.f5 {
+  --tom: #b9b9b9;
+}
+.tankar .pool,
+.pool[class="pool"] {
+  --tom: #383838;
+}
+
+/* andraknapparna på färg */
+#game,
+.f5 #game,
+#winner .acts button:not(.go),
+.snabb button:not(.go) {
+  background: #000;
+  color: #fff;
+}
+#winner .go {
+  background: #fff;
+  color: #000;
+}
+#winner.f5 .go {
+  box-shadow: inset 0 0 0 3px #000;
+}
+.cmp th,
+.cmp td {
+  border-bottom-color: color-mix(in srgb, currentColor 55%, transparent);
+}
+#cricket td {
+  background: color-mix(in srgb, var(--c) 34%, #000);
+}
+#btm button {
+  color: #fff;
+}
+#btm #camb,
+#btm #next.hot {
+  background: #fff;
+  color: #000;
+}
+#play.f5 #btm #camb,
+#play.f5 #btm #next.hot {
+  box-shadow: inset 0 0 0 3px #000;
+}
+#winner .acts #again {
+  background: #fff;
+  color: #000;
+}
+.pins #btm #camb,
+.pins #btm #next.hot,
+.pins #btm:has(#next.hot) #next.hot {
+  background: #fff;
+  color: #000;
+}
+.pins #btm:has(#next.hot) #camb {
+  background: #000;
+  color: #fff;
+}
+.f5.pins #btm #camb,
+.f5.pins #btm #next.hot {
+  box-shadow: inset 0 0 0 3px #000;
+}
+#winner#winner .acts #again {
+  background: #fff;
+  color: #000;
+}
+#nav button[aria-current="false"] {
+  color: #d0d0d0;
+}
+.say small {
+  opacity: 1;
+}
+/* långa namn i cricket får inte bryta på två rader och trycka ned tabellen */
+#cricket {
+  table-layout: fixed;
+  width: 100%;
+}
+#cricket .h td {
+  overflow-wrap: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 8px 5px;
+}
+#cricket tr:first-child :nth-last-child(n + 4) ~ td {
+  font-size: 14px;
+}
+@media (min-height: 641px) and (orientation: portrait) {
+  #play.pins.ck.n3,
+  #play.pins.ck.n4 {
+    --field: min(1.02 * (100vw - 20px), 100dvh - 500px, 400px);
+  }
+}
+@media (max-height: 700px) {
+  #cricket tr:first-child :nth-last-child(n + 4) ~ td .mk {
+    display: none;
+  }
+}
+@media (max-height: 560px) and (orientation: portrait) {
+  #play.ck #mul small {
+    display: none;
+  }
+}

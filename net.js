@@ -155,6 +155,9 @@ const Net = {
   // Bara en motståndare släpps in, och samma person får komma tillbaka
   answer(conn) {
     conn.on("open", () => {
+      // kopplingen kan säga till två gånger att den är öppen, men får bara en lyssnare. Annars räknas varje tryck dubbelt.
+      if (conn.greeted) return;
+      conn.greeted = true;
       const first = (m) => {
         if (m?.t !== "hej") return;
         conn.off("data", first);
@@ -175,8 +178,11 @@ const Net = {
     this.seen = Date.now();
     this.sent = "";
     this.farAt = null;
-    conn.on("data", (m) => this.conn === conn && this.got(m));
-    conn.on("close", () => this.conn === conn && this.lost());
+    if (!conn.wired) {
+      conn.wired = true;
+      conn.on("data", (m) => this.conn === conn && this.got(m));
+      conn.on("close", () => this.conn === conn && this.lost());
+    }
     clearInterval(this.beat);
     this.beat = setInterval(
       () => {
