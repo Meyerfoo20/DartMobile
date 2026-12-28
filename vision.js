@@ -2958,12 +2958,19 @@ function moved(A, B, T, k = 1) {
   for (let i = 0; i < N; i++) if (E[i] > lim + tol * (Math.abs(gx[i]) + Math.abs(gy[i]))) c++;
   return { c: far > 7 ? N : c, med, ux, uy };
 }
+// När pilarna läses igen: [antal bilder efter att pilen räknats, hur stor skillnad som krävs, väg ihop med de förra bilderna]
+const TWICE = [
+  [5, 1],
+  [6, 0.6, true],
+];
 class Tracker {
   constructor(G) {
     this.G = G;
     this.wait = false;
     this.light = [];
     this.leans = []; // hur spelarens pilar brukar luta
+    this.no = 0; // pilarnas nummer
+    this.frames = 0;
     this.reset();
   }
   reset() {
@@ -2988,10 +2995,12 @@ class Tracker {
     this.area = 0;
     this.since = 0;
     this.queue = [];
+    this.jobs = []; // rundans pilar, som läses en gång till med nya bilder
   }
   // En ny kamerabild. Mäter först när bilden är stilla, annars svarar den "move".
   feed(f, w, h, now = 0) {
     // fler pilar hittades i förra mätningen: lämna dem en i taget
+    this.frames++;
     if (this.queue.length) return (this.last = this.queue.shift());
     const g = blocks(f, w, h),
       B = this.buf;
@@ -3099,6 +3108,7 @@ class Tracker {
       this.ref = this.empty;
       this.occ = null;
       this.each = [];
+      this.jobs = [];
       this.darts = 0;
       this.odd = 0;
       this.hand = false;
@@ -3186,6 +3196,7 @@ class Tracker {
     if (cr.C.some(Boolean)) this.each.push(cr.C);
     this.hand = false;
     this.pair = { cur: f, ref: this.ref, w, h }; // bilden efter och före pilen, till närfoto och felrapport
+    const job = { ref: this.ref, cur: f, occ, C: cr.C, darts: this.darts, n: 0, age: 0 };
     this.ref = f;
     this.odd = 0;
     for (const q of Q)
@@ -3200,8 +3211,50 @@ class Tracker {
       if (this.leans.length > 40) this.leans.shift();
     }
     const out = Q.map((q) => this.hit(q, cr.area / s2));
+    this.jobs.push({ ...job, at: this.frames, hits: out });
     this.queue = out.slice(1);
     return out[0];
+  }
+  // Läs en pil som redan räknats en gång till, med bilder som inte var med första gången. Hamnar spetsen någon
+  // annanstans då går läsningen inte att lita på. Tar en läsning i taget. Ger svaret, eller null.
+  again() {
+    if (this.still < 5 || this.buf.length < 5 || this.hand || this.queue.length || this.pre) return null;
+    const last = this.jobs[this.jobs.length - 1],
+      J = this.jobs.find((j) =>
+        j.n < TWICE.length
+          ? this.frames - j.at >= TWICE[j.n][0]
+          : j.n === TWICE.length && j !== last && this.darts > 2 && this.frames - last.at >= 7,
+      );
+    if (!J) return null;
+    const [, k, mix] = TWICE[J.n] || [0, 1],
+      done = ++J.n >= TWICE.length,
+      [w, h] = this.E,
+      // fler bilder ihop ger mindre brus, och då syns även en blek spets
+      f = mix ? J.cur.map((v, i) => (v + J.new[i] + 1) >> 1) : rectify(this.empty, this.calmest(), w, h);
+    if (done) J.cur = J.new = null;
+    else J.new = f;
+    const dr = diffMap(J.ref, f, w, h);
+    dr.T *= k;
+    const cr = real(dr, clean(dr.D, dr.T, w, h, this.G.s), J.ref, w, h, this.G.s),
+      occ = J.occ ? J.occ.slice() : new Uint8Array(w * h);
+    // de andra pilarna i rundan hör inte hit
+    for (const o of this.jobs)
+      if (o !== J)
+        for (let i = 0; i < w * h; i++)
+          if (o.C[i] && !J.C[i]) {
+            cr.M[i] = cr.C[i] = 0;
+            occ[i] = 1;
+          }
+    if (cr.core < 0.35 * cr.area) near(cr, w, h, Math.round(5 * this.G.s));
+    const n = this.darts;
+    this.darts = J.darts;
+    const Q = this.split(dr, cr, w, h, occ).map((q) => this.place(q));
+    this.darts = n;
+    return J.hits.map((a) => {
+      const far = (b) => Math.hypot(b.x - a.x, b.y - a.y),
+        b = Q.sort((x, y) => far(x) - far(y))[0];
+      return { no: a.no, turn: J.n, done, ...(b && { x: b.x, y: b.y, conf: b.conf }) };
+    });
   }
   // Finns det något föremål bland ändringarna, eller är det bara ljuset som är annorlunda?
   // Dela upp i sammanhängande klumpar och jämför var och en med det som ligger strax intill.
@@ -3394,6 +3447,11 @@ class Tracker {
     return Q;
   }
   hit(q, area) {
+    this.darts++;
+    return { type: "dart", no: ++this.no, ...this.place(q), area };
+  }
+  // Var på tavlan sitter spetsen?
+  place(q) {
     let [bx, by] = this.G.fine(q.x, q.y);
     // riktning på tavlan bort från vingen, och inlärd justering längs pilen (mm)
     const l = Math.hypot(q.x - q.fx, q.y - q.fy) || 1,
@@ -3406,19 +3464,20 @@ class Tracker {
       raw = [bx, by];
     bx += ax * ad;
     by += ay * ad;
-    this.darts++;
+    // sned vy eller liten tavla i bilden: då är det svårare att se på vilken sida om tråden spetsen sitter
+    const gap =
+      edgeDist(bx, by) / Math.min(2, Math.cos((this.G.tilt * Math.PI) / 180) ** -0.6) / Math.max(1, Math.min(1.7, 1.15 / this.G.s));
     return {
-      type: "dart",
       x: bx,
       y: by,
       conf: Math.hypot(bx, by) > 1.35 ? Math.min(q.conf, 0.4) : q.conf,
-      edge: edgeDist(bx, by) < 1.7 * Math.min(2, Math.cos((this.G.tilt * Math.PI) / 180) ** -0.6),
+      edge: gap < 1.7,
+      gap, // mm till närmaste tråd, räknat som om mobilen stod rakt framför
       ax,
       ay,
       raw,
       lit,
       img: [q.x, q.y, q.fx, q.fy],
-      area,
     };
   }
 }

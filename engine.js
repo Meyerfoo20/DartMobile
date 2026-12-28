@@ -140,6 +140,7 @@ class Engine {
   // Lås rutnätet mot den tomma bild som pilarna mäts i. Mobilen rubbas lätt när man trycker på skärmen, och då ligger
   // läget från inriktningen snett. Ger nytt läge, eller null om tavlan inte går att känna igen i bilden.
   lock() {
+    this.blind = false;
     const T = this.tr,
       B = this.base,
       { x0, y0, k } = B.crop,
@@ -171,6 +172,8 @@ class Engine {
       // Trådarna gick inte att mäta, men färgerna visar tydligt att tavlan ligger någon annanstans: flytta rutnätet dit
       const now = score(C, w, h, homography(CAL, P0)),
         there = found ? score(C, w, h, homography(CAL, found)) : 0;
+      // inget som liknar en tavla där den brukar vara: mobilen pekar någon annanstans
+      this.blind = now < 0.45 * this.sc;
       if (there < 0.5 || there < now + 0.15) return null;
       this.aim(
         found.map((p) => [p[0] / k + x0, p[1] / k + y0]),
@@ -233,12 +236,24 @@ class Engine {
       this.held = T.empty;
       o.geo = this.lock();
       if (o.geo) this.lost = 0;
+      else if (this.blind) {
+        // låtsas inte att allt är bra. Var tavlan tom sägs det först när den syns igen.
+        this.held = null;
+        this.owe ||= r.type === "cleared";
+        return { ...o, type: "moved" };
+      }
       // har rutnätet stämt förut ska det göra det nu också. Hellre rikta in en gång till än att räkna fel.
       else if ((this.lost = (this.lost || 0) + 1) < (this.sc > 0.5 ? 12 : 3) && r.type === "ready") return { ...o, type: "moved" };
       o.gen = this.gen;
+      if (this.owe) {
+        this.owe = false;
+        Object.assign(o, { type: "cleared", fresh: true, rest: false });
+      }
       if (this.tr !== T) return o;
     }
     if (r.type === "dart" && fresh) o.shot = this.cut(r.img);
+    // inget nytt händer: läs de pilar som sitter en gång till
+    else if (r.type === "ready" || r.type === "wait" || r.type === "dart") o.twice = T.again();
     // nytt läge och tom tavla: börja om med färsk bild för den nya vinkeln
     if (this.pending && (r.type === "cleared" || r.type === "ready") && !T.darts && !r.rest) this.aim(this.pts, this.lens, ...this.dim);
     return o;

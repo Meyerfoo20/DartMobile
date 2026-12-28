@@ -104,16 +104,22 @@ function addDart(d, q) {
 }
 function after(d) {
   save();
-  const c = calc(S.match),
-    mode = MODES[S.match.game];
+  const c = calc(S.match);
   render();
   if (d && !d.v && S.say.dart) Sound.say([Caller.dart(d)], lab(d));
+  // vinst, tjock och 180 räknas först när kameran är säker eller någon har svarat
+  onhold = !!stake(c) && unsure();
+  if (onhold) return turn().d.some((q) => q.q) ? Sound.say(["check"], "Check that dart, please.", true) : null;
   if (c.win >= 0) return winner(c);
+  tellRound(c);
+  if (d?.q) Sound.say(["check"], "Check that dart, please.", c.lock || S.say.dart);
+}
+function tellRound(c) {
+  const mode = MODES[S.match.game];
   if ((c.X || mode) && c.lock && c.sum === 180) boom();
   else if ((c.X || mode) && c.lock) burst(c);
   armAuto(c);
   if (c.lock) Caller.visit(c, c.X, mode);
-  if (d?.q) Sound.say(["check"], "Check that dart, please.", c.lock || S.say.dart);
 }
 // Utan kamera går turen vidare av sig själv efter tredje pilen. Knappen visar hur länge det är kvar.
 let autoT = 0;
@@ -174,7 +180,10 @@ function next(auto, empty, glued) {
     t = turn(),
     now = calc(M),
     bot = isBot();
-  if (now.win >= 0 || isFar()) return;
+  if (isFar()) return;
+  if (now.win >= 0) return unsure() ? accept() : undefined;
+  if (onhold) Caller.visit(now, now.X, MODES[M.game]); // hämtade pilarna utan att svara
+  onhold = false;
   if (bot && !now.lock) {
     // snabba på: datorns pilar på en gång
     for (let c = now; !c.lock && c.win < 0; c = calc(M)) botDart();
@@ -228,6 +237,7 @@ function undo() {
 }
 function winner(c) {
   if (won) return;
+  if (unsure()) return void (onhold = true);
   won = true;
   if ($("hist").open) $("hist").close();
   const M = S.match,
@@ -510,11 +520,13 @@ function render() {
       : "Väntar på " + M.names[c.p]
     : bot && !c.lock
       ? "Snabba på"
-      : c.lock && hasCam() && !bot
-        ? "Pilarna är hämtade"
-        : many > 1
-          ? "Nästa: " + M.names[nextUp(M, c)]
-          : "Nästa runda";
+      : c.win >= 0 && t.d.some((d) => d.q)
+        ? "Ja, räkna vinsten"
+        : c.lock && hasCam() && !bot
+          ? "Pilarna är hämtade"
+          : many > 1
+            ? "Nästa: " + M.names[nextUp(M, c)]
+            : "Nästa runda";
   $("next").classList.toggle("hot", !!c.lock && !far);
   $("next").disabled = !!far || waiting();
   $("miss").disabled = !!c.lock || !!bot || far || waiting();
@@ -574,7 +586,12 @@ function drawHist() {
 
 // ---------- Ändra en pil ----------
 // Förslag: det kameran läste först, sedan de närmaste fälten
-const options = (d) => (d?.c ? [d, ...alternatives(d.c[0], d.c[1]).filter((a) => !same(a, d))].slice(0, 5) : []);
+const options = (d) => {
+  if (!d?.c) return [];
+  const z = checks.get(d.k)?.alt, // det kameran såg när den läste pilen igen
+    o = [d, ...(z ? [z] : []), ...alternatives(d.c[0], d.c[1])];
+  return o.filter((a, i) => o.findIndex((b) => same(a, b)) === i).slice(0, 5);
+};
 const photos = new Map();
 let et = 0,
   ei = 0,
@@ -820,12 +837,14 @@ function setDart(nw, ti = et, i = ei) {
   const old = t.d[i];
   if (Net.remote)
     return same(old, nw) && !old.q ? null : Net.ask("satt", { k: old?.k, ti, i, n: nw.n, m: nw.m, v: nw.v, b: nw.a, at: nw.at });
+  if (old && checks.has(old.k)) Object.assign(checks.get(old.k), { ok: true, wait: false });
   if (same(old, nw)) {
     if (old.q) {
       mark();
       delete old.q;
       save();
       render();
+      settle();
     }
     return;
   }
@@ -844,6 +863,7 @@ function setDart(nw, ti = et, i = ei) {
   render();
   const c = calc(M);
   if (c.win >= 0) return winner(c);
+  onhold = false;
   armAuto(c);
   const r = c.rows[ti];
   Sound.say(["corr", ...(r?.lock ? Caller.score(r.sum, r.bust) : [Caller.dart(d)])], "Correction. " + (r?.lock ? r.sum : lab(d)));
@@ -1199,7 +1219,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-28 p",
+const VERSION = "2026-12-28 q",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1579,7 +1599,7 @@ function say(h, t) {
     li("Ljuset", pts ? !!fine : null) +
     li("Avståndet", g ? g.s >= 1 && g.tilt <= 76 : null);
   $("caldone").disabled = !pts;
-  $("caldone").textContent = pts ? "Spela" : "Väntar på tavlan";
+  $("caldone").textContent = !pts ? "Väntar på tavlan" : g.s < 1 ? "Spela ändå" : "Spela";
 }
 const NEAR = "Dra varje punkt till trådkorset mellan talen, på dubbelringens ytterkant.";
 // Zooma in på tavlan när den är hittad, så att rutnätet går att granska
@@ -1664,7 +1684,7 @@ function verdict() {
     g = c.G;
   say(
     ...(g.s < 1
-      ? ["Flytta mobilen närmare", "Tavlan är liten i bild. Då är det svårt att se exakt var spetsen sitter."]
+      ? ["Flytta mobilen närmare", "Tavlan är för liten i bilden, så många pilar blir fel. Ställ mobilen ungefär en meter bort."]
       : g.tilt > 76
         ? ["För snett", "Kameran ser tavlan nästan från kanten. Flytta den lite mer framför."]
         : how === "guess" || ask20
@@ -1860,6 +1880,7 @@ $("caldone").onclick = async () => {
   if (id !== run) return;
   if (r) ({ pts, lens } = r);
   aim(r?.gen);
+  Object.assign(Nara, { fails: 0, lost: 0, moves: 0, tip: 0, due: 0 });
   skip = false;
   silent = 0;
   since = Date.now();
@@ -1871,7 +1892,9 @@ $("caldone").onclick = async () => {
 };
 // Nytt utsnitt efter inriktning. Motorn räknar ut samma utsnitt på sin sida.
 function setCrop() {
-  crop = { ...geom(), dim: vw() + "x" + vh() };
+  const old = crop;
+  crop = { ...geom(), dim: vw() + "x" + vh(), zoom: zoomNow() };
+  jumped(old, crop);
 }
 function aim(gen) {
   setCrop();
@@ -2049,6 +2072,7 @@ function snap(k, r) {
       crop: [crop.x0, crop.y0, crop.cw, crop.ch, crop.w, crop.h],
       k1: G0 && lens ? +lens.k1.toFixed(4) : 0,
       darts: r.darts,
+      igen: [],
     },
   });
   dropPhotos(KEEP);
@@ -2098,8 +2122,12 @@ async function watch(id, t0) {
       cam = { darts: r.darts, pre: r.pre, gen: old, hand: r.hand };
       if (r.geo) newGeo(r.geo);
       await react(r);
+      if (r.twice && id === run) twice(r.twice);
       if (id !== run) return;
       if (r.gen !== old) aim(r.gen);
+      if (r.type === "cleared" && r.fresh) Nara.due = Date.now() + 7000;
+      else if (r.type === "ready" && !r.darts && Date.now() < Nara.due) await ((cutOff() && zoomOut(true)) || rezoom());
+      if (id !== run) return;
       if (++tick % 4 === 0 || r.type === "dart") thumb();
       note(r, c.lock || notMe());
       if ($("cams").open) drawCam(r);
@@ -2305,8 +2333,8 @@ async function react(r) {
   }
   if (r.type === "dart" && r.fresh) {
     shots.push(r.img);
-    const q = r.conf < 0.5 || r.edge,
-      D = scoreAt(r.x, r.y),
+    let q = r.conf < (G0?.s < 1.15 ? 0.65 : 0.5) || r.edge; // liten tavla i bilden: fråga lite oftare
+    const D = scoreAt(r.x, r.y),
       d = addDart(D, q);
     if (d) {
       d.c = [r.x, r.y, r.ax, r.ay];
@@ -2319,6 +2347,11 @@ async function react(r) {
         Vision.fault(e); // utan närbild räknas pilen ändå
       }
       closeup = { k: d.k, till: Date.now() + 4500 };
+      watchDart(d, r);
+      if (!d.q) {
+        const w = matters();
+        if (w) q = w.q = 1;
+      }
       after(d);
       if (S.match.net) Net.photo(d);
       else Net.closeup(d.k);
@@ -2328,18 +2361,19 @@ async function react(r) {
     shots = [];
     if (skip) skip = false;
     else if (calc(S.match).win >= 0) {
-      if ($("winner").open && !outcome(S.match, calc(S.match).win).match) goOn();
+      if (unsure()) accept();
+      else if ($("winner").open && !outcome(S.match, calc(S.match).win).match) goOn();
     } else if (turn().d.length) next(true);
     if (!notMe()) status("Tavlan tom, kasta", "on");
   } else if (r.type === "ready") {
-    if (!(r.darts && turn().d.at(-1)?.q)) status(r.darts ? "Redo för nästa pil" : "Redo, kasta", "on");
+    if (!(r.darts && turn().d.some((d) => d.q))) status(...readyText(r.darts));
   } else if (r.type === "wait") status("Hämta pilarna", "call");
   else if (r.type === "pull") status("Hämta alla pilar", "call");
   else if (r.type === "blocked") status("Något skymmer tavlan", "warn");
   else if (r.type === "moved") {
     const ok = await reAim();
     if (ok) status("Riktar in kameran igen …", "");
-    else if (ok === false) {
+    else if (ok === false && !(await zoomOut())) {
       status("Ser inte tavlan. Tryck på kameran", "warn");
       if (Date.now() - lostSaid > 30000) {
         lostSaid = Date.now();
