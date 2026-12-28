@@ -5393,3 +5393,21 @@ button.go:disabled,
   background: #15161c;
   color: #ff8b9b;
 }
+#pins {
+  grid-template-rows: minmax(0, 1fr) minmax(0, 4fr);
+}
+#nums {
+  min-height: 0;
+  container-type: size;
+}
+#pins button {
+  overflow: hidden;
+}
+@container (max-height: 190px) {
+  #nums b {
+    font-size: 28px;
+  }
+  #nums small {
+    display: none;
+  }
+}

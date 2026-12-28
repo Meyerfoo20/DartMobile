@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png?3" type="image/png">
 <link rel="preload" href="font/sofia-sans-extra-condensed.woff2" as="font" type="font/woff2" crossorigin>
 <!-- ?v= gör att webbläsaren hämtar nya filer i stället för sparade. Ändra på alla ställen, och i VERSION i app.js, när något uppdateras. -->
-<link rel="stylesheet" href="style.css?v=2026-12-28f">
+<link rel="stylesheet" href="style.css?v=2026-12-28g">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -181,33 +181,33 @@
 <dialog id="winner"><div id="rain" aria-hidden="true"></div><div id="wbox"><div id="wpic" aria-hidden="true"></div><h2 id="wt"></h2><h3 id="wh"></h3><p id="ws"></p><div id="wb"></div></div><div class="acts"><button class="go" id="again">Nästa leg</button><button id="wfix">Fel poäng? Ändra sista pilen</button><button id="wstat" hidden>Statistik</button><button id="wend">Avsluta</button></div></dialog>
 <dialog id="onematch"><header><h2 id="mt"></h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="mb"></div></dialog>
 
-<script src="vision.js?v=2026-12-28f"></script>
-<script src="engine.js?v=2026-12-28f"></script>
-<script src="game.js?v=2026-12-28f"></script>
-<script src="board.js?v=2026-12-28f"></script>
-<script src="rita.js?v=2026-12-28f"></script>
-<script src="modes.js?v=2026-12-28f"></script>
-<script src="bot.js?v=2026-12-28f"></script>
-<script src="store.js?v=2026-12-28f"></script>
-<script src="stats.js?v=2026-12-28f"></script>
-<script src="audio.js?v=2026-12-28f"></script>
-<script src="nostr.js?v=2026-12-28f"></script>
-<script src="relay.js?v=2026-12-28f"></script>
-<script src="net.js?v=2026-12-28f"></script>
-<script src="cup.js?v=2026-12-28f"></script>
-<script src="app.js?v=2026-12-28f"></script>
-<script src="liv.js?v=2026-12-28f"></script>
-<script src="vakt.js?v=2026-12-28f"></script>
-<script src="guide.js?v=2026-12-28f"></script>
-<script src="pad.js?v=2026-12-28f"></script>
-<script src="cupview.js?v=2026-12-28f"></script>
-<script src="netview.js?v=2026-12-28f"></script>
-<script src="room.js?v=2026-12-28f"></script>
-<script src="lobby.js?v=2026-12-28f"></script>
+<script src="vision.js?v=2026-12-28g"></script>
+<script src="engine.js?v=2026-12-28g"></script>
+<script src="game.js?v=2026-12-28g"></script>
+<script src="board.js?v=2026-12-28g"></script>
+<script src="rita.js?v=2026-12-28g"></script>
+<script src="modes.js?v=2026-12-28g"></script>
+<script src="bot.js?v=2026-12-28g"></script>
+<script src="store.js?v=2026-12-28g"></script>
+<script src="stats.js?v=2026-12-28g"></script>
+<script src="audio.js?v=2026-12-28g"></script>
+<script src="nostr.js?v=2026-12-28g"></script>
+<script src="relay.js?v=2026-12-28g"></script>
+<script src="net.js?v=2026-12-28g"></script>
+<script src="cup.js?v=2026-12-28g"></script>
+<script src="app.js?v=2026-12-28g"></script>
+<script src="liv.js?v=2026-12-28g"></script>
+<script src="vakt.js?v=2026-12-28g"></script>
+<script src="guide.js?v=2026-12-28g"></script>
+<script src="pad.js?v=2026-12-28g"></script>
+<script src="cupview.js?v=2026-12-28g"></script>
+<script src="netview.js?v=2026-12-28g"></script>
+<script src="room.js?v=2026-12-28g"></script>
+<script src="lobby.js?v=2026-12-28g"></script>
 <script>
 // Har webbläsaren ändå blandat gamla och nya filer? Hämta sidan igen, en gång.
 {
-  const v = "2026-12-28 f";
+  const v = "2026-12-28 g";
   if (typeof VERSION !== "string" || VERSION !== v || !$("setup").className)
     try {
       if (sessionStorage.getItem("hämtad") !== v) {
