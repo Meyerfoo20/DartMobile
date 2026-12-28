@@ -353,7 +353,7 @@ function drawPair(err) {
     (far
       ? `${far.name} är med och kan ändra poängen från sin mobil.`
       : Net.code
-        ? "Öppna Pilräknaren på den andra mobilen, tryck på Online och skriv koden. Sedan syns poängen där, och den går att ändra därifrån."
+        ? "Öppna Treble på den andra mobilen, tryck på Online och skriv koden. Sedan syns poängen där, och den går att ändra därifrån."
         : "Skapar en kod …");
   $("pairs").hidden = !Net.code || !!err || !!far;
   if (!$("paircode").hidden) fit($("paircode"), Math.min(innerWidth, 560) - 60, 48);

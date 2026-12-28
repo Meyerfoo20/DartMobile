@@ -107,9 +107,9 @@ function drawRoom() {
 $("codes").onclick = () => shareCode($("codes"));
 async function shareCode(b) {
   const url = `${location.origin}${location.pathname}?kod=${Net.code}`,
-    text = `${Net.local ? "Följ och ändra poängen i Pilräknaren" : "Möt mig i Pilräknaren"}. Koden är ${Net.code}.`;
+    text = `${Net.local ? "Följ och ändra poängen i Treble" : "Möt mig i Treble"}. Koden är ${Net.code}.`;
   try {
-    if (navigator.share) return await navigator.share({ title: "Pilräknaren", text, url });
+    if (navigator.share) return await navigator.share({ title: "Treble", text, url });
     await navigator.clipboard.writeText(`${text} ${url}`);
     b.textContent = "Kopierad";
     setTimeout(() => (b.textContent = "Dela koden"), 2000);

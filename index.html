@@ -2,15 +2,15 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<title>Pilräknaren</title>
-<meta name="claude:search" content="Dartapp på svenska som räknar poängen automatiskt med mobilkameran. Man riktar mobilen mot darttavlan från valfri vinkel, sidan läser varje pil och en speaker ropar poängen. Allt ligger i en ljustunnel där poängen står i flytande krom och ljuset får färgen hos den som kastar. Utan kamera skriver man rundans poäng på en knappsats eller trycker på en ritad tavla. Har 301, 501, cricket, träning, datormotståndare, turneringar, onlinespel med kod och statistik.">
+<title>Treble</title>
+<meta name="claude:search" content="Treble, dartapp på svenska som räknar poängen automatiskt med mobilkameran. Man riktar mobilen mot darttavlan från valfri vinkel, sidan läser varje pil och en speaker ropar poängen. Allt ligger i en ljustunnel där poängen står i flytande krom och ljuset får färgen hos den som kastar. Utan kamera skriver man rundans poäng på en knappsats eller trycker på en ritad tavla. Har 301, 501, cricket, träning, datormotståndare, turneringar, onlinespel med kod och statistik.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="icon" href="icon-192.png?2" type="image/png">
 <link rel="preload" href="font/unbounded.woff2" as="font" type="font/woff2" crossorigin>
 <!-- ?v= gör att webbläsaren hämtar nya filer i stället för sparade. Ändra på alla ställen, och i VERSION i app.js, när något uppdateras. -->
-<link rel="stylesheet" href="style.css?v=2026-12-28b">
+<link rel="stylesheet" href="style.css?v=2026-12-28c">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -32,10 +32,9 @@
 <main id="setup">
   <p class="err" id="err" role="alert" hidden></p>
   <section class="page" id="v-home">
-    <header id="head"><h1>Pilräknaren</h1><button class="ic" id="more" aria-label="Ljud"><svg><use href="#i-sp"/></svg></button></header>
+    <header id="head"><button id="logo" aria-label="Loggan"><span class="film"><img src="img/treble.webp?1" width="816" height="300" alt=""></span></button><div><h1>Treble</h1><p id="ver"></p></div><button class="ic" id="more" aria-label="Ljud"><svg><use href="#i-sp"/></svg></button></header>
     <div id="hal"></div>
     <div id="tiles"></div>
-    <p id="ver"></p>
   </section>
   <section class="page" id="v-online" hidden><header class="ph"><button class="ic back" aria-label="Tillbaka"><svg><use href="#i-ba"/></svg></button><h2 data-big>Online</h2></header>
     <div id="onme"></div>
@@ -172,32 +171,32 @@
 <dialog id="winner"><div id="rain" aria-hidden="true"></div><div id="wbox"><div id="wpic" aria-hidden="true"></div><h2 id="wt"></h2><h3 id="wh"></h3><p id="ws"></p><div id="wb"></div></div><div class="acts"><button class="go" id="again">Nästa leg</button><button id="wfix">Fel poäng? Ändra sista pilen</button><button id="wstat" hidden>Statistik</button><button id="wend">Avsluta</button></div></dialog>
 <dialog id="onematch"><header><h2 id="mt"></h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="mb"></div></dialog>
 
-<script src="vision.js?v=2026-12-28b"></script>
-<script src="engine.js?v=2026-12-28b"></script>
-<script src="game.js?v=2026-12-28b"></script>
-<script src="board.js?v=2026-12-28b"></script>
-<script src="modes.js?v=2026-12-28b"></script>
-<script src="bot.js?v=2026-12-28b"></script>
-<script src="store.js?v=2026-12-28b"></script>
-<script src="stats.js?v=2026-12-28b"></script>
-<script src="audio.js?v=2026-12-28b"></script>
-<script src="nostr.js?v=2026-12-28b"></script>
-<script src="relay.js?v=2026-12-28b"></script>
-<script src="net.js?v=2026-12-28b"></script>
-<script src="cup.js?v=2026-12-28b"></script>
-<script src="app.js?v=2026-12-28b"></script>
-<script src="tunnel.js?v=2026-12-28b"></script>
-<script src="liv.js?v=2026-12-28b"></script>
-<script src="vakt.js?v=2026-12-28b"></script>
-<script src="pad.js?v=2026-12-28b"></script>
-<script src="cupview.js?v=2026-12-28b"></script>
-<script src="netview.js?v=2026-12-28b"></script>
-<script src="room.js?v=2026-12-28b"></script>
-<script src="lobby.js?v=2026-12-28b"></script>
+<script src="vision.js?v=2026-12-28c"></script>
+<script src="engine.js?v=2026-12-28c"></script>
+<script src="game.js?v=2026-12-28c"></script>
+<script src="board.js?v=2026-12-28c"></script>
+<script src="modes.js?v=2026-12-28c"></script>
+<script src="bot.js?v=2026-12-28c"></script>
+<script src="store.js?v=2026-12-28c"></script>
+<script src="stats.js?v=2026-12-28c"></script>
+<script src="audio.js?v=2026-12-28c"></script>
+<script src="nostr.js?v=2026-12-28c"></script>
+<script src="relay.js?v=2026-12-28c"></script>
+<script src="net.js?v=2026-12-28c"></script>
+<script src="cup.js?v=2026-12-28c"></script>
+<script src="app.js?v=2026-12-28c"></script>
+<script src="tunnel.js?v=2026-12-28c"></script>
+<script src="liv.js?v=2026-12-28c"></script>
+<script src="vakt.js?v=2026-12-28c"></script>
+<script src="pad.js?v=2026-12-28c"></script>
+<script src="cupview.js?v=2026-12-28c"></script>
+<script src="netview.js?v=2026-12-28c"></script>
+<script src="room.js?v=2026-12-28c"></script>
+<script src="lobby.js?v=2026-12-28c"></script>
 <script>
 // Har webbläsaren ändå blandat gamla och nya filer? Hämta sidan igen, en gång.
 {
-  const v = "2026-12-28 b";
+  const v = "2026-12-28 c";
   if (typeof VERSION !== "string" || VERSION !== v || !$("setup").className)
     try {
       if (sessionStorage.getItem("hämtad") !== v) {

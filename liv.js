@@ -145,3 +145,13 @@ Tunnel.start($("tunnel"))
   .catch(() => {}); // utan 3D är bilden kvar
 for (const p of document.querySelectorAll(".page"))
   p.addEventListener("scroll", () => D3.on && Tunnel.scroll(p.scrollTop), { passive: true });
+
+// Loggan skrattar när man trycker på den
+$("logo").onclick = () => {
+  const b = $("logo");
+  b.classList.remove("skratt");
+  void b.offsetWidth;
+  b.classList.add("skratt");
+  clearTimeout(b.t);
+  b.t = setTimeout(() => b.classList.remove("skratt"), 1100);
+};

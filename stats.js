@@ -219,6 +219,6 @@ const Stats = {
         pilar: S.tips || [],
       }),
     ]);
-    await saveFile("pilraknaren-fel.zip", await makeZip(F));
+    await saveFile("treble-fel.zip", await makeZip(F));
   },
 };
