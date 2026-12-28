@@ -97,6 +97,12 @@ $("nav").onclick = (e) => {
 $("setup").addEventListener("click", (e) => e.target.closest(".back") && back());
 
 // ---------- Hem ----------
+// Bilderna är renderade i 3D och ligger i img/
+const PV = "?4", // höjs när en bild byts ut
+  pic = (n, w, h, cls = "art") => `<img class="${cls}" src="img/${n}.webp${PV}" width="${w}" height="${h}" alt="">`,
+  // en rad rutor efter varandra, som style.css bläddrar i
+  film = (n, w, k) => `<span class="art film ${n}" style="--n:${k};aspect-ratio:${w}/300">${pic(n, w * k, 300, "")}</span>`,
+  dartPic = (f) => pic("pil" + f, 420, 118, "dart");
 const listed = (L) => (L.length > 1 ? L.slice(0, -1).join(", ") + " och " + L.at(-1) : L[0]);
 function drawHome() {
   const M = S.match,
@@ -125,16 +131,16 @@ function drawHome() {
             ? `<button class="go" data-now="cam">Starta med kamera</button><button data-now="nocam">Räkna själv</button>`
             : `<button class="go" data-id="play">Ny match</button>`
         }</section>`) +
-    tile("bot", "Mot datorn", `Snitt ${lv}`, figur("robot")) +
-    tile("net", "Online", "Eller samma rum", figur("mobiler")) +
-    tile("train", "Träna", "Fem övningar", figur("traff")) +
+    tile("bot", "Mot datorn", `Snitt ${lv}`, film("robot", 183, 13)) +
+    tile("net", "Online", "Eller samma rum", pic("mobiler", 260, 246)) +
+    tile("train", "Träna", "Fem övningar", pic("traff", 260, 184)) +
     tile(
       "cup",
       "Turnering",
       x ? `${C.now ? "Pausad" : "Nästa"}: ${esc(C.P[x.a].n)} mot ${esc(C.P[x.b].n)}` : "3 till 8 spelare",
-      figur("pokal"),
+      film("guld", 253, 15),
     ) +
-    `<button class="kort" id="howto" data-id="guide"><img src="img/guide.webp?2" width="56" height="56" alt=""><span><b>Så ställer du mobilen</b><small>Fyra korta steg</small></span></button>`;
+    `<button class="kort" id="howto" data-id="guide"><img src="img/guide.webp?1" width="56" height="56" alt=""><span><b>Så ställer du mobilen</b><small>Fyra korta steg</small></span></button>`;
 }
 $("tiles").onclick = (e) => {
   const { id, now } = e.target.closest("button")?.dataset || {};
@@ -143,6 +149,7 @@ $("tiles").onclick = (e) => {
   // samma spelare och spel som sist
   S.tab = "match";
   useTeam("match");
+  if (D3.on) Tunnel.kast(0, 0);
   $(now).onclick();
 };
 function openTile(id) {
@@ -322,7 +329,7 @@ function fitNames() {
   for (const e of $("setup").querySelectorAll("[data-big]")) if (e.offsetParent) fit(e, W - 130, 30);
   if (!$("codebox").hidden && !$("codeb").hidden) fit($("codeb"), W - 90, 44);
   if (!["lobby", "paused", "room"].includes(view)) return;
-  fit($("gamet"), W - 150, 46);
+  fit($("gamet"), W - 150, 34);
   for (const b of $("players").children) {
     const w = b.clientWidth,
       sc = b.querySelector("i");
