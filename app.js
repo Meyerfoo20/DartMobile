@@ -1226,7 +1226,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-28 w",
+const VERSION = "2026-12-29 a",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1594,20 +1594,30 @@ $("torch").onclick = () => {
 const vw = () => vid.videoWidth,
   vh = () => vid.videoHeight,
   NAMES = ["20|1", "6|10", "3|19", "11|14"];
-// Rubrik, en rad om vad du gör nu, och fyra saker som ska stämma
-function say(h, t) {
-  $("calh").textContent = h;
-  $("calmsg").textContent = t;
-  const g = pts && geom().G,
-    li = (n, ok) => `<li class="${ok == null ? "" : ok ? "ok" : "no"}">${n}</li>`;
-  $("checks").innerHTML =
-    li("Tavlan", pts ? true : null) +
-    li("Siffrorna", pts ? !(how === "guess" || ask20) : null) +
-    li("Ljuset", pts ? !!fine : null) +
-    li("Avståndet", g ? g.s >= 1 && g.tilt <= 76 : null);
-  $("calib").style.setProperty("--klart", $("checks").querySelectorAll(".ok").length / 4);
-  $("caldone").disabled = !pts;
-  $("caldone").textContent = !pts ? "Väntar på tavlan" : g.s < 1 ? "Spela ändå" : "Spela";
+// Rubrik och en rad om vad du gör nu. Med betyg: hur bra mobilen står, och de fyra saker som avgör det
+function say(h, t, grade) {
+  const B = pts && grade ? place() : null,
+    li = (n, k) => `<li class="${!B ? "" : B.parts[k] >= 0.75 ? "ok" : "no"}">${n}</li>`,
+    points = B && Math.round(Math.min(100, Math.max(1, B.now)));
+  $("calh").textContent = h || { bra: "Bra placering", hyfsad: "Hyfsad placering", dålig: "Dålig placering" }[B.level];
+  $("calmsg").textContent =
+    t ||
+    (B.level === "bra"
+      ? "Ta bort alla pilar och tryck på Spela. Fel siffror? Tryck på 20 på tavlan."
+      : `${B.tip} ${B.level === "hyfsad" ? "Du kan spela ändå, men fler pilar läses fel." : "Som den står nu blir för många pilar fel."}`);
+  $("calp").textContent = B ? points : "";
+  $("calp").setAttribute("aria-label", B ? `Betyg ${points} av 100` : "");
+  $("calb").className = B ? { bra: "f3", hyfsad: "f2", dålig: "f0" }[B.level] : "";
+  $("checks").innerHTML = li("Avstånd", "size") + li("Vinkel", "tilt") + li("Ljus", "light") + li("Stadig", "still");
+  $("calib").style.setProperty("--klart", B ? points / 100 : 0);
+  $("caldone").disabled = !pts || B?.level === "dålig";
+  $("caldone").textContent = !pts
+    ? "Väntar på tavlan"
+    : B?.level === "dålig"
+      ? "Flytta mobilen först"
+      : B?.level === "hyfsad"
+        ? "Spela ändå"
+        : "Spela";
 }
 const NEAR = "Dra varje punkt till trådkorset mellan talen, på dubbelringens ytterkant.";
 // Zooma in på tavlan när den är hittad, så att rutnätet går att granska
@@ -1644,6 +1654,7 @@ function openCal() {
   dir20 = null;
   tries = 0;
   if (!zoomer.own) zoomer.n = 0;
+  placeReset();
   show("calib");
   lock();
   guard();
@@ -1688,24 +1699,9 @@ async function seek() {
 }
 const geom = () => cropFor(pts, lens, vw(), vh(), 1000);
 function verdict() {
-  const c = geom(),
-    g = c.G;
-  say(
-    ...(g.s < 1
-      ? ["Flytta mobilen närmare", "Tavlan är för liten i bilden, så många pilar blir fel. Ställ mobilen ungefär en meter bort."]
-      : g.tilt > 76
-        ? ["För snett", "Kameran ser tavlan nästan från kanten. Flytta den lite mer framför."]
-        : how === "guess" || ask20
-          ? ["Stämmer siffrorna?", "Jämför de gula siffrorna med tavlans. Om de är fel: tryck på 20 på tavlan."]
-          : !fine
-            ? ["Tänd mer ljus", "Trådarna syns dåligt. Det går att spela, men poängen blir osäkrare."]
-            : Math.max(c.cw, c.ch) < 800 && track?.getCapabilities?.().zoom && room(true) / room() > 1.25
-              ? [
-                  "Tavlan är hittad",
-                  "Ta bort alla pilar och tryck på Spela. Ännu säkrare blir det om du vrider mobilen så att tavlan står i mitten.",
-                ]
-              : ["Tavlan är hittad", "Ta bort alla pilar och tryck på Spela. Fel siffror? Tryck på 20 på tavlan."]),
-  );
+  if (how === "guess" || ask20)
+    say("Stämmer siffrorna?", "Jämför de gula siffrorna med tavlans. Om de är fel: tryck på 20 på tavlan.", true);
+  else say("", "", true);
 }
 let drag = null,
   tap = null;
@@ -1838,7 +1834,7 @@ $("ov").onpointerup = $("ov").onpointercancel = async (e) => {
       pts = upright(pts, ...dir20);
       how = "tap";
       ask20 = false;
-      say("20 är flyttad", "Kolla att de gula siffrorna stämmer, ta bort alla pilar och tryck på Spela.");
+      say("20 är flyttad", "Kolla att de gula siffrorna stämmer, ta bort alla pilar och tryck på Spela.", true);
     }
     return draw();
   }
@@ -1852,7 +1848,7 @@ $("ov").onpointerup = $("ov").onpointercancel = async (e) => {
     ({ pts, lens } = r);
     fine = true;
   }
-  if (r) say("Rutnätet sitter", "Linjerna drogs in mot trådarna. Ta bort alla pilar och tryck på Spela.");
+  if (r) say("Rutnätet sitter", "Linjerna drogs in mot trådarna. Ta bort alla pilar och tryck på Spela.", true);
   else say("Rikta in för hand", NEAR);
   draw();
 };
@@ -2310,6 +2306,7 @@ $("camtest").onclick = async () => {
           area,
           s: G.s,
           tilt: G.tilt,
+          betyg: Plats,
           fel: Vision.errs,
           kamera: S.camlog,
           logg: camLog,
@@ -2341,7 +2338,7 @@ async function react(r) {
   }
   if (r.type === "dart" && r.fresh) {
     shots.push(r.img);
-    let q = r.conf < (G0?.s < 1.15 ? 0.65 : 0.5) || r.edge; // liten tavla i bilden: fråga lite oftare
+    let q = r.conf < (G0?.s < 1.15 || Plats.now < 78 ? 0.65 : 0.5) || r.edge; // står mobilen mindre bra: fråga lite oftare
     const D = scoreAt(r.x, r.y),
       d = addDart(D, q);
     if (d) {

@@ -6430,3 +6430,49 @@ dialog:not(#winner, #guide) > header {
     display: none;
   }
 }
+
+/* betyget på hur mobilen står */
+#calib .bar h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #a9a9a9;
+}
+#calib .bar h2:is(.f0, .f2, .f3) {
+  color: var(--i);
+  background: color-mix(in srgb, var(--c) 40%, #000);
+}
+#calib .bar h2.f2 {
+  background: color-mix(in srgb, var(--c) 34%, #fff);
+}
+#calib .bar h2:is(.f0, .f2, .f3)::before {
+  background: var(--c);
+}
+#calib .bar h2::before {
+  transform: translateY(calc((1 - var(--klart, 0)) * 100%));
+  transition:
+    transform 1.2s cubic-bezier(0.34, 1.35, 0.5, 1),
+    background-color 0.3s;
+}
+#calp {
+  font-size: 46px;
+  line-height: 0.8;
+  font-stretch: 84%;
+}
+#calp:empty {
+  display: none;
+}
+#calib .bar p {
+  min-height: 4.2em;
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  #calp {
+    font-size: 32px;
+  }
+}
+#caldone:disabled {
+  background: #4d4d4d;
+  color: #fff;
+  opacity: 1;
+}
