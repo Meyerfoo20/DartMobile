@@ -1,8 +1,8 @@
 /* ===== Grund ===== */
 @font-face {
-  font-family: Unbounded;
-  src: url(font/unbounded.woff2) format("woff2");
-  font-weight: 700;
+  font-family: "Sofia Sans Extra Condensed";
+  src: url(font/sofia-sans-extra-condensed.woff2) format("woff2");
+  font-weight: 100 1000;
   font-display: swap;
 }
 @font-face {
@@ -142,7 +142,7 @@ button:disabled {
 .ph h2,
 #gamet {
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
   line-height: 0.95;
   white-space: nowrap;
 }
@@ -158,12 +158,12 @@ button:disabled {
 }
 .games b {
   display: block;
-  font: 700 26px/1.05 var(--num);
-  letter-spacing: -0.01em;
+  font: 850 34px/1.05 var(--num);
+  letter-spacing: 0;
 }
 .games i {
   text-align: right;
-  font: 700 30px/0.9 var(--num);
+  font: 850 39px/0.9 var(--num);
   color: var(--go);
 }
 .games i small {
@@ -176,8 +176,8 @@ button:disabled {
 #onroom b,
 #onnew b {
   display: block;
-  font: 700 27px/1 var(--num);
-  letter-spacing: -0.01em;
+  font: 850 35px/1 var(--num);
+  letter-spacing: 0;
 }
 #onroom small,
 #onnew small {
@@ -190,8 +190,8 @@ button:disabled {
 }
 #paircode {
   display: block;
-  font: 700 84px/0.95 var(--num);
-  letter-spacing: -0.015em;
+  font: 850 109px/0.95 var(--num);
+  letter-spacing: 0;
   white-space: nowrap;
   margin: 6px 0 14px;
   color: var(--go);
@@ -200,7 +200,7 @@ button:disabled {
   display: none;
 }
 #onjoin label {
-  font: 700 20px/1.1 var(--num);
+  font: 850 26px/1.1 var(--num);
 }
 #onjoin div {
   display: grid;
@@ -221,7 +221,7 @@ button:disabled {
 #codeb {
   font-weight: 700;
   line-height: 0.95;
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
   white-space: nowrap;
   margin: 14px 0;
   color: var(--go);
@@ -263,7 +263,7 @@ button:disabled {
   font-size: 17px;
 }
 #lvlin button {
-  font: 700 20px/1 var(--num) !important;
+  font: 850 26px/1 var(--num) !important;
 }
 .pills {
   display: grid;
@@ -278,7 +278,7 @@ button:disabled {
   line-height: 1.1;
 }
 .pill b {
-  font: 700 28px/1 var(--num);
+  font: 850 36.5px/1 var(--num);
   vertical-align: -3px;
 }
 #foc {
@@ -289,7 +289,7 @@ button:disabled {
 #foc button {
   min-height: 50px;
   padding: 2px;
-  font: 700 19px/1 var(--num);
+  font: 850 24.5px/1 var(--num);
 }
 #lteam h3 small,
 #cupb h3 small {
@@ -310,8 +310,8 @@ button:disabled {
   height: 78px;
 }
 .pc b {
-  font: 700 32px/0.95 var(--num);
-  letter-spacing: -0.015em;
+  font: 850 41.5px/0.95 var(--num);
+  letter-spacing: 0;
   white-space: nowrap;
 }
 .pc small {
@@ -602,7 +602,7 @@ button:disabled {
   text-align: center;
 }
 #sum b {
-  font: 700 32px/0.95 var(--num);
+  font: 850 41.5px/0.95 var(--num);
 }
 #sum small {
   font-size: 13px;
@@ -716,7 +716,7 @@ button:disabled {
   line-height: 1.1;
 }
 #quick span b {
-  font: 700 18px/1 var(--num);
+  font: 850 23.5px/1 var(--num);
 }
 #btm #next {
   flex: 1;
@@ -875,7 +875,7 @@ dialog > .row {
   margin-top: 16px;
 }
 .cps b {
-  font: 700 20px/1.1 var(--num);
+  font: 850 26px/1.1 var(--num);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -914,7 +914,7 @@ dialog > .row {
   margin-top: 24px;
 }
 .cnow {
-  font: 700 20px/1.1 var(--num);
+  font: 850 26px/1.1 var(--num);
   margin: 4px 0 10px;
 }
 .cvs,
@@ -924,8 +924,8 @@ dialog > .row {
 .cvs b,
 .cwin b {
   display: block;
-  font: 700 40px/0.95 var(--num);
-  letter-spacing: -0.015em;
+  font: 850 52px/0.95 var(--num);
+  letter-spacing: 0;
   white-space: nowrap;
 }
 #cupb > .acts button:only-child {
@@ -938,7 +938,7 @@ dialog > .row {
   font-weight: 600;
 }
 .cwin p {
-  font: 700 24px/1.1 var(--num);
+  font: 850 31px/1.1 var(--num);
   margin-top: 8px;
 }
 .cwin .flight {
@@ -958,7 +958,7 @@ dialog > .row {
   flex-direction: column;
 }
 .tree h4 {
-  font: 700 16px/1.1 var(--num);
+  font: 850 21px/1.1 var(--num);
   margin: 0 0 8px;
 }
 .tree section {
@@ -988,7 +988,7 @@ dialog > .row {
   white-space: nowrap;
 }
 .cm i {
-  font: 700 18px/1 var(--num);
+  font: 850 23.5px/1 var(--num);
 }
 .cm .w {
   background: var(--c);
@@ -1202,7 +1202,7 @@ dialog > .row {
 }
 #wt {
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
   line-height: 0.95;
   white-space: nowrap;
 }
@@ -1273,7 +1273,7 @@ dialog > .row {
   color: var(--dim);
 }
 .cmp td {
-  font: 700 20px/1 var(--num);
+  font: 850 26px/1 var(--num);
 }
 /* ===== Statistiken ===== */
 #stb {
@@ -1292,8 +1292,8 @@ dialog > .row {
   color: var(--black);
 }
 .hero b {
-  font: 700 92px/0.76 var(--num);
-  letter-spacing: -0.015em;
+  font: 850 119.5px/0.76 var(--num);
+  letter-spacing: 0;
 }
 .hero span {
   font-weight: 700;
@@ -1314,7 +1314,7 @@ dialog > .row {
 }
 .cards b {
   display: block;
-  font: 700 28px/1.1 var(--num);
+  font: 850 36.5px/1.1 var(--num);
 }
 .cards small {
   color: var(--dim);
@@ -1381,7 +1381,7 @@ dialog > .row {
   text-align: left;
 }
 .ml b {
-  font: 700 25px/1 var(--num);
+  font: 850 32.5px/1 var(--num);
   min-width: 52px;
 }
 .ml small {
@@ -1397,7 +1397,7 @@ dialog > .row {
 }
 .cam b {
   color: var(--ink);
-  font: 700 28px/1 var(--num);
+  font: 850 36.5px/1 var(--num);
 }
 .two {
   display: grid;
@@ -1470,104 +1470,145 @@ dialog > .row {
 .filmar #calib[hidden] #lens {
   transform: none !important;
 }
-/* ===== Temat: en ljustunnel med flytande krom ===== */
+/* ===== Temat: platta färger och trippelringen ===== */
+/* Inga toningar, ingen glöd och ingen genomskinlighet. Varje sida har sin färg, matchen har den kastandes. */
 :root {
   color-scheme: dark;
-  --num: Unbounded, sans-serif;
-  --night: #0b0618;
+  --num: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
+  --night: #2440e0;
   --ink: #fff;
-  --dim: #cbc1e8;
-  --black: #170b33;
-  --go: #ffb8da;
-  --haze: #4a3b78;
-  --yta: rgba(25, 16, 50, 0.9);
-  --fylld: #1d1339;
-  --pan: rgba(255, 255, 255, 0.08);
-  --well: rgba(255, 255, 255, 0.08);
-  --line: rgba(255, 255, 255, 0.16);
-  --kant: rgba(255, 255, 255, 0.17);
-  --glans: inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  --krom: linear-gradient(100deg, #fff 0%, #ffe3f2 12%, #ffb9a0 24%, #ff7fc4 38%, #b79bff 54%, #8fdcff 68%, #fff 82%, #ffd9ee 100%);
-  --kromtext: linear-gradient(176deg, #fff 8%, #cfe9ff 26%, #b79bff 42%, #ff86c8 52%, #ffe9dc 60%, #fff 70%, #9fdcff 88%, #b9a2ff 100%);
+  --dim: #b9bed0;
+  --black: #15161c;
+  --go: #ffcf1f;
+  --haze: #4a4f60;
+  --yta: #15161c;
+  --fylld: #15161c;
+  --pan: #262935;
+  --well: #262935;
+  --knapp: #2e3240;
+  --line: #3a3f50;
+  --bg: #2440e0;
+  --bg2: #1f39cb;
+  --on: #fff;
+  --ondim: #dbe1ff;
   --safe: env(safe-area-inset-bottom, 0px);
   --topp: env(safe-area-inset-top, 0px);
-  --c: #3f78ff;
+  --c: #2f55ff;
   --i: #fff;
+  /* trippelringen som kant: rosa och vita fält */
+  --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath fill='%23fff' d='M0 0h60v60H0z'/%3E%3Cpath fill='%23ff2f6e' d='M0 0h10v10H0zM50 0h10v10H50zM0 50h10v10H0zM50 50h10v10H50zM20 0h20v10H20zM20 50h20v10H20zM0 20h10v20H0zM50 20h10v20H50z'/%3E%3C/svg%3E");
 }
-/* c: spelarens färg, i: text på den, a och p: flighten och dess mönster, g: fältet att sikta på */
+/* Sidornas färger */
+[data-v="train"] {
+  --bg: #0a7d51;
+  --bg2: #097048;
+  --ondim: #d2f2e3;
+}
+[data-v="cup"] {
+  --bg: #ffcf1f;
+  --bg2: #f7c300;
+  --on: #15161c;
+  --ondim: #453a08;
+}
+[data-v="stats"] {
+  --bg: #d9205b;
+  --bg2: #c81a52;
+  --ondim: #ffe0ea;
+}
+[data-v="online"],
+[data-v="room"] {
+  --bg: #ff7a2b;
+  --bg2: #f96f1e;
+  --on: #15161c;
+  --ondim: #3d1f0c;
+}
+[data-v="calib"] {
+  --bg: #15161c;
+  --bg2: #15161c;
+}
+/* c: spelarens färg, i: text på den, d: samma färg lite mörkare, a och p: flighten och dess mönster, g: fältet att sikta på */
 .f0 {
-  --c: #ff2f55;
+  --c: #e8203c;
+  --d: #d81a35;
   --i: #fff;
   --a: #fff;
-  --p: #ff2f55;
+  --p: #e8203c;
   --g: #ffe14a;
 }
 .f1 {
-  --c: #3f78ff;
+  --c: #2f55ff;
+  --d: #274bee;
   --i: #fff;
   --a: #fff;
-  --p: #3f78ff;
+  --p: #2f55ff;
   --g: #ffe14a;
 }
 .f2 {
-  --c: #ffc83a;
-  --i: #170b33;
-  --a: #ffc83a;
-  --p: #17102e;
+  --c: #ffc21a;
+  --d: #f7b600;
+  --i: #15161c;
+  --a: #ffc21a;
+  --p: #15161c;
   --g: #ffe14a;
 }
 .f3 {
-  --c: #14cf9c;
-  --i: #170b33;
+  --c: #12a874;
+  --d: #0f9c6b;
+  --i: #15161c;
   --a: #fff;
-  --p: #14cf9c;
+  --p: #12a874;
   --g: #ffe14a;
 }
 .f4 {
-  --c: #ff62b8;
-  --i: #170b33;
-  --a: #ff62b8;
-  --p: #5b0f7a;
+  --c: #ff74b1;
+  --d: #fb67a7;
+  --i: #15161c;
+  --a: #ff74b1;
+  --p: #7a1145;
   --g: #ffe14a;
 }
 .f5 {
-  --c: #f1ecff;
-  --i: #170b33;
-  --a: #f4efff;
-  --p: #ff2f55;
+  --c: #f2f3f7;
+  --d: #e6e8ef;
+  --i: #15161c;
+  --a: #fff;
+  --p: #e8203c;
   --g: #ffe14a;
 }
 html {
-  background: #000;
+  background: var(--bg);
+  transition: background-color 0.25s;
 }
 body {
   background: none;
+  color: var(--on);
 }
-#tunnel {
+/* Tavlans fält, stora och i samma färg som sidan */
+#strål {
   position: fixed;
   z-index: -1;
   inset: 0;
   width: 100%;
   height: 100%;
+  overflow: hidden;
   pointer-events: none;
 }
-/* utan 3D, och när en iPhone filmar, ligger en bild av tunneln bakom */
-.flat #tunnel {
-  visibility: hidden;
+#strål path {
+  fill: var(--bg2);
+  transition: fill 0.25s;
 }
-.flat body::before {
-  content: "";
-  position: fixed;
-  z-index: -2;
-  inset: 0;
-  background: url(img/tunnel.webp?4) 50% 0 / cover;
+#strål g {
+  transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+.still #strål * {
+  transition: none;
 }
 
 h1,
 h2,
 h3,
 .go {
-  letter-spacing: -0.035em;
+  letter-spacing: 0;
 }
 h1 {
   font-size: 18px;
@@ -1592,15 +1633,14 @@ h3 {
 #cupb > section,
 .cm {
   background: var(--yta);
-  border: 1px solid var(--kant);
-  box-shadow: var(--glans);
-  border-radius: 26px;
+  border: 0;
+  border-radius: 4px;
 }
 button {
   min-height: 52px;
-  border: 1px solid var(--kant);
-  border-radius: 26px;
-  background: rgba(255, 255, 255, 0.12);
+  border: 0;
+  border-radius: 4px;
+  background: var(--knapp);
   color: #fff;
   padding: 8px 20px;
   font-weight: 700;
@@ -1616,24 +1656,10 @@ button:active {
 button.go {
   border: 0;
   min-height: 60px;
-  border-radius: 30px;
-  font: 700 17px/1.15 var(--num);
+  border-radius: 4px;
+  font: 850 24px/1.15 var(--num);
   color: var(--black);
-  background: var(--krom) 0 0/220% 100%;
-  box-shadow:
-    inset 0 2px 1px #fff,
-    inset 0 -7px 14px rgba(98, 40, 200, 0.36),
-    0 0 26px rgba(190, 90, 255, 0.28);
-  animation: rinn 9s ease-in-out infinite alternate;
-}
-@keyframes rinn {
-  to {
-    background-position: 100% 0;
-  }
-}
-.live button.go,
-.live ~ * button.go {
-  animation: none;
+  background: var(--go);
 }
 button.go small {
   font-family: "Familjen Grotesk", sans-serif;
@@ -1653,7 +1679,6 @@ button.go small {
 .back,
 #head .ic {
   background: var(--yta);
-  border-color: var(--kant);
   border-radius: 50%;
 }
 .back svg {
@@ -1666,16 +1691,16 @@ button.go small {
   grid-auto-columns: minmax(0, 1fr);
   gap: 5px;
   padding: 5px;
-  border-radius: 26px;
+  border-radius: 4px;
   background: var(--well);
 }
 .seg button {
   min-height: 48px;
   padding: 4px;
   border: 0;
-  border-radius: 21px;
+  border-radius: 4px;
   background: none;
-  color: #e9e2ff;
+  color: #fff;
 }
 .seg button[aria-pressed="true"],
 .chips button[aria-pressed="true"],
@@ -1699,7 +1724,7 @@ button.go small {
   background: #ffe14a;
   color: var(--black);
   padding: 12px 18px;
-  border-radius: 20px;
+  border-radius: 4px;
   font-weight: 700;
 }
 
@@ -1710,18 +1735,17 @@ button.go small {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   padding: 4px max(6px, 50% - 320px) var(--safe);
-  background: rgba(9, 5, 20, 0.92);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: #15161c;
 }
 #nav button {
   min-height: 62px;
   padding: 4px 2px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 4px;
   background: none;
   font-size: 14px;
   font-weight: 600;
-  color: #b9aedb;
+  color: #b9bed0;
   display: grid;
   justify-items: center;
   align-content: center;
@@ -1733,7 +1757,7 @@ button.go small {
 }
 #nav [aria-current="page"] svg {
   animation: hopp 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
-  stroke: #ff8fcb;
+  stroke: #ffcf1f;
 }
 @keyframes hopp {
   from {
@@ -1762,10 +1786,7 @@ button.go small {
   width: max-content;
   font-size: 27px;
   line-height: 1.1;
-  background: var(--kromtext);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: inherit;
 }
 /* Loggan: tre miner i rad, öppna ögon, blinkning och skratt */
 #logo {
@@ -1776,7 +1797,7 @@ button.go small {
   margin-right: 10px;
   padding: 0;
   border: 0;
-  border-radius: 18px;
+  border-radius: 4px;
   background: none;
 }
 #logo .film {
@@ -1830,20 +1851,20 @@ button.go small {
   gap: 12px;
   min-height: 60px;
   padding: 6px 16px 6px 7px;
-  border-radius: 24px;
+  border-radius: 4px;
   text-align: left;
   background: var(--yta);
 }
 #howto img {
   width: 48px;
   height: 48px;
-  border-radius: 18px;
+  border-radius: 4px;
   object-fit: cover;
 }
 #howto b {
   display: block;
-  font: 700 15.5px/1.15 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 22px/1.15 var(--num);
+  letter-spacing: 0;
 }
 #howto small {
   color: var(--dim);
@@ -1851,7 +1872,7 @@ button.go small {
 }
 .snabb {
   grid-column: 1/-1;
-  border-radius: 32px;
+  border-radius: 4px;
   padding: 14px;
   display: grid;
   grid-template-columns: 1.5fr 1fr;
@@ -1879,13 +1900,13 @@ button.go small {
   background: none;
   border: 0;
   min-height: 0 !important;
-  border-radius: 12px;
+  border-radius: 4px;
 }
 .rub b,
 .snabb h2 {
   display: block;
-  font: 700 27px/1.05 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 38.5px/1.05 var(--num);
+  letter-spacing: 0;
 }
 .rub small {
   display: block;
@@ -1899,9 +1920,9 @@ button.go small {
   flex: none;
   text-decoration: none;
   padding: 13px 20px;
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid var(--kant);
+  border-radius: 4px;
+  background: var(--knapp);
+  border: 0;
   font-size: 16px;
 }
 .snabb h2 {
@@ -1919,7 +1940,7 @@ button.go small {
 .stall i {
   font-style: normal;
   padding: 8px 12px 9px;
-  border-radius: 18px;
+  border-radius: 4px;
   background: var(--pan);
   border-left: 5px solid var(--c);
 }
@@ -1936,8 +1957,8 @@ button.go small {
   white-space: nowrap;
 }
 .stall u {
-  font: 700 22px/1.1 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 31px/1.1 var(--num);
+  letter-spacing: 0;
   text-decoration: none;
 }
 .tile {
@@ -1953,8 +1974,8 @@ button.go small {
   background: var(--yta);
 }
 .tile b {
-  font: 700 15.5px/1.15 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 22px/1.15 var(--num);
+  letter-spacing: 0;
 }
 .tile small {
   max-width: 56%;
@@ -1978,13 +1999,13 @@ button.go small {
 #ver {
   margin-top: 1px;
   font-size: 13px;
-  color: #a79bcb;
+  color: var(--ondim);
 }
 .page {
   position: relative;
 }
 
-/* Sidorna: rubriken i krom, innehållet i kort */
+/* Sidorna: rubriken i sidans färg, innehållet i kort */
 .ph {
   position: relative;
   display: grid;
@@ -2003,10 +2024,7 @@ button.go small {
 #huge,
 #paircode,
 #codeb {
-  background: var(--kromtext);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: inherit;
   padding: 0.06em;
 }
 .ph h2 {
@@ -2040,16 +2058,15 @@ button.go small {
   text-align: left;
   padding: 10px 16px 10px 12px;
   background: var(--yta);
-  box-shadow: var(--glans);
 }
 .games button[aria-pressed="true"] {
   background: #fff;
   color: var(--black);
-  --dim: #55467f;
+  --dim: #4b5063;
 }
 .games b {
-  font: 700 18px/1.1 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 25.5px/1.1 var(--num);
+  letter-spacing: 0;
 }
 .games small {
   display: block;
@@ -2060,7 +2077,7 @@ button.go small {
   color: var(--dim);
 }
 .games i {
-  font: 700 21px/1 var(--num);
+  font: 850 30px/1 var(--num);
   font-style: normal;
   color: var(--go);
 }
@@ -2073,13 +2090,13 @@ button.go small {
   border-radius: 50%;
 }
 .gp circle:first-child {
-  fill: #0a0520;
+  fill: #15161c;
 }
 .gp .gr {
-  fill: #6b5bb0;
+  fill: #7b8196;
 }
 .gp .gl {
-  fill: #ff4f9f;
+  fill: #ff2f6e;
 }
 
 /* Online */
@@ -2105,8 +2122,8 @@ button.go small {
 }
 #onroom b,
 #onnew b {
-  font: 700 19px/1.1 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 27px/1.1 var(--num);
+  letter-spacing: 0;
 }
 #onjoin {
   padding: 17px 16px 16px;
@@ -2120,16 +2137,16 @@ button.go small {
 #oncode {
   width: 100%;
   min-height: 60px;
-  border: 1px solid var(--kant);
-  border-radius: 24px;
-  background: rgba(0, 0, 0, 0.35);
+  border: 0;
+  border-radius: 4px;
+  background: #262935;
   color: #fff;
   padding: 4px 18px;
-  font: 700 26px/1 var(--num);
+  font: 850 37px/1 var(--num);
   letter-spacing: 0.02em;
 }
 #oncode::placeholder {
-  color: #75679f;
+  color: #8a90a6;
 }
 #v-online .tips {
   padding: 6px 12px 0 30px;
@@ -2162,7 +2179,7 @@ button.go small {
   max-width: 420px;
 }
 #paircode {
-  font: 700 44px/1.15 var(--num);
+  font: 850 62.5px/1.15 var(--num);
   width: max-content;
   margin: 8px auto 14px;
 }
@@ -2207,7 +2224,7 @@ button.go small {
   margin: 0;
   max-width: calc(100% - 124px);
   font-size: 16px;
-  color: #e2daf7;
+  color: var(--ondim);
 }
 #gpic {
   position: absolute;
@@ -2227,7 +2244,7 @@ button.go small {
   grid-template-columns: 50px minmax(0, 1fr) 50px;
   align-items: center;
   background: var(--well);
-  border-radius: 26px;
+  border-radius: 4px;
   padding: 4px;
 }
 .pill button {
@@ -2239,18 +2256,18 @@ button.go small {
   line-height: 1;
 }
 .pill b {
-  font: 700 20px/1 var(--num);
+  font: 850 28.5px/1 var(--num);
   vertical-align: -1px;
 }
 #foc button {
-  border-radius: 18px;
-  font: 700 15px/1 var(--num);
-  letter-spacing: -0.04em;
+  border-radius: 4px;
+  font: 850 21.5px/1 var(--num);
+  letter-spacing: 0;
   min-height: 48px;
 }
 #lvlin button {
-  font: 700 16px/1 var(--num) !important;
-  letter-spacing: -0.04em;
+  font: 850 22.5px/1 var(--num) !important;
+  letter-spacing: 0;
 }
 #lteam {
   padding: 14px 12px 12px;
@@ -2280,9 +2297,8 @@ button.go small {
   gap: 5px;
   padding: 6px 16px 6px 20px;
   overflow: hidden;
-  border-radius: 22px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 34%, #1d1339), #1d1339 80%);
-  border-color: var(--kant);
+  border-radius: 4px;
+  background: var(--yta);
   color: #fff;
 }
 .pc::before {
@@ -2295,13 +2311,13 @@ button.go small {
   background: var(--c);
 }
 .pc b {
-  font: 700 18px/1.1 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 25.5px/1.1 var(--num);
+  letter-spacing: 0;
 }
 .pc small {
   font-size: 15px;
   font-weight: 500;
-  color: #ded5f5;
+  color: #d5d9e6;
 }
 .pc .dart {
   position: absolute;
@@ -2316,9 +2332,9 @@ button.go small {
   right: 18px;
   top: 50%;
   transform: translateY(-50%);
-  font: 700 28px/1 var(--num);
+  font: 850 40px/1 var(--num);
   font-style: normal;
-  letter-spacing: -0.04em;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 .pc.empty {
@@ -2331,7 +2347,7 @@ button.go small {
 }
 #onme .pc {
   height: 76px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 34%, #1d1339), #1d1339 80%);
+  background: var(--yta);
 }
 #addrow {
   display: grid;
@@ -2343,8 +2359,7 @@ button.go small {
   position: relative;
   z-index: 2;
   padding: 10px max(14px, 50% - 320px) calc(12px + var(--safe));
-  background: rgba(9, 5, 20, 0.92);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: #15161c;
 }
 #need {
   margin-bottom: 10px;
@@ -2356,7 +2371,7 @@ button.go small {
 #startbar .acts button,
 #cupb > .acts button {
   min-height: 68px;
-  border-radius: 34px;
+  border-radius: 4px;
   font-size: 16px;
   padding: 6px 10px;
 }
@@ -2409,8 +2424,8 @@ button.go small {
 }
 #stat {
   min-height: 48px;
-  border: 1px solid transparent;
-  border-radius: 24px;
+  border: 0;
+  border-radius: 4px;
   padding: 4px 14px;
   font-size: 17px;
 }
@@ -2429,15 +2444,15 @@ button.go small {
   min-height: 48px;
   padding-inline: 18px;
   background: var(--yta);
-  border: 1px solid var(--kant);
+  border: 0;
 }
 #huge {
   grid-area: huge;
   display: grid;
   place-items: center;
   min-height: 0;
-  font: 700 90px/1.1 var(--num);
-  letter-spacing: -0.035em;
+  font: 850 128px/1.1 var(--num);
+  letter-spacing: 0;
   white-space: nowrap;
   width: max-content;
   min-width: 0;
@@ -2465,10 +2480,9 @@ button.go small {
   grid-template: auto 27px auto / minmax(0, 1fr) auto;
   gap: 5px 8px;
   padding: 10px 12px 9px 18px;
-  border-radius: 22px;
+  border-radius: 4px;
   background: var(--yta);
-  border: 1px solid var(--kant);
-  box-shadow: var(--glans);
+  border: 0;
   overflow: hidden;
   cursor: pointer;
   transition:
@@ -2507,8 +2521,8 @@ button.go small {
   height: 27px;
   display: flex;
   align-items: center;
-  font: 700 28px/1 var(--num);
-  letter-spacing: -0.035em;
+  font: 850 40px/1 var(--num);
+  letter-spacing: 0;
   white-space: nowrap;
 }
 .pn dl {
@@ -2530,7 +2544,7 @@ button.go small {
   color: var(--dim);
 }
 .pn.cur dt {
-  color: #55467f;
+  color: #4b5063;
 }
 .pn dt:empty {
   display: none;
@@ -2640,9 +2654,9 @@ button.go small {
   min-height: 48px;
   padding: 4px 6px 4px 18px;
   font-size: 17px;
-  border-radius: 24px;
+  border-radius: 4px;
   background: var(--yta);
-  border: 1px solid var(--kant);
+  border: 0;
 }
 .say small {
   padding-right: 12px;
@@ -2653,11 +2667,11 @@ button.go small {
 .way u {
   text-decoration: none;
   padding: 10px 11px;
-  border-radius: 18px;
+  border-radius: 4px;
   background: #fff;
   color: var(--black);
-  font: 700 15px/1 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 21.5px/1 var(--num);
+  letter-spacing: 0;
   animation: poppa2 0.32s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
 }
 .way u:nth-child(2) {
@@ -2674,11 +2688,11 @@ button.go small {
 .dt {
   min-height: 56px;
   padding: 2px;
-  border-radius: 20px;
+  border-radius: 4px;
   background: #fff;
   color: var(--black);
-  font: 700 20px/1 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 28.5px/1 var(--num);
+  letter-spacing: 0;
 }
 .dt.e,
 .dt.goal {
@@ -2686,8 +2700,8 @@ button.go small {
   color: #fff;
 }
 .dt.goal {
-  color: #ffb8da;
-  border-color: rgba(255, 126, 190, 0.55);
+  color: #ffcf1f;
+  border-color: #ffcf1f;
 }
 .dt.nx {
   border: 2px solid #fff;
@@ -2709,13 +2723,13 @@ button.go small {
   }
 }
 #sum {
-  border-radius: 20px;
+  border-radius: 4px;
   background: var(--yta);
-  border: 1px solid var(--kant);
+  border: 0;
 }
 #sum b {
-  font: 700 21px/1 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 30px/1 var(--num);
+  letter-spacing: 0;
 }
 #sum small {
   font-size: 14px;
@@ -2732,9 +2746,9 @@ button.go small {
   grid-template-columns: 52px minmax(0, 1fr) 48px 108px;
   align-items: center;
   height: 60px;
-  border-radius: 30px;
+  border-radius: 4px;
   background: var(--fylld);
-  border: 1px solid var(--kant);
+  border: 0;
   padding: 4px;
 }
 #bar .ic {
@@ -2743,8 +2757,8 @@ button.go small {
 }
 #val {
   text-align: center;
-  font: 700 26px/1 var(--num);
-  letter-spacing: -0.03em;
+  font: 850 37px/1 var(--num);
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -2755,7 +2769,7 @@ button.go small {
 #ok {
   min-height: 50px;
   height: 50px;
-  border-radius: 25px;
+  border-radius: 4px;
   padding: 4px;
   font-size: 16px;
 }
@@ -2767,8 +2781,8 @@ button.go small {
 }
 #ok:disabled {
   opacity: 1;
-  background: rgba(255, 255, 255, 0.12);
-  color: #9d91c2;
+  background: var(--knapp);
+  color: #9aa0b4;
   box-shadow: none;
   animation: none;
 }
@@ -2781,12 +2795,12 @@ button.go small {
 #sukeys button {
   min-height: var(--h);
   padding: 0;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #2c1f55;
+  border-radius: 4px;
+  border: 0;
+  background: #2e3240;
   color: #fff;
-  font: 700 22px/1 var(--num);
-  letter-spacing: -0.03em;
+  font: 850 31px/1 var(--num);
+  letter-spacing: 0;
 }
 #keys button:active,
 #sukeys button:active {
@@ -2795,8 +2809,8 @@ button.go small {
 }
 #keys .qk {
   font-size: 16px;
-  background: #1b1238;
-  color: #ffb8da;
+  background: #1d1f29;
+  color: #ffcf1f;
 }
 #keys .fn,
 #sukeys .fn {
@@ -2804,7 +2818,7 @@ button.go small {
     700 16px/1 "Familjen Grotesk",
     sans-serif;
   letter-spacing: 0;
-  background: #1b1238;
+  background: #1d1f29;
 }
 #keys .ut {
   position: relative;
@@ -2823,8 +2837,8 @@ button.go small {
   content: "";
   position: absolute;
   inset: -4px;
-  border-radius: 21px;
-  border: 3px solid #ff7fc4;
+  border-radius: 4px;
+  border: 3px solid #ff2f6e;
   animation: puls 1s ease-in-out infinite alternate;
 }
 @keyframes puls {
@@ -2846,26 +2860,26 @@ button.go small {
   cursor: pointer;
 }
 .rim {
-  fill: #0a0716;
+  fill: #15161c;
 }
 #board path,
 #eboard path {
-  stroke: #d9d2ff;
+  stroke: #15161c;
   stroke-width: 0.9;
   cursor: pointer;
   outline-offset: -2px;
 }
 .s.e {
-  fill: #171130;
+  fill: #15161c;
 }
 .s.o {
-  fill: #efeaff;
+  fill: #fff;
 }
 .r.e {
-  fill: #ff2f86;
+  fill: #ff2f6e;
 }
 .r.o {
-  fill: #4a6bff;
+  fill: #2f55ff;
 }
 #board text,
 #eboard text {
@@ -2882,7 +2896,6 @@ g:has(> .s.o) text {
   font-size: 8.5px;
 }
 #board {
-  filter: drop-shadow(0 0 16px rgba(190, 90, 255, 0.45));
 }
 .live #board {
   filter: none;
@@ -2894,8 +2907,8 @@ g:has(> .s.o) text {
 }
 #thumb,
 #farpic {
-  border-radius: 18px;
-  border: 1px solid var(--kant);
+  border-radius: 4px;
+  border: 0;
   left: 0;
 }
 #farpic {
@@ -2909,10 +2922,9 @@ g:has(> .s.o) text {
   align-items: center;
   gap: 6px;
   padding: 7px;
-  border-radius: 28px;
+  border-radius: 4px;
   background: var(--fylld);
-  border: 1px solid var(--kant);
-  box-shadow: 0 10px 40px #000;
+  border: 0;
   font-weight: 700;
 }
 #quick span {
@@ -2926,11 +2938,11 @@ g:has(> .s.o) text {
   padding: 4px 13px;
   background: #fff;
   color: var(--black);
-  font: 700 15px/1 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 21.5px/1 var(--num);
+  letter-spacing: 0;
 }
 #quick button:last-child {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--knapp);
   color: #fff;
 }
 #btm {
@@ -2946,7 +2958,6 @@ g:has(> .s.o) text {
 }
 #btm .ic {
   width: 56px;
-  border-color: var(--kant);
 }
 #btm button:disabled {
   opacity: 0.45;
@@ -2963,9 +2974,9 @@ g:has(> .s.o) text {
   display: grid;
   grid-template-rows: 1fr 4fr;
   overflow: hidden;
-  border: 1px solid var(--kant);
+  border: 0;
   border-bottom: 0;
-  border-radius: 26px 26px 0 0;
+  border-radius: 4px 4px 0 0;
   background: var(--fylld);
   --t: #fff;
 }
@@ -2989,7 +3000,7 @@ g:has(> .s.o) text {
   border: 0;
   border-radius: 0;
   background: none;
-  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: inset 1px 1px 0 var(--knapp);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2997,13 +3008,13 @@ g:has(> .s.o) text {
   gap: 3px;
 }
 #pins #mul button {
-  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.1);
+  box-shadow: inset 1px 0 0 var(--knapp);
   position: relative;
   font-size: 16px;
   line-height: 1.1;
 }
 #pins button:nth-child(5n + 1) {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 var(--knapp);
 }
 #pins #mul button:first-child {
   box-shadow: none;
@@ -3019,25 +3030,25 @@ g:has(> .s.o) text {
 }
 #nums b {
   font: 700 clamp(22px, 3.3dvh, 29px) / 1 var(--num);
-  letter-spacing: -0.04em;
+  letter-spacing: 0;
   color: var(--t);
 }
 #pins button:active {
   transform: none;
-  background: rgba(255, 255, 255, 0.2);
+  background: #4a4f60;
 }
 #mul [aria-pressed="true"]::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
   height: 5px;
-  background: var(--krom) 40% 0/220% 100%;
+  background: var(--go);
 }
 #mul [data-x="2"][aria-pressed="true"] {
-  background: rgba(74, 107, 255, 0.4);
+  background: #2f55ff;
 }
 #mul [data-x="3"][aria-pressed="true"] {
-  background: rgba(255, 47, 134, 0.4);
+  background: #ff2f6e;
 }
 #mul .hint::before {
   content: "";
@@ -3050,7 +3061,7 @@ g:has(> .s.o) text {
   background: #ffe14a;
 }
 #pins button.lit {
-  background: rgba(255, 225, 74, 0.2);
+  background: #4d4312;
 }
 #pins .lit b {
   color: #ffe14a;
@@ -3065,8 +3076,8 @@ g:has(> .s.o) text {
   gap: 0;
   height: clamp(54px, 8.4dvh, 72px);
   overflow: hidden;
-  border: 1px solid var(--kant);
-  border-radius: 0 0 26px 26px;
+  border: 0;
+  border-radius: 0 0 4px 4px;
   background: var(--fylld);
 }
 .pins #btm button {
@@ -3076,13 +3087,13 @@ g:has(> .s.o) text {
   border: 0;
   border-radius: 0;
   background: none;
-  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: inset 1px 1px 0 var(--knapp);
 }
 .pins #btm #miss,
 .pins #btm #next {
   grid-column: span 2;
-  font: 700 19px/1.1 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 27px/1.1 var(--num);
+  letter-spacing: 0;
 }
 .pins #btm #tosum[hidden] ~ #miss,
 .pins #btm #tosum[hidden] ~ #next {
@@ -3127,14 +3138,14 @@ g:has(> .s.o) text {
   display: block;
 }
 .pins #btm #camb {
-  background: var(--krom) 0 0/220% 100%;
+  background: var(--go);
   color: var(--black);
 }
 #netbar {
   position: absolute;
   z-index: 3;
   inset: calc(58px + var(--topp)) 12px auto;
-  border-radius: 22px;
+  border-radius: 4px;
   background: #ffe14a;
   color: var(--black);
   padding: 11px 18px;
@@ -3148,22 +3159,22 @@ g:has(> .s.o) text {
   height: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  border-radius: 22px;
+  border-radius: 4px;
   overflow: hidden;
   table-layout: fixed;
-  font: 700 16px/1 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 22.5px/1 var(--num);
+  letter-spacing: 0;
   background: var(--yta);
-  border: 1px solid var(--kant);
+  border: 0;
 }
 #cricket td,
 #cricket th {
   padding: 2px 8px;
   text-align: center;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--knapp);
 }
 #cricket .cur {
-  background: rgba(255, 255, 255, 0.13);
+  background: #2e3240;
 }
 #cricket .h td {
   font-size: 15px;
@@ -3175,29 +3186,28 @@ g:has(> .s.o) text {
 }
 #cricket th {
   width: 64px;
-  background: rgba(0, 0, 0, 0.35);
+  background: #262935;
 }
 #cricket .out th {
-  color: #786aa3;
+  color: #7b8196;
 }
 #cricket .t td {
   font-size: 23px;
 }
 #cricket svg {
-  stroke: #ff9fd3;
+  stroke: #ff2f6e;
 }
 /* Kameran */
 #calib {
-  background: #0b0618;
+  background: #15161c;
   --go: #ffe14a;
 }
 .bar {
   position: relative;
   display: grid;
   gap: 10px;
-  border-radius: 32px 32px 0 0;
-  background: #170f2e;
-  border-top: 1px solid var(--kant);
+  border-radius: 4px 4px 0 0;
+  background: #15161c;
   padding: 20px max(18px, 50% - 300px) calc(16px + var(--safe));
 }
 .bar h2 {
@@ -3205,7 +3215,7 @@ g:has(> .s.o) text {
 }
 #calback,
 #calhelp {
-  background: rgba(20, 12, 42, 0.86);
+  background: #15161c;
 }
 #checks .ok::before {
   background-color: #14b886;
@@ -3220,14 +3230,11 @@ g:has(> .s.o) text {
 
 /* ===== Rutor ===== */
 dialog {
-  border: 1px solid var(--kant);
+  border: 0;
   border-bottom: 0;
-  border-radius: 32px 32px 0 0;
-  background: #1a1134;
+  border-radius: 4px 4px 0 0;
+  background: #15161c;
   color: var(--ink);
-  box-shadow:
-    0 -20px 60px #000,
-    var(--glans);
   padding: 14px 18px calc(18px + var(--safe));
   width: 100%;
   max-width: 540px;
@@ -3237,38 +3244,38 @@ dialog {
   margin: auto auto 0;
 }
 dialog::backdrop {
-  background: rgba(4, 2, 12, 0.7);
+  background: rgba(21, 22, 28, 0.75);
 }
 .fld input {
   display: block;
   width: 100%;
   margin: 8px 0 14px;
   min-height: 58px;
-  border: 1px solid var(--kant);
-  border-radius: 24px;
-  background: rgba(0, 0, 0, 0.35);
+  border: 0;
+  border-radius: 4px;
+  background: #262935;
   color: #fff;
   padding: 8px 18px;
-  font: 700 21px/1 var(--num);
-  letter-spacing: -0.03em;
+  font: 850 30px/1 var(--num);
+  letter-spacing: 0;
 }
 #flights button {
   aspect-ratio: 1;
   min-height: 0;
   padding: 14%;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  background: var(--knapp);
   overflow: hidden;
 }
 #flights button[aria-pressed="true"] {
   background: #fff;
 }
 .flight .fs {
-  stroke: #0b0618;
+  stroke: #15161c;
 }
 .f2 .fs,
 .f5 .fs {
-  stroke: #6a5c94;
+  stroke: #7b8196;
 }
 #lvl small {
   color: inherit;
@@ -3277,30 +3284,30 @@ dialog::backdrop {
 #alts button {
   min-height: 64px;
   padding: 4px 2px;
-  border-radius: 20px;
-  font: 700 18px/1 var(--num);
-  letter-spacing: -0.05em;
+  border-radius: 4px;
+  font: 850 25.5px/1 var(--num);
+  letter-spacing: 0;
 }
 #alts small {
   letter-spacing: 0;
 }
 #phc,
 #cams canvas {
-  border-radius: 22px;
+  border-radius: 4px;
 }
 #suval {
   display: block;
   margin: 12px 0;
   padding: 14px;
-  border-radius: 24px;
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid var(--kant);
+  border-radius: 4px;
+  background: #262935;
+  border: 0;
   text-align: center;
-  font: 700 34px/1.1 var(--num);
-  letter-spacing: -0.03em;
+  font: 850 48.5px/1.1 var(--num);
+  letter-spacing: 0;
 }
 #suval.none {
-  color: #8e80b8;
+  color: #9aa0b4;
 }
 #sukeys {
   display: grid;
@@ -3311,7 +3318,7 @@ dialog::backdrop {
 }
 #ask .row button {
   min-height: 72px;
-  font: 700 26px/1 var(--num);
+  font: 850 37px/1 var(--num);
 }
 #asknot {
   background: none;
@@ -3329,7 +3336,7 @@ dialog::backdrop {
   gap: 6px;
   align-items: center;
   padding: 8px 8px 8px 16px;
-  border-radius: 22px;
+  border-radius: 4px;
   background: var(--pan);
   border-left: 6px solid var(--c);
 }
@@ -3338,14 +3345,14 @@ dialog::backdrop {
   width: 56px;
   font-size: 14px;
   flex: none;
-  border-radius: 17px;
+  border-radius: 4px;
 }
 #hl .dt.v {
   width: 92px;
   font-size: 18px;
 }
 #hl .dt.e {
-  background: rgba(255, 255, 255, 0.05);
+  background: #1d1f29;
 }
 .list {
   display: grid;
@@ -3372,18 +3379,18 @@ dialog::backdrop {
   width: 56px;
   height: 32px;
   margin: 0;
-  border-radius: 16px;
-  background: #5a4c86;
+  border-radius: 4px;
+  background: #4a4f60;
   cursor: pointer;
 }
 .sw input:checked {
-  background: #ff4f9f;
+  background: #ff2f6e;
 }
 #songs .btn {
   position: relative;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid var(--kant);
-  border-radius: 26px;
+  background: var(--knapp);
+  border: 0;
+  border-radius: 4px;
   padding: 8px 16px;
   min-height: 52px;
   display: flex;
@@ -3400,7 +3407,7 @@ dialog::backdrop {
   border: 0;
   border-radius: 0;
   padding: calc(10px + var(--topp)) 16px calc(12px + var(--safe));
-  background: #0d0722;
+  background: #15161c;
   overflow: hidden;
 }
 #guide[open] {
@@ -3423,10 +3430,10 @@ dialog::backdrop {
 #gup i {
   height: 5px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.2);
+  background: #4a4f60;
 }
 #gup .on {
-  background: var(--krom);
+  background: var(--go);
 }
 #guq {
   min-height: 48px;
@@ -3443,14 +3450,14 @@ dialog::backdrop {
   display: none;
 }
 .gu h2 {
-  font: 700 25px/1.12 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 35.5px/1.12 var(--num);
+  letter-spacing: 0;
   margin: 16px 0 8px;
   outline: 0;
   text-wrap: balance;
 }
 .gu p {
-  color: #d9cff5;
+  color: #d5d9e6;
   font-size: 17px;
   line-height: 1.4;
 }
@@ -3462,9 +3469,9 @@ dialog::backdrop {
   aspect-ratio: 1;
   min-height: 0;
   margin: 0 auto;
-  border-radius: 28px;
+  border-radius: 4px;
   overflow: hidden;
-  background: #150b36;
+  background: #262935;
 }
 .gua video,
 .gua img {
@@ -3486,7 +3493,7 @@ dialog::backdrop {
   right: 14px;
   top: 14px;
   padding: 8px 14px;
-  border-radius: 20px;
+  border-radius: 4px;
   background: #3ddc84;
   color: #04210f;
   font-weight: 700;
@@ -3504,17 +3511,17 @@ dialog::backdrop {
   width: 100%;
   aspect-ratio: 16/9;
   max-height: 34dvh;
-  border-radius: 24px;
+  border-radius: 4px;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 40%, #584a86, #2a2050 75%);
+  background: #2440e0;
 }
 .gucam > span {
   position: absolute;
   left: 12px;
   bottom: 10px;
   padding: 5px 11px;
-  border-radius: 14px;
-  background: rgba(8, 4, 24, 0.75);
+  border-radius: 4px;
+  background: #15161c;
   font-size: 14px;
   font-weight: 600;
 }
@@ -3541,8 +3548,8 @@ dialog::backdrop {
   min-height: 170px;
   width: 100%;
   margin-top: 10px;
-  border-radius: 24px;
-  background: #150b36;
+  border-radius: 4px;
+  background: #262935;
   touch-action: none;
   cursor: grab;
 }
@@ -3603,7 +3610,7 @@ dialog::backdrop {
   gap: 2px;
   margin-top: 10px;
   padding: 11px 16px;
-  border-radius: 20px;
+  border-radius: 4px;
   background: var(--fylld);
   border-left: 6px solid #ff7a8c;
   min-height: 82px;
@@ -3616,11 +3623,11 @@ dialog::backdrop {
   border-color: #3ddc84;
 }
 #gur b {
-  font: 700 17px/1.2 var(--num);
-  letter-spacing: -0.03em;
+  font: 850 24px/1.2 var(--num);
+  letter-spacing: 0;
 }
 #gur span {
-  color: #d9cff5;
+  color: #d5d9e6;
 }
 .gu:has(#gux) h2 {
   order: -1;
@@ -3641,7 +3648,7 @@ dialog::backdrop {
   margin: 0;
   padding: 10px 6px;
   list-style: none;
-  background: rgba(8, 4, 24, 0.8);
+  background: #15161c;
   font-size: 14px;
   font-weight: 600;
 }
@@ -3670,7 +3677,7 @@ dialog::backdrop {
 @keyframes guide-ja {
   0%,
   14% {
-    background: rgba(255, 255, 255, 0.25);
+    background: #4a4f60;
     transform: none;
   }
   18% {
@@ -3741,7 +3748,7 @@ dialog::backdrop {
   #howto img {
     width: 36px;
     height: 36px;
-    border-radius: 14px;
+    border-radius: 4px;
   }
   #howto small {
     display: none;
@@ -3831,7 +3838,7 @@ dialog::backdrop {
   }
 }
 .wall {
-  fill: #6b5bb0;
+  fill: #7b8196;
 }
 /* Turnering */
 #cuptab {
@@ -3844,7 +3851,7 @@ dialog::backdrop {
   border: 0;
   border-radius: 0;
   margin: auto;
-  background: #0f0823;
+  background: #15161c;
 }
 #cupb h3 {
   font-size: 18px;
@@ -3864,25 +3871,25 @@ dialog::backdrop {
   margin: 0 0 10px;
 }
 .cvs div {
-  border-radius: 24px;
+  border-radius: 4px;
   padding: 18px 16px;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 45%, #1d1339), #1d1339);
-  border: 1px solid var(--kant);
+  background: var(--yta);
+  border: 0;
 }
 .cvs b,
 .cwin b {
-  font: 700 18px/1.15 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 25.5px/1.15 var(--num);
+  letter-spacing: 0;
 }
 .cwin {
   position: relative;
   overflow: hidden;
-  border-radius: 28px;
+  border-radius: 4px;
   min-height: 168px;
   padding: 30px 150px 30px 20px;
   margin: 0 0 16px;
-  border: 1px solid var(--kant);
-  background: linear-gradient(150deg, color-mix(in srgb, var(--c) 55%, #1d1339), #1d1339);
+  border: 0;
+  background: var(--yta);
 }
 .cwin p {
   font:
@@ -3899,8 +3906,8 @@ dialog::backdrop {
 #cupb > .go:disabled {
   opacity: 1;
   position: static;
-  background: rgba(255, 255, 255, 0.12);
-  color: #b9aedb;
+  background: var(--knapp);
+  color: #b9bed0;
   box-shadow: none;
   animation: none;
 }
@@ -3916,41 +3923,41 @@ dialog::backdrop {
   gap: 0 8px;
   text-align: left;
   padding: 6px 12px 6px 16px;
-  border-radius: 20px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 40%, #1d1339), #1d1339);
+  border-radius: 4px;
+  background: var(--yta);
   border-left: 6px solid var(--c);
 }
 .cps b {
-  font: 700 15px/1.15 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 21.5px/1.15 var(--num);
+  letter-spacing: 0;
 }
 #cupadd input,
 .cbot select {
   width: 100%;
   min-height: 52px;
-  border: 1px solid var(--kant);
-  border-radius: 26px;
-  background: #1d1339;
+  border: 0;
+  border-radius: 4px;
+  background: #262935;
   color: #fff;
   padding: 8px 18px;
   font: inherit;
   font-weight: 600;
 }
 #cupadd input::placeholder {
-  color: #9d91c2;
+  color: #9aa0b4;
 }
 .cm {
-  border-radius: 18px;
+  border-radius: 4px;
   overflow: hidden;
 }
 .cm span {
   border-left-width: 6px;
 }
 .cm i {
-  font: 700 15px/1 var(--num);
+  font: 850 21.5px/1 var(--num);
 }
 .cm .w {
-  background: rgba(255, 255, 255, 0.92);
+  background: #fff;
   color: var(--black);
 }
 .cm.now {
@@ -3965,8 +3972,8 @@ dialog::backdrop {
 #cuptab table,
 #stb table {
   background: var(--yta);
-  border: 1px solid var(--kant);
-  border-radius: 24px;
+  border: 0;
+  border-radius: 4px;
   border-collapse: separate;
   border-spacing: 0;
   overflow: hidden;
@@ -3992,11 +3999,11 @@ dialog::backdrop {
   gap: 16px;
   margin-top: 10px;
   padding: 20px 18px;
-  background: linear-gradient(140deg, color-mix(in srgb, var(--c) 42%, #1d1339), #1d1339 75%);
+  background: var(--yta);
 }
 .hero b {
-  font: 700 46px/1 var(--num);
-  letter-spacing: -0.05em;
+  font: 850 65.5px/1 var(--num);
+  letter-spacing: 0;
 }
 .cards {
   display: grid;
@@ -4005,28 +4012,28 @@ dialog::backdrop {
   margin-top: 8px;
 }
 .cards div {
-  border: 1px solid var(--kant);
-  border-radius: 22px;
+  border: 0;
+  border-radius: 4px;
   background: var(--yta);
   padding: 13px 16px 12px;
 }
 .cards b {
-  font: 700 21px/1.25 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 30px/1.25 var(--num);
+  letter-spacing: 0;
 }
 .ch,
 .map,
 .bars {
   background: var(--yta);
-  border: 1px solid var(--kant);
-  border-radius: 24px;
+  border: 0;
+  border-radius: 4px;
   padding: 14px;
 }
 .ch text {
   fill: var(--dim);
 }
 .ch .gr {
-  stroke: rgba(255, 255, 255, 0.14);
+  stroke: var(--knapp);
 }
 .ch .lb {
   font: 700 14px var(--num);
@@ -4034,12 +4041,12 @@ dialog::backdrop {
 }
 .ch .ln {
   fill: none;
-  stroke: #c9b6ff;
+  stroke: #fff;
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
 .ch .pt {
-  fill: #ff4f9f;
+  fill: #ff2f6e;
   stroke: #fff;
   stroke-width: 2;
 }
@@ -4052,13 +4059,13 @@ dialog::backdrop {
 .bars u {
   display: block;
   height: 100%;
-  border-radius: 10px;
+  border-radius: 4px;
   min-width: 4px;
-  background: linear-gradient(90deg, #8b5cff, #ff62b8);
+  background: #ff2f6e;
 }
 .ml b {
-  font: 700 18px/1 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 25.5px/1 var(--num);
+  letter-spacing: 0;
   min-width: 58px;
 }
 .ml [data-open] {
@@ -4066,11 +4073,11 @@ dialog::backdrop {
   min-height: 62px;
 }
 .cam b {
-  font: 700 21px/1 var(--num);
+  font: 850 30px/1 var(--num);
 }
 .cmp td {
-  font: 700 16px/1.1 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 22.5px/1.1 var(--num);
+  letter-spacing: 0;
 }
 .tipr {
   padding: 0 6px;
@@ -4086,7 +4093,7 @@ dialog::backdrop {
   border-radius: 0;
   padding: calc(18px + var(--topp)) 18px calc(16px + var(--safe));
   overflow: hidden auto;
-  background: radial-gradient(120% 70% at 50% 12%, color-mix(in srgb, var(--c) 34%, transparent), transparent 70%), rgba(8, 4, 20, 0.62);
+  background: var(--c);
   box-shadow: none;
 }
 #winner::backdrop {
@@ -4094,20 +4101,16 @@ dialog::backdrop {
 }
 #wbox {
   padding: 20px 18px 16px;
-  border-radius: 32px;
-  background: rgba(20, 12, 42, 0.9);
-  border: 1px solid var(--kant);
-  box-shadow: var(--glans);
+  border-radius: 4px;
+  background: #15161c;
+  border: 0;
 }
 #wt {
   line-height: 1.15;
-  letter-spacing: -0.045em;
+  letter-spacing: 0;
   animation: slam 0.5s 0.1s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
   transform-origin: 0 50%;
-  background: var(--kromtext);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: inherit;
   width: max-content;
   max-width: 100%;
 }
@@ -4116,7 +4119,7 @@ dialog::backdrop {
   margin: 2px 0 8px;
 }
 #ws {
-  color: #e2daf7;
+  color: var(--ondim);
 }
 #wpic {
   height: min(21dvh, 170px);
@@ -4316,12 +4319,9 @@ dialog::backdrop {
   position: absolute;
   z-index: 4;
   pointer-events: none;
-  font: 700 56px/1 var(--num);
-  letter-spacing: -0.04em;
+  font: 850 79.5px/1 var(--num);
+  letter-spacing: 0;
   color: #fff;
-  text-shadow:
-    0 0 18px #ff4fb0,
-    0 2px 0 #170b33;
   animation: smack 0.95s both;
 }
 .smack.stor {
@@ -4358,7 +4358,7 @@ dialog::backdrop {
   place-content: center;
   justify-items: center;
   gap: 10px;
-  background: rgba(6, 3, 16, 0.8);
+  background: #15161c;
   animation: boom 2.3s linear both;
 }
 #boom i {
@@ -4383,9 +4383,8 @@ dialog::backdrop {
   animation-delay: 0.32s;
 }
 #boom b {
-  font: 700 120px/1.1 var(--num);
-  letter-spacing: -0.05em;
-  filter: drop-shadow(0 0 26px rgba(255, 90, 180, 0.7));
+  font: 850 170.5px/1.1 var(--num);
+  letter-spacing: 0;
   animation: slam 0.45s 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
 }
 @keyframes boom {
@@ -4401,41 +4400,13 @@ dialog::backdrop {
   }
 }
 
-/* Mörk ton bakom text som annars skulle ligga på ljuslinjerna */
 .page > * {
   width: 100%;
-}
-#v-list,
-#v-cup,
-#v-online,
-#stats {
-  background: linear-gradient(transparent clamp(96px, 16dvh, 144px), rgba(6, 3, 16, 0.86) clamp(140px, 21dvh, 190px)) local;
-}
-#gblock {
-  isolation: isolate;
-}
-#gblock::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 -14px;
-  background: linear-gradient(90deg, rgba(6, 3, 16, 0.86) 35%, rgba(6, 3, 16, 0.3));
 }
 #head,
 #top {
   position: relative;
-  isolation: isolate;
 }
-#head::before,
-#top::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 -12px -14px;
-  background: linear-gradient(rgba(4, 2, 12, 0.92) 72%, transparent);
-  pointer-events: none;
-}
-/* bakom vinnaren syns bara tunneln */
 #play:has(~ #winner[open]) {
   opacity: 0;
 }
@@ -4532,7 +4503,6 @@ dialog::backdrop {
   #v-cup,
   #v-online,
   #stats {
-    background: linear-gradient(transparent 66px, rgba(6, 3, 16, 0.86) 92px) local;
   }
   #cricket {
     font-size: 13px;
@@ -4664,14 +4634,14 @@ dialog::backdrop {
   .pins #btm {
     margin-top: 0;
     height: 50px;
-    border-radius: 18px;
+    border-radius: 4px;
   }
   #nums b {
     font-size: 20px;
   }
   #pins {
     border-bottom: 1px solid var(--kant);
-    border-radius: 24px;
+    border-radius: 4px;
     margin: 8px 0;
   }
   #pad {
@@ -4731,7 +4701,7 @@ dialog::backdrop {
     width: 330px;
     align-content: center;
     overflow: auto;
-    border-radius: 32px 0 0 32px;
+    border-radius: 4px 0 0 4px;
     padding: 14px 18px;
   }
 }
@@ -4750,4 +4720,676 @@ dialog::backdrop {
   #rain {
     display: none;
   }
+}
+
+/* ===== Platt: formen ===== */
+.spel.sf0 {
+  --bg: #e8203c;
+  --bg2: #d81a35;
+  --on: #fff;
+  --ondim: #ffe3e7;
+}
+.spel.sf1 {
+  --bg: #2f55ff;
+  --bg2: #274bee;
+  --on: #fff;
+  --ondim: #dbe1ff;
+}
+.spel.sf2 {
+  --bg: #ffc21a;
+  --bg2: #f7b600;
+  --on: #15161c;
+  --ondim: #453a08;
+}
+.spel.sf3 {
+  --bg: #12a874;
+  --bg2: #0f9c6b;
+  --on: #15161c;
+  --ondim: #06301f;
+}
+.spel.sf4 {
+  --bg: #ff74b1;
+  --bg2: #fb67a7;
+  --on: #15161c;
+  --ondim: #4a0f2b;
+}
+.spel.sf5 {
+  --bg: #f2f3f7;
+  --bg2: #e6e8ef;
+  --on: #15161c;
+  --ondim: #4b5063;
+}
+#strål {
+  inset: auto;
+  left: 50%;
+  top: calc(50% + var(--y, 0%));
+  width: 240vmax;
+  height: 240vmax;
+  margin: -120vmax;
+}
+/* Ringen runt det viktigaste på sidan */
+.snabb,
+#wbox,
+.cwin,
+.hero {
+  border: 10px solid;
+  border-image: var(--ring) 10 round;
+}
+dialog:not(#winner, #guide, #cup) {
+  border-top: 10px solid;
+  border-image: var(--ring) 10 round;
+}
+dialog,
+.kort,
+#lrules,
+#lteam,
+#onroom,
+#onnew,
+#onjoin,
+#cupb > section,
+.cm,
+#startbar,
+#nav,
+.bar {
+  color: #fff;
+}
+/* Hem */
+#head h1 {
+  font: 900 44px/0.9 var(--num);
+}
+#head {
+  gap: 10px;
+  padding-left: 0;
+}
+#head .ic,
+.back {
+  background: var(--black);
+  color: #fff;
+  border-radius: 4px;
+}
+#hal {
+  display: grid;
+  place-items: center;
+}
+#logo {
+  width: auto;
+  height: 100%;
+  max-height: 300px;
+  margin: 0;
+}
+#head #logo {
+  height: 58px;
+}
+.maskot {
+  display: block;
+  height: 100%;
+  margin: auto;
+  overflow: visible;
+}
+.slutna {
+  display: none;
+}
+.öppna {
+  animation: blinka 4.6s step-end infinite;
+}
+@keyframes blinka {
+  0% {
+    transform: none;
+  }
+  96% {
+    transform: translateY(119px) scaleY(0);
+  }
+}
+.skratt .öppna {
+  display: none;
+}
+.skratt .slutna {
+  display: inline;
+}
+.fig text {
+  font: 900 23px/1 var(--num);
+  fill: #15161c;
+  text-anchor: middle;
+}
+.tile .fig {
+  height: 64%;
+  right: 10px;
+  bottom: 10px;
+}
+.öga {
+  transform-origin: 0 65px;
+  animation: titt 7s step-end infinite;
+}
+@keyframes titt {
+  0% {
+    transform: none;
+  }
+  30% {
+    transform: translateX(-7px);
+  }
+  42% {
+    transform: none;
+  }
+  60% {
+    transform: scaleY(0.12);
+  }
+  62% {
+    transform: none;
+  }
+  74% {
+    transform: translateX(7px);
+  }
+  88% {
+    transform: none;
+  }
+}
+#boom i {
+  height: auto;
+  width: min(78vw, 420px);
+  display: grid;
+  gap: 8px;
+}
+#boom .dart {
+  width: 100%;
+  animation: inkast 0.2s cubic-bezier(0.15, 0.8, 0.25, 1) backwards;
+}
+#boom .dart:nth-child(2) {
+  animation-delay: 0.16s;
+}
+#boom .dart:nth-child(3) {
+  animation-delay: 0.32s;
+}
+#boom {
+  background: var(--c);
+  color: var(--i);
+}
+/* fälten syns där det finns en siffra eller maskoten i mitten, annars är sidan slät */
+html:not(.ekrar) #strål path {
+  fill: var(--bg);
+}
+/* Rubriker och knappar */
+.ph {
+  min-height: clamp(84px, 13dvh, 116px);
+}
+.ph h2 {
+  font: 900 clamp(46px, 7.4dvh, 64px)/0.95 var(--num);
+}
+.ph .back {
+  top: calc(14px + var(--topp));
+}
+#gamet {
+  font-weight: 900;
+}
+button.go {
+  font: 850 25px/1.05 var(--num);
+}
+.snabb .go,
+#startbar .go {
+  font-size: 25px;
+}
+button.go small {
+  font:
+    600 15px/1.25 "Familjen Grotesk",
+    sans-serif;
+}
+.rub b {
+  font-size: 42px;
+  font-weight: 900;
+}
+.snabb h2 {
+  font-size: 32px;
+}
+.tile b {
+  font-size: 25px;
+  line-height: 1;
+}
+.tile small {
+  max-width: 52%;
+  line-height: 1.15;
+}
+#howto b {
+  font-size: 23px;
+}
+.games b {
+  font-size: 27px;
+}
+.pn h2 {
+  font-weight: 800;
+}
+.gp .gr {
+  fill: #fff;
+}
+.games button[aria-pressed="true"] .gp .gr {
+  fill: #fff;
+}
+/* Text direkt på den färgade sidan */
+#v-online .tips,
+#gsub,
+#whoh small,
+#stb > p,
+#stb > small,
+#cuptab > p,
+#cuptab .n,
+#ver,
+.page > p,
+#cuptab h3 small,
+#cuptab h3 span,
+.tipr {
+  color: var(--ondim);
+}
+/* Knappsatserna: egna block i stället för streck */
+#pins {
+  background: none;
+  gap: 4px;
+  border-radius: 0;
+  overflow: visible;
+}
+#mul,
+#nums {
+  gap: 4px;
+}
+#pins button,
+#pins #mul button,
+#pins button:nth-child(5n + 1) {
+  background: var(--black);
+  box-shadow: none;
+  border-radius: 4px;
+}
+#pins button.lit {
+  background: #ffcf1f;
+}
+#pins .lit b,
+#pins .lit small {
+  color: #15161c;
+}
+#pins.m2 #nums button:not(.lit) {
+  background: #2f55ff;
+  --t: #fff;
+}
+#pins.m3 #nums button:not(.lit) {
+  background: #ff2f6e;
+  --t: #fff;
+}
+#pins.m2,
+#pins.m3 {
+  --t: #fff;
+}
+#pins.m2 #nums small,
+#pins.m3 #nums small {
+  color: #fff;
+}
+#mul [aria-pressed="true"],
+#mul [data-x][aria-pressed="true"] {
+  background: #fff !important;
+  color: #15161c;
+}
+#mul [aria-pressed="true"]::after {
+  display: none;
+}
+#nums b {
+  font-size: clamp(30px, 4.6dvh, 42px);
+  font-weight: 850;
+}
+#pins .shut {
+  opacity: 1;
+  background: #15161c;
+}
+#pins .shut b {
+  color: #5d6377;
+}
+.pins #btm {
+  margin-top: -4px;
+  gap: 4px;
+  background: none;
+  border-radius: 0;
+  overflow: visible;
+}
+.pins #btm button {
+  background: var(--black);
+  box-shadow: none;
+  border-radius: 4px;
+}
+.pins #btm #miss,
+.pins #btm #next {
+  font: 850 27px/1.05 var(--num);
+}
+.pins #btm #next.hot {
+  font-size: 23px;
+}
+.pins #btm #camb {
+  background: var(--go);
+}
+#btm button {
+  background: var(--black);
+  color: #fff;
+}
+#btm #next.hot {
+  background: #fff;
+  color: #15161c;
+}
+#btm button:disabled,
+#btm #undo:disabled {
+  opacity: 1;
+  background: #15161c;
+  color: #5d6377;
+}
+#keys button {
+  font-size: 33px;
+}
+#keys .qk {
+  font-size: 24px;
+}
+#keys .fn,
+#sukeys .fn {
+  font:
+    700 17px/1 "Familjen Grotesk",
+    sans-serif;
+}
+#keys button:disabled {
+  opacity: 1;
+  background: #15161c;
+  color: #4a4f60;
+}
+#keys .ut {
+  background: #ffcf1f;
+}
+#keys .ut::after {
+  display: none;
+}
+#ok {
+  font-size: 24px;
+}
+.dt.nx {
+  border: 4px solid #fff;
+}
+.seg,
+.pill,
+.chips,
+.cps,
+.cbot,
+#cupadd,
+.cm,
+.cards div,
+.ch,
+.map,
+.bars,
+.hero,
+.cwin,
+#cuptab table,
+#stb table,
+.ml,
+#startbar,
+.pc,
+#cricket,
+.pn:not(.cur),
+.say,
+.dt.e,
+.dt.goal,
+#sum,
+#bar {
+  color: #fff;
+}
+.pc .dart {
+  right: 8px;
+  width: 122px;
+}
+#camw {
+  font: inherit;
+}
+dialog h2 {
+  font: 900 36px/1 var(--num);
+}
+#wh {
+  font: 850 32px/1 var(--num);
+  margin: 0 0 8px;
+}
+#ws {
+  color: #d5d9e6;
+}
+#ver {
+  font-size: 14px;
+}
+.nav,
+#nav button {
+  border-radius: 4px;
+}
+button.go:disabled,
+#suok:disabled {
+  opacity: 1;
+  background: #2e3240;
+  color: #9aa0b4;
+}
+/* Guiden */
+.gu h2 {
+  font: 900 38px/1 var(--num);
+}
+#gur b {
+  font: 850 27px/1 var(--num);
+}
+.gua,
+.gucam {
+  background: #2440e0;
+}
+#gux {
+  background: #262935;
+}
+.gucam {
+  background: #1b33b8;
+}
+#gun {
+  font-size: 26px;
+}
+#gup i {
+  border-radius: 0;
+  height: 8px;
+}
+.gul {
+  border-radius: 4px;
+  background: #2ee08f;
+}
+#board text,
+#eboard text {
+  font: 850 13px/1 var(--num);
+}
+#play {
+  color: var(--on);
+}
+#play button,
+#darts,
+#pad,
+#pins,
+#btm {
+  color: #fff;
+}
+.pn.cur,
+.pn.cur button,
+.dt:not(.e, .goal),
+#quick button:not(:last-child),
+.way u {
+  color: #15161c !important;
+}
+#snd {
+  color: var(--on) !important;
+}
+#stat {
+  color: var(--on);
+}
+#stat.warn,
+#stat.call {
+  color: #15161c;
+}
+#mul [aria-pressed="true"],
+#btm #next.hot,
+.pins #btm #camb,
+#pad .go,
+#keys .ut {
+  color: #15161c !important;
+}
+#ok:disabled {
+  color: #9aa0b4 !important;
+}
+#ok.bust {
+  color: #fff !important;
+}
+.cvs div,
+.cwin {
+  color: #fff;
+}
+.acts .go,
+#startbar .go,
+#cupb .acts .go {
+  font-size: 25px;
+}
+.acts .go span {
+  font: inherit;
+}
+/* dubbel och trippel: siffrorna byter färg, knapparna är kvar */
+#pins.m2 #nums button:not(.lit),
+#pins.m3 #nums button:not(.lit) {
+  background: var(--black);
+}
+#pins.m2 #nums b {
+  color: #ffcf1f;
+}
+#pins.m3 #nums b {
+  color: #ff8fb4;
+}
+#pins.m2 #nums .lit b,
+#pins.m3 #nums .lit b,
+#pins.m2 #nums .lit small,
+#pins.m3 #nums .lit small {
+  color: #15161c;
+}
+/* på gult blir den gula knappen rosa i stället */
+[data-v="cup"] #cuptab button.go,
+.spel.sf2 .pins #btm #camb,
+#winner.f2 button.go {
+  background: #e01f5d;
+  color: #fff !important;
+}
+.sf2 #pins button.lit {
+  background: #fff;
+}
+[data-v="cup"] #cuptab button.go:disabled {
+  background: #2e3240;
+  color: #b9bed0 !important;
+}
+#wpic:has(.fig) {
+  position: absolute;
+  right: 24px;
+  top: 22px;
+  height: 104px;
+  margin: 0;
+}
+#wpic .fig {
+  position: static;
+  height: 100%;
+  width: auto;
+}
+.cwin {
+  position: relative;
+}
+.cwin .fig {
+  position: static;
+  height: 130px;
+  margin: 8px auto 0;
+}
+#boom .dart {
+  --c: #15161c;
+}
+#play #stat {
+  color: var(--on);
+}
+#play #stat.warn,
+#play #stat.call {
+  color: #15161c;
+}
+#camb svg {
+  fill: currentColor;
+}
+.dt.nx {
+  background: #4a4f60;
+}
+.cwin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.cwin .fig {
+  grid-area: 1 / 2 / span 2;
+  margin: 0;
+  height: 120px;
+}
+.cwin b {
+  align-self: end;
+}
+.cwin p {
+  align-self: start;
+}
+.bar h2 {
+  font: 900 34px/1 var(--num);
+}
+#startbar .acts .go {
+  font-size: 25px;
+}
+.cwin {
+  padding: 18px 20px;
+}
+@media (max-height: 740px) and (orientation: portrait) {
+  .tile {
+    height: 86px;
+    padding: 9px 12px;
+  }
+  .tile b {
+    font-size: 23px;
+  }
+  .tile small {
+    font-size: 14px;
+    line-height: 1.1;
+    margin-top: 3px;
+    max-width: calc(100% - 50px);
+    flex: none;
+  }
+  .tile .fig {
+    height: 52px;
+  }
+  .rub b {
+    font-size: 36px;
+  }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  #head h1 {
+    font-size: 34px;
+  }
+  #head {
+    padding-top: calc(4px + var(--topp));
+  }
+  #head #logo {
+    height: 48px;
+  }
+  .snabb {
+    padding: 6px 10px;
+    gap: 6px 8px;
+  }
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  .tile small {
+    max-width: calc(100% - 54px);
+  }
+  .tile .fig {
+    height: 48px;
+  }
+}
+.smack {
+  padding: 0 0.18em;
+  background: #15161c;
+  color: #fff;
+}
+.smack.stor {
+  background: #ffcf1f;
+  color: #15161c;
+}
+.smack.bust {
+  background: #15161c;
+  color: #ff8b9b;
 }

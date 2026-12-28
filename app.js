@@ -50,7 +50,8 @@ const show = (id) => {
 };
 const fl = (i) => S.match?.fl?.[i] ?? S.fl[S.match?.lu?.[i] ?? i] ?? i % FLIGHTS.length;
 // Mobilens egen list får samma färg som skärmen
-const tint = (el) => (document.querySelector('meta[name="theme-color"]').content = el?.id === "calib" ? "#120a26" : "#000000");
+const tint = () =>
+  (document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--bg").trim() || "#15161c");
 const segs = (opts, now) =>
   opts.map(([t, v]) => `<button data-v="${v}" aria-pressed="${String(now) === String(v)}">${t}</button>`).join("");
 
@@ -160,8 +161,8 @@ function boom() {
   const b = $("boom");
   b.hidden = false;
   b.className = "f" + fl(calc(S.match).p);
+  b.firstElementChild.innerHTML = dartPic(fl(calc(S.match).p)).repeat(3);
   fit(b.querySelector("b"), Math.min(innerWidth * 0.84, 620), innerHeight * 0.3);
-  if (D3.on) Tunnel.blast(1.5);
   clearTimeout(boom.t);
   boom.t = setTimeout(() => (b.hidden = true), 2300);
 }
@@ -255,7 +256,7 @@ function winner(c) {
       ),
     top = solo && p.score > 0 && (!old || (mode.low ? p.score < old.best : p.score > old.best));
   $("wt").textContent = solo ? res[0] : n;
-  $("wpic").innerHTML = o.match && !solo ? film("guld", 253, 15) : dartPic(fl(w));
+  $("wpic").innerHTML = o.match && !solo ? figur("pokal") : dartPic(fl(w));
   $("wh").textContent = solo
     ? res[1]
     : o.match
@@ -296,7 +297,6 @@ function winner(c) {
   $("wend").textContent = Net.remote ? "Koppla från" : "Avsluta";
   $("wfix").textContent = `Fel poäng? Ändra ${isBot(M, w) || isFar(M, w) ? "ett kast" : M.turns[c.ti].d[0]?.v ? "rundan" : "sista pilen"}`;
   $("winner").showModal();
-  if (D3.on) Tunnel.blast(1.6);
   $("winner").scrollTop = 0;
   fit($("wt"), $("wbox").clientWidth - (o.match && !solo ? 150 : 40), Math.min(64, innerHeight * 0.075)); // pokalen står till höger om namnet
   tint($("winner"));
@@ -559,7 +559,7 @@ function sizes() {
     const now = e.classList.contains("cur"),
       name = e.querySelector("h2"),
       big = e.querySelector(".big");
-    fit(name, name.clientWidth, 11.5);
+    fit(name, name.clientWidth, 15);
     fit(big, big.clientWidth, big.clientHeight, wideOf(big));
   }
   const h = $("huge");
@@ -1206,7 +1206,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-28 e",
+const VERSION = "2026-12-28 f",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -2356,9 +2356,8 @@ async function react(r) {
   }
 }
 addEventListener("resize", () => {
-  D3.on && Tunnel.size();
   if (!$("calib").hidden) draw();
   if (!$("play").hidden) sizes();
   if (!$("setup").hidden) fitNames();
-  scen(true);
+  scen();
 });
