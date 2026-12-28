@@ -407,7 +407,7 @@ function render() {
     many = M.names.length;
   $("play").className =
     `f${fl(c.p)} n${many}${rows ? "" : " ck"}${stream ? " live" : ""}${bot ? " bot" : ""}${Net.remote ? " remote" : ""}`;
-  // Spelarna: den som kastar har hela ytan, de andra väntar på en rad
+  // Spelarna sida vid sida: poängen stort, snitt, förra rundan och antal pilar under. Vattnet sjunker med poängen.
   $("panels").hidden = !rows;
   $("cricket").hidden = rows;
   if (rows) {
@@ -418,9 +418,10 @@ function render() {
       P.innerHTML = M.names
         .map(
           (_, i) =>
-            `<section class="pn" data-p="${i}"><h2></h2><span class="mk"></span><small class="av"></small><button class="lr"></button><div class="big"></div><p class="tell"></p></section>`,
+            `<section class="pn" data-p="${i}"><div class="vatten" aria-hidden="true"><div class="niva">${VAG}${VAG}</div></div><h2></h2><span class="mk"></span><div class="big"></div><p class="tell"></p><dl><div><dt></dt><dd class="av"></dd></div><div><dt>Förra</dt><dd class="lr"></dd></div><div><dt>Pilar</dt><dd class="dn"></dd></div></dl></section>`,
         )
         .join("");
+      void P.offsetWidth; // rutorna fylls från botten när matchen börjar
     }
     M.names.forEach((n, i) => {
       const e = P.children[i],
@@ -428,14 +429,16 @@ function render() {
         now = i === c.p,
         put = (k, v) => (e.querySelector(k).textContent = v),
         L = c.rows.findLast((r) => r.p === i && r.ti !== T);
-      e.className = `pn f${fl(i)}${now ? " cur" : ""}`;
+      e.className = `pn f${fl(i)}${now ? " cur" : ""}${e.classList.contains("skvalp") ? " skvalp" : ""}`;
       put("h2", n);
       e.querySelector(".mk").innerHTML = mode?.lives ? dots(q.lives, mode.lives, "liv") : marks(M, i);
-      put(".av", mode ? q.sub : q.dn ? "Snitt " + nr((q.sc / q.dn) * 3) : "");
+      put("dt", mode ? q.sub : "Snitt");
+      put(".av", mode ? "" : q.dn ? nr((q.sc / q.dn) * 3) : "–");
+      put(".dn", q.dn);
+      water(e, c.X ? q.rem / +M.game : mode.lives ? q.lives / mode.lives : 1);
       roll(e.querySelector(".big"), mode ? q.big : q.rem, sizes);
       const l = L && (L.bust ? "tjock" : mode?.last ? mode.last(L) : minus(L.sum));
-      put(".lr", "Förra " + l);
-      e.querySelector(".lr").hidden = !L || l === "" || (now && many > 1);
+      put(".lr", l || "–");
       put(".tell", now ? (c.bust ? "Tjock!" : c.tell || "") : "");
     });
   } else {
@@ -548,21 +551,12 @@ function render() {
 }
 // Dra ut siffrorna så att de fyller spelarens yta
 function sizes() {
-  const M = S.match,
-    P = $("panels");
-  if (!M || P.hidden) return;
-  const n = M.names.length,
-    W = P.clientWidth,
-    css = getComputedStyle(P),
-    band = parseFloat(css.getPropertyValue("--band")),
-    H = P.clientHeight - (n - 1) * band;
-  for (const e of P.children) {
-    const now = e.classList.contains("cur"),
-      say = e.querySelector(".tell").textContent;
-    fit(e.querySelector("h2"), now ? W * 0.5 : W * 0.3, now ? Math.min(22, H * 0.13) : 15, 92, 66);
-    const big = e.querySelector(".big");
-    if (now) fit(big, W - 32, H - Math.min(26, H * 0.13) - (H > 170 ? 62 : H < 90 ? 34 : 44) - (say ? 44 : 0), 150, 58, wideOf(big));
-    else fit(big, W * 0.26, Math.min(26, band * 0.5), 100, 58, wideOf(big));
+  if (!S.match || $("panels").hidden) return;
+  for (const e of $("panels").children) {
+    const name = e.querySelector("h2"),
+      big = e.querySelector(".big");
+    fit(name, name.clientWidth - 3, Math.min(15, e.clientHeight * 0.11, e.clientWidth * 0.12), 92, 54);
+    fit(big, big.clientWidth, Math.min(big.clientHeight * 0.84, 116), 104, 58, wideOf(big));
   }
 }
 function drawHist() {
@@ -1205,7 +1199,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-28 n",
+const VERSION = "2026-12-28 o",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {

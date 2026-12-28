@@ -5312,3 +5312,293 @@ dialog .go {
     width: 40px;
   }
 }
+
+/* =====================================================================
+   Poängen: spelarna sida vid sida, med vatten som sjunker
+   ===================================================================== */
+#panels {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+}
+.n4 #panels {
+  grid-auto-flow: row;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+}
+#panels .pn {
+  --tom: color-mix(in srgb, var(--c) 50%, #000);
+  position: relative;
+  container-type: size;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: center;
+  padding: 14px var(--k) 14px;
+  overflow: hidden;
+  background: var(--tom);
+  color: var(--i);
+  transition: none;
+}
+#panels .pn:is(.f2, .f4, .f5) {
+  --tom: color-mix(in srgb, var(--c) 66%, #000);
+}
+#panels .pn > :not(.vatten) {
+  position: relative;
+  z-index: 1;
+}
+#panels .pn h2 {
+  grid-area: 1 / 1;
+  text-align: left;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#panels .pn .mk {
+  grid-area: 1 / 2;
+}
+#panels .pn .big {
+  grid-area: 2 / 1 / 3 / -1;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  line-height: 1;
+}
+#panels .n1 .big {
+  justify-content: center;
+}
+#panels .pn dl {
+  grid-area: 3 / 1 / 4 / -1;
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.15;
+  font-weight: 600;
+}
+#panels .pn dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#panels .pn dt {
+  color: inherit;
+  white-space: nowrap;
+}
+#panels .pn dd {
+  margin: 0;
+  font: 900 18px/1 var(--num);
+  font-stretch: 84%;
+  white-space: nowrap;
+}
+#panels .pn .tell {
+  display: none;
+}
+#panels .pn.cur .tell:not(:empty) {
+  display: block;
+  grid-area: 3 / 1 / 4 / -1;
+  height: auto;
+  text-align: left;
+  font: 900 20px/1.1 var(--num);
+  font-stretch: 84%;
+}
+#panels .pn.cur:has(.tell:not(:empty)) dl {
+  display: none;
+}
+/* den som väntar är nedtonad, men går att läsa */
+.n2 #panels .pn:not(.cur) > :not(.vatten),
+.n3 #panels .pn:not(.cur) > :not(.vatten),
+.n4 #panels .pn:not(.cur) > :not(.vatten) {
+  opacity: 0.78;
+}
+
+.vatten {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.niva {
+  position: absolute;
+  inset: 0;
+  background: var(--c);
+  transform: translateY(100%);
+  transition: transform 1.3s cubic-bezier(0.34, 1.35, 0.5, 1);
+}
+.niva::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 -40%;
+  height: 40%;
+  background: var(--c);
+}
+.niva svg {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% - 1px);
+  display: block;
+  width: 400%;
+  height: 9px;
+  transform-origin: 50% 100%;
+  transition: height 0.9s ease-out;
+}
+.niva path {
+  fill: var(--c);
+}
+.niva svg:first-child {
+  height: 15px;
+}
+.niva svg:first-child path {
+  fill: color-mix(in srgb, var(--c) 72%, var(--tom));
+}
+.skvalp .niva svg {
+  height: 22px;
+  transition-duration: 0.25s;
+}
+.skvalp .niva svg:first-child {
+  height: 32px;
+}
+/* ytan rör sig hos den som kastar, och hos alla när nivån ändras. Med kameran igång står den stilla däremellan, det håller mobilen sval. */
+#play:not(.live) .cur .niva svg,
+.skvalp .niva svg {
+  animation: vag 7s linear infinite;
+}
+#play:not(.live) .cur .niva svg:first-child,
+.skvalp .niva svg:first-child {
+  animation: vag 11s linear infinite reverse;
+}
+@keyframes vag {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@container (max-height: 168px) {
+  #panels .pn dl {
+    font-size: 15px;
+    gap: 3px;
+  }
+}
+@container (max-height: 142px) {
+  dl > div:nth-child(3) {
+    display: none !important;
+  }
+}
+@container (max-height: 112px) {
+  dl > div:nth-child(2) {
+    display: none !important;
+  }
+}
+@container (max-height: 88px) {
+  dl {
+    display: none !important;
+  }
+}
+@container (max-width: 140px) {
+  dt {
+    font-size: 14px;
+  }
+  dd {
+    font-size: 16px !important;
+  }
+}
+
+#play.pins,
+#play.pins.n3,
+#play.pins.n4 {
+  --field: min(1.02 * (100vw - 32px), 100dvh - 430px, 560px);
+}
+#play.pins.n4 {
+  --field: min(1.02 * (100vw - 32px), 100dvh - 470px, 560px);
+}
+#play.live {
+  --field: min(100vw - 32px, 100dvh - 440px, 300px);
+}
+@media (max-height: 640px) and (orientation: portrait) {
+  #play.pins,
+  #play.pins.n3 {
+    --field: calc(100dvh - 344px);
+  }
+  #play.pins.n4 {
+    --field: calc(100dvh - 372px);
+  }
+  #play.pins.ck {
+    --field: calc(100dvh - 400px);
+  }
+  #panels .pn {
+    padding-block: 9px;
+  }
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  #play.pins,
+  #play.pins.n3,
+  #play.pins.n4,
+  #play.pins.ck {
+    --field: min(100dvh, 50vw);
+  }
+  #play.live,
+  #play.live.n4 {
+    --field: min(100dvh, 48vw);
+  }
+  #panels .pn {
+    padding-block: 9px;
+  }
+}
+@media (min-width: 900px) and (min-height: 621px) {
+  #play.pins {
+    --field: min(100dvh - 430px, 520px);
+  }
+}
+#panels .pn dd,
+#panels .pn .av,
+#panels .pn .lr {
+  display: block;
+  grid-area: auto;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  text-align: right;
+  overflow: visible;
+}
+#panels .pn dt:empty,
+#panels .pn dd:empty {
+  display: none;
+}
+#panels .pn {
+  gap: 8px;
+}
+/* tre spelare: smala rutor, så prickarna blir små och namnet får plats */
+@container (max-width: 150px) {
+  #panels .pn .mk {
+    gap: 3px;
+  }
+  #panels .pn .mk .legs {
+    gap: 3px;
+    margin: 0;
+  }
+  #panels .pn .mk u {
+    width: 8px;
+    height: 8px;
+    margin: 0;
+    border-width: 1.5px;
+  }
+}
+@container (max-width: 106px) {
+  #panels .pn dl,
+  #panels .pn dt {
+    font-size: 12px;
+    letter-spacing: -0.01em;
+  }
+}
+#play #darts,
+#play.pins #darts,
+#play.live #darts {
+  padding-inline: var(--k);
+}
+#panels {
+  isolation: isolate;
+}

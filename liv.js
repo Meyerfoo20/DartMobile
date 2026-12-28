@@ -49,6 +49,21 @@ function roll(el, to, done) {
 }
 const wideOf = (el) => rolls.get(el)?.wide;
 
+// ---------- Vattnet i spelarnas rutor ----------
+// Full ruta vid start, tom när man går ut. Ytan gungar till när nivån ändras.
+const VAG = `<svg viewBox="0 0 800 20" preserveAspectRatio="none"><path d="M0 10${"q50-12 100 0t100 0".repeat(4)}V20H0Z"/></svg>`;
+function water(e, part) {
+  const box = e.querySelector(".niva"),
+    lv = part > 0 ? 0.06 + 0.86 * Math.min(1, part) : 0,
+    to = `translateY(${((1 - lv) * 100).toFixed(1)}%)`;
+  if (box.dataset.to === to) return;
+  box.dataset.to = to;
+  box.style.transform = to;
+  e.classList.add("skvalp");
+  clearTimeout(e.t);
+  e.t = setTimeout(() => e.classList.remove("skvalp"), 2600);
+}
+
 // ---------- Rundan smäller in över spelarens fält ----------
 function burst(c) {
   const box = $("panels").children[c.p];
@@ -58,8 +73,9 @@ function burst(c) {
   d.className = `smack f${fl(c.p)}${c.bust ? " bust" : c.sum >= 100 ? " stor" : ""}`;
   d.ariaHidden = "true";
   d.textContent = c.bust ? "Tjock" : minus(c.sum);
-  const size = Math.min(c.bust ? 44 : c.sum >= 100 ? 74 : 56, (r.width * 1.1) / d.textContent.length);
-  d.style.cssText = `font-size:${size}px;left:${r.left + r.width / 2}px;top:${r.top + r.height * (box.id ? 0.16 : 0.5)}px`;
+  const size = Math.min(c.bust ? 36 : c.sum >= 100 ? 48 : 40, r.height * 0.24, (r.width * 0.9) / d.textContent.length);
+  // över statistiken, så att poängen syns när vattnet sjunker
+  d.style.cssText = `font-size:${size}px;left:${r.left + r.width / 2}px;top:${r.top + r.height * 0.8}px`;
   $("play").append(d);
   setTimeout(() => d.remove(), 950);
   if (c.bust)
