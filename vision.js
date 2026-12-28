@@ -1945,12 +1945,21 @@ function leanOf(L) {
   if (!L || L.length < 4) return LEAN;
   const k = L.slice(-24),
     mid = (i) => median(k.map((q) => q[i])),
-    x = mid(0),
-    y = mid(1),
+    // lita inte på mer än ungefär 17 grader åt sidan: då är det nog vingar som lästs som spetsar
+    x = Math.max(-0.3, Math.min(0.3, mid(0))),
+    y = Math.max(-0.5, Math.min(0.15, mid(1))),
     // spridningen, men aldrig så liten att en ovanlig pil inte får plats
-    sd = (i, m) => Math.max(0.1, Math.min(0.23, (1.48 * median(k.map((q) => Math.abs(q[i] - m))) + 0.03) * (k.length < 8 ? 1.5 : 1.15)));
+    sd = (i, m) => Math.max(0.13, Math.min(0.23, (1.48 * median(k.map((q) => Math.abs(q[i] - m))) + 0.03) * (k.length < 8 ? 1.5 : 1.15)));
   return { x, y, sx: sd(0, x), sy: sd(1, y), n: k.length };
 }
+// Vanliga sätt en pil kan sitta på, när den första sökningen bara hittade vingen
+const STANCES = [
+  [0, -0.15],
+  [0, -0.4],
+  [-0.2, -0.4],
+  [0.2, -0.4],
+  [0, 0.1],
+];
 // Lutningen hos en pil med spetsen i (x, y) och vingens bakkant i (fx, fy), båda i bilden
 function leaning(G, x, y, fx, fy) {
   const t = G.toBoard(x, y).map((v) => v * RMM);
@@ -3206,8 +3215,13 @@ class Tracker {
       }
     for (const q of Q) {
       // lär bara av pilar där spetsen verkligen syntes
-      const o = q.conf > 0.7 && (q.sharp || q.sh?.used || (q.fit && q.fit.amb < 0.86)) && leaning(this.G, q.x, q.y, q.fx, q.fy);
-      if (o && Math.hypot(...o) < 0.9) this.leans.push(o);
+      const o =
+        q.conf > 0.7 &&
+        !q.redo &&
+        !this.stub(q) &&
+        (q.sharp || q.sh?.used || (q.fit && q.fit.amb < 0.86)) &&
+        leaning(this.G, q.x, q.y, q.fx, q.fy);
+      if (o && Math.hypot(...o) < 0.75) this.leans.push(o);
       if (this.leans.length > 40) this.leans.shift();
     }
     const out = Q.map((q) => this.hit(q, cr.area / s2));
@@ -3246,9 +3260,12 @@ class Tracker {
             occ[i] = 1;
           }
     if (cr.core < 0.35 * cr.area) near(cr, w, h, Math.round(5 * this.G.s));
-    const n = this.darts;
+    const n = this.darts,
+      known = this.leans;
     this.darts = J.darts;
+    if (mix) this.leans = []; // utan det som lärts in om pilarna, så att ett inlärt fel inte upprepas
     const Q = this.split(dr, cr, w, h, occ).map((q) => this.place(q));
+    this.leans = known;
     this.darts = n;
     return J.hits.map((a) => {
       const far = (b) => Math.hypot(b.x - a.x, b.y - a.y),
@@ -3398,11 +3415,35 @@ class Tracker {
     }
     return n > 25 * G.s ** 2 && a > b * 1.35 && a - b > 12 * n;
   }
+  // Hur lång pilen lästes jämfört med hur lång en pil brukar se ut just där. 0 när kameran står så rakt framför att
+  // det inte säger något.
+  span(q) {
+    const L = Math.hypot(...this.G.out(...this.G.toBoard(q.x, q.y), 140));
+    return L > 45 * this.G.s ? Math.hypot(q.x - q.fx, q.y - q.fy) / L : 0;
+  }
+  stub(q) {
+    const k = this.span(q);
+    return k > 0 && k < 0.52;
+  }
   // Oftast en pil, men kommer två tätt inpå varandra syns de först i samma mätning
   split(dr, cr, w, h, occ) {
     const s = this.G.s,
       s2 = s * s,
-      find = (M) => locateDart(dr, M, w, h, this.G, occ, this.dim, this.light, leanOf(this.leans)),
+      look = (M, lean) => locateDart(dr, M, w, h, this.G, occ, this.dim, this.light, lean),
+      find = (M) => {
+        const q = look(M, leanOf(this.leans));
+        if (!q || !this.stub(q)) return q;
+        // Bara vingen hittades, och den är inte spetsen. Sök om med andra lutningar och ta den helaste pilen.
+        let best = null;
+        for (const [x, y] of STANCES) {
+          const o = look(M, { x, y, sx: 0.2, sy: 0.2, n: x || y > -0.2 ? 1 : 0 });
+          if (!o || this.stub(o)) continue;
+          const v = o.conf - Math.abs(this.span(o) - 1) * 0.5;
+          if (!best || v > best.v) best = { v, o };
+        }
+        if (best) return { ...best.o, conf: Math.min(best.o.conf, 0.7), redo: true };
+        return { ...q, conf: Math.min(q.conf, 0.3) };
+      },
       // allt utom det som hör till pilen q
       without = (M, q) => {
         const o = M.slice(),

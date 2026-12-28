@@ -60,7 +60,7 @@ function twice(list) {
       k = d && checks.get(d.k);
     if (!k) continue;
     photos.get(d.k)?.meta.igen.push(b.x == null ? null : [b.x, b.y, b.conf].map((v) => +v.toFixed(4)));
-    const D = b.x != null && scoreAt(b.x, b.y);
+    const D = b.x != null && b.conf >= 0.4 && scoreAt(b.x, b.y);
     // rör inte en pil som någon redan svarat om eller rättat
     if (D && !k.ok && d.r && same(d, { n: d.r[0], m: d.r[1] }) && !same(D, d)) {
       k.alt = { n: D.n, m: D.m };
