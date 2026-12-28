@@ -5977,3 +5977,103 @@ dialog:not(#winner, #guide) > header {
     padding-top: 12px;
   }
 }
+
+/* loggan: maskoten badar */
+#logo {
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+  overflow: hidden;
+  margin: 0 11px 0 -1px;
+}
+#logo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: #000;
+  stroke: none;
+}
+#logo .gubbe {
+  transform-origin: 100px 130px;
+  animation: gunga 4.4s ease-in-out infinite;
+}
+#logo .ogon {
+  transform-origin: 100px 103px;
+  animation: blunda 5.2s linear infinite;
+}
+#logo .glad {
+  display: none;
+}
+#logo .v1 {
+  animation: rull1 4s linear infinite;
+}
+#logo .v2 {
+  animation: rull2 5.5s linear infinite;
+}
+#logo.skratt {
+  animation: none;
+}
+#logo.skratt .gubbe {
+  animation: hoppa 1.08s cubic-bezier(0.3, 0, 0.4, 1);
+}
+#logo.skratt .ogon {
+  display: none;
+}
+#logo.skratt .glad {
+  display: block;
+}
+@keyframes gunga {
+  0%,
+  100% {
+    transform: translateY(-2px) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(3px) rotate(4deg);
+  }
+}
+@keyframes blunda {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes rull1 {
+  to {
+    transform: translateX(-160px);
+  }
+}
+@keyframes rull2 {
+  from {
+    transform: translateX(-130px);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes hoppa {
+  0%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: translateY(26px);
+  }
+  42% {
+    transform: translateY(-20px) rotate(-9deg);
+  }
+  66% {
+    transform: translateY(18px) rotate(6deg);
+  }
+  84% {
+    transform: translateY(-5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #logo svg * {
+    animation: none !important;
+  }
+}
