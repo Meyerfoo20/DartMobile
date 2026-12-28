@@ -1226,7 +1226,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-29 a",
+const VERSION = "2026-12-29 b",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1279,10 +1279,14 @@ const Vision = {
       px = () => x.getImageData(0, 0, 24, 24).data;
     try {
       vid.pause();
-      const b = await createImageBitmap(vid, ...a, { resizeWidth: 240, resizeHeight: 240, resizeQuality: "medium" });
+      const b = await createImageBitmap(vid, ...a.map((v) => Math.round(v * dens())), {
+        resizeWidth: 240,
+        resizeHeight: 240,
+        resizeQuality: "medium",
+      });
       x.drawImage(b, 0, 0, 24, 24);
       const p = px();
-      x.drawImage(vid, ...a, 0, 0, 24, 24);
+      film(x, ...a, 0, 0, 24, 24);
       const q = px();
       let s = 0,
         t = 0,
@@ -1353,10 +1357,15 @@ const Vision = {
     await this.init();
     let img = null;
     if (a) {
-      const [x, y, cw, ch, w, h] = a;
+      const [x, y, cw, ch, w, h] = a,
+        D = dens();
       if (this.worker && this.bitmaps) {
         try {
-          const b = createImageBitmap(vid, x, y, cw, ch, { resizeWidth: w, resizeHeight: h, resizeQuality: "medium" }),
+          const b = createImageBitmap(vid, Math.round(x * D), Math.round(y * D), Math.round(cw * D), Math.round(ch * D), {
+              resizeWidth: w,
+              resizeHeight: h,
+              resizeQuality: "medium",
+            }),
             bmp = await Promise.race([b, nap(4000)]);
           if (!bmp) {
             b.then((late) => late.close()).catch(() => {});
@@ -1372,7 +1381,7 @@ const Vision = {
           work.width = w;
           work.height = h;
         }
-        wx.drawImage(vid, x, y, cw, ch, 0, 0, w, h);
+        film(wx, x, y, cw, ch, 0, 0, w, h);
         img = { data: wx.getImageData(0, 0, w, h).data, w, h };
       }
     }
@@ -1450,6 +1459,7 @@ function fail(t, short = "Kameran startade inte") {
 }
 function stopCam() {
   run++;
+  HD.reset();
   clearTimeout(timer);
   Vakt.stop();
   stream?.getTracks().forEach((t) => t.stop());
@@ -1540,7 +1550,7 @@ async function autoZoom() {
   if (!c || zoomer.own || zoomer.n > 2) return;
   const now = track.getSettings().zoom || 1,
     g = geom(),
-    want = Math.min(1200 / Math.max(g.cw, g.ch), room(), 3.5),
+    want = Math.min(1200 / Math.max(g.cw, g.ch) / dens(), room(), 3.5),
     z = Math.max(Math.min(c.min, now), Math.min(c.max, now * want)),
     f = z / now;
   if (f < (zoomer.n ? 1.25 : 1.15)) return;
@@ -1591,8 +1601,16 @@ $("torch").onclick = () => {
 };
 
 // ---------- Rikta in ----------
-const vw = () => vid.videoWidth,
-  vh = () => vid.videoHeight,
+// Allt räknas i en bild som är högst 2560 bred. Är kamerans bild skarpare tas de extra bildpunkterna med i utsnittet runt tavlan.
+const dens = () => Math.max(1, Math.max(vid.videoWidth, vid.videoHeight) / 2560),
+  dimNow = () => vid.videoWidth + "x" + vid.videoHeight,
+  // rita en del av kamerabilden
+  film = (x, a, b, w, h, ...to) => {
+    const d = dens();
+    x.drawImage(vid, a * d, b * d, w * d, h * d, ...to);
+  };
+const vw = () => Math.round(vid.videoWidth / dens()),
+  vh = () => Math.round(vid.videoHeight / dens()),
   NAMES = ["20|1", "6|10", "3|19", "11|14"];
 // Rubrik och en rad om vad du gör nu. Med betyg: hur bra mobilen står, och de fyra saker som avgör det
 function say(h, t, grade) {
@@ -1655,6 +1673,7 @@ function openCal() {
   tries = 0;
   if (!zoomer.own) zoomer.n = 0;
   placeReset();
+  HD.tried = false;
   show("calib");
   lock();
   guard();
@@ -1667,18 +1686,20 @@ async function seek() {
   const id = run;
   if ($("calib").hidden) return;
   if (vw() && !drag && !touched) {
-    const dim = vw() + "x" + vh(),
+    const dim = dimNow(),
       // hittad med säkra siffror: följ den bara, det går mycket fortare än att leta igen
       sure = pts && fine && tries < 2 && (how === "digits" || how === "tap") && !ask20,
       f = await Vision.ask(sure ? { t: "follow", pts } : { t: "find", dir20, up: Tilt.up() }, wholeFrame());
     if (id !== run || $("calib").hidden) return;
-    if (drag || touched || dim !== vw() + "x" + vh()) {
+    if (drag || touched || dim !== dimNow()) {
       if (!touched) dir20 = null;
     } else if (f) {
       tries = 0;
       ({ pts, lens, fine } = f);
       if (!sure) ((how = f.how), (ask20 = f.ask));
       await autoZoom();
+      if (id !== run || $("calib").hidden) return;
+      if (pts && !touched && (await sharpen())) return void (timer = setTimeout(seek, 100));
       if (id !== run || $("calib").hidden) return;
       if (pts && !touched) verdict();
     } else if (++tries > 4 || !pts) {
@@ -1697,7 +1718,7 @@ async function seek() {
   }
   timer = setTimeout(seek, touched ? 1500 : 600);
 }
-const geom = () => cropFor(pts, lens, vw(), vh(), 1000);
+const geom = () => cropFor(pts, lens, vw(), vh(), 1000, null, dens());
 function verdict() {
   if (how === "guess" || ask20)
     say("Stämmer siffrorna?", "Jämför de gula siffrorna med tavlans. Om de är fel: tryck på 20 på tavlan.", true);
@@ -1805,7 +1826,7 @@ function move(e) {
     r = Math.min(vw(), vh()) * 0.045;
   L.fillStyle = "#000";
   L.fillRect(0, 0, 132, 132);
-  L.drawImage(vid, p[0] - r, p[1] - r, 2 * r, 2 * r, 0, 0, 132, 132);
+  film(L, p[0] - r, p[1] - r, 2 * r, 2 * r, 0, 0, 132, 132);
   L.strokeStyle = "#fff";
   L.beginPath();
   L.moveTo(66, 40);
@@ -1879,7 +1900,7 @@ $("caldone").onclick = async () => {
   const id = ++run;
   clearTimeout(timer);
   $("caldone").disabled = true;
-  const r = await Vision.ask({ t: "start", pts, lens, w: vw(), h: vh() });
+  const r = await Vision.ask({ t: "start", pts, lens, w: vw(), h: vh(), dens: dens() });
   $("caldone").disabled = false;
   if (id !== run) return;
   if (r) ({ pts, lens } = r);
@@ -1897,7 +1918,7 @@ $("caldone").onclick = async () => {
 // Nytt utsnitt efter inriktning. Motorn räknar ut samma utsnitt på sin sida.
 function setCrop() {
   const old = crop;
-  crop = { ...geom(), dim: vw() + "x" + vh(), zoom: zoomNow() };
+  crop = { ...geom(), dim: dimNow(), zoom: zoomNow() };
   jumped(old, crop);
 }
 function aim(gen) {
@@ -1916,7 +1937,7 @@ async function reAim() {
   if (Date.now() - reTry < 1500) return null; // nyss försökt
   reTry = Date.now();
   const id = run,
-    r = await Vision.ask({ t: "reaim", up: Tilt.up(), how }, wholeFrame());
+    r = await Vision.ask({ t: "reaim", up: Tilt.up(), how, dens: dens() }, wholeFrame());
   if (id !== run || !r) return false;
   ({ pts, lens } = r);
   if (r.gen !== cam.gen) aim(r.gen);
@@ -2022,7 +2043,7 @@ function thumb() {
     oy = (200 - crop.h * k) / 2;
   x.fillStyle = "#000";
   x.fillRect(0, 0, 200, 200);
-  x.drawImage(vid, crop.x0, crop.y0, crop.cw, crop.ch, ox, oy, crop.w * k, crop.h * k);
+  film(x, crop.x0, crop.y0, crop.cw, crop.ch, ox, oy, crop.w * k, crop.h * k);
   for (let s of shots) {
     if (cam.pre) s = app(cam.pre, s[0], s[1]);
     x.strokeStyle = "#ffcb00";
@@ -2072,7 +2093,7 @@ function snap(k, r) {
       raw: r.raw.map(f),
       dir: [f(r.ax), f(r.ay)],
       lit: r.lit,
-      cam: [vw(), vh(), track?.getSettings?.().zoom || 1],
+      cam: [vid.videoWidth, vid.videoHeight, track?.getSettings?.().zoom || 1],
       crop: [crop.x0, crop.y0, crop.cw, crop.ch, crop.w, crop.h],
       k1: G0 && lens ? +lens.k1.toFixed(4) : 0,
       darts: r.darts,
@@ -2102,7 +2123,7 @@ async function loop() {
 async function watch(id, t0) {
   if (Vakt.busy) return nap(200);
   if (vw() && !document.hidden) {
-    if (vw() + "x" + vh() !== crop.dim) {
+    if (dimNow() !== crop.dim) {
       status("Riktar in kameran igen …", "");
       const ok = await reAim();
       if (id !== run) return;
@@ -2117,6 +2138,7 @@ async function watch(id, t0) {
       crop.w,
       crop.h,
     ]);
+    HD.time(performance.now() - t0);
     if (id !== run) return;
     if (!r || r.type === "none") {
       if (++silent === 8) status("Bildtolkningen stannade. Tryck här", "warn");
@@ -2182,7 +2204,7 @@ function drawCam(r) {
     o.width = Math.round(crop.w * k);
     o.height = Math.round(crop.h * k);
   }
-  x.drawImage(vid, crop.x0, crop.y0, crop.cw, crop.ch, 0, 0, o.width, o.height);
+  film(x, crop.x0, crop.y0, crop.cw, crop.ch, 0, 0, o.width, o.height);
   if (tick % 5 === 0 || !drawCam.light) {
     const d = x.getImageData(0, 0, o.width, o.height).data,
       l = [];
@@ -2223,6 +2245,7 @@ function drawCam(r) {
     row = (t, v, bad) => `<tr><th>${t}</th><td class="${bad ? "bad" : ""}">${v}</td></tr>`;
   $("camr").innerHTML =
     row("Ljus", li < 70 ? "Svagt, tänd mer" : "Bra", li < 70) +
+    row("Upplösning", HD.big() ? "4K" : `${Math.max(vid.videoWidth, vid.videoHeight)} × ${Math.min(vid.videoWidth, vid.videoHeight)}`) +
     row("Tavlans storlek i bild", crop.G.s < 1 ? "Liten, flytta närmare" : "Bra", crop.G.s < 1) +
     row("Vinkel", crop.G.tilt > 76 ? "För snett" : "Bra", crop.G.tilt > 76) +
     row("Rörelse i bild", lv <= tol ? "Stilla" : lv > crop.w * crop.h * 0.0003 ? "Mycket" : "Lite skak", lv > tol);
@@ -2262,12 +2285,12 @@ $("camtest").onclick = async () => {
     const F = [],
       blob = (c, t, q) => new Promise((ok) => c.toBlob(ok, t, q)),
       cv = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
-    const full = cv(vw(), vh());
+    const full = cv(vid.videoWidth, vid.videoHeight);
     full.getContext("2d").drawImage(vid, 0, 0);
     F.push(["hela.jpg", await blob(full, "image/jpeg", 0.95)]);
     for (let i = 0; i < 6; i++) {
       const c = cv(crop.w, crop.h);
-      c.getContext("2d").drawImage(vid, crop.x0, crop.y0, crop.cw, crop.ch, 0, 0, crop.w, crop.h);
+      film(c.getContext("2d"), crop.x0, crop.y0, crop.cw, crop.ch, 0, 0, crop.w, crop.h);
       F.push([`bild-${i + 1}.jpg`, await blob(c, "image/jpeg", 0.92)]);
       await new Promise((ok) => setTimeout(ok, 110));
     }

@@ -5,8 +5,10 @@ class Engine {
     this.full = [];
     this.gen = 0;
     this.tr = null;
+    this.dens = 1; // skarpare kamerabild än den vi räknar i, se skarpa.js
   }
   handle(m, img) {
+    if (m.dens) this.dens = m.dens;
     return this[m.t](m, img);
   }
   // Hitta tavlan i en hel kamerabild och rikta in linjerna
@@ -116,7 +118,7 @@ class Engine {
     this.pts = pts;
     this.lens = lens;
     this.size = [w, h];
-    this.crop = cropFor(pts, lens, w, h, 1000);
+    this.crop = cropFor(pts, lens, w, h, 1000, null, this.dens);
     this.tr = new Tracker(this.crop.G);
     this.tr.leans = this.leans ||= []; // hur pilarna brukar luta, gäller hela matchen
     this.tr.light = this.light ||= []; // åt vilket håll skuggorna faller, gäller så länge lampan är densamma
@@ -199,13 +201,13 @@ class Engine {
   }
   geo() {
     const B = this.base,
-      { x0, y0, cw, ch } = B.crop;
+      { x0, y0, cw, ch, k } = B.crop;
     return {
       pts: this.pts,
       lens: this.lens,
       gen: this.gen,
       mm: this.moved,
-      base: { pts: B.pts, lens: B.lens, size: B.size, crop: { x0, y0, cw, ch } },
+      base: { pts: B.pts, lens: B.lens, size: B.size, crop: { x0, y0, cw, ch, k } },
     };
   }
   // Rättningen låg långt från träffen: kolla rutnätet en gång till
@@ -304,7 +306,7 @@ class Engine {
       this.pts = pts;
       this.lens = c.lens;
       this.dim = this.size = [w, h];
-      this.crop = cropFor(pts, c.lens, w, h, 1000);
+      this.crop = cropFor(pts, c.lens, w, h, 1000, null, this.dens);
       this.tr.relocate(this.crop.G);
       this.pending = true;
     } else this.aim(pts, c.lens, w, h);

@@ -53,6 +53,7 @@ const Vakt = {
     // laddar iPhone om sidan för att minnet tar slut vet vi att en match var igång
     if (!$("play").hidden && now - (S.live || 0) > 15000) {
       S.live = now;
+      S.hdlive = HD.on;
       save();
     }
     if (track.readyState === "ended") return this.revive("stängdes av");
@@ -70,7 +71,7 @@ const Vakt = {
     if (!vw()) return false;
     try {
       this.eye ||= newCanvas(48, 48).getContext("2d", { willReadFrequently: true });
-      this.eye.drawImage(vid, vw() / 2 - 24, vh() / 2 - 24, 48, 48, 0, 0, 48, 48);
+      film(this.eye, vw() / 2 - 24, vh() / 2 - 24, 48, 48, 0, 0, 48, 48);
       const d = this.eye.getImageData(0, 0, 48, 48).data;
       let h = 0;
       for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) | 0;
@@ -99,6 +100,7 @@ const Vakt = {
       set = track.getSettings?.() || {},
       zoom = +$("zoom").value || set.zoom;
     this.tell(why);
+    if (HD.on) HD.broke();
     status("Startar om kameran …", "warn");
     if (!$("calib").hidden) say("Startar om kameran", "Vänta några sekunder.");
     // räcker det att trycka igång videon?
@@ -165,7 +167,7 @@ const Vakt = {
     Vision.drop();
     await Vision.init();
     if (stream && crop && pts) {
-      const r = await Vision.ask({ t: "start", pts, lens, w: vw(), h: vh() });
+      const r = await Vision.ask({ t: "start", pts, lens, w: vw(), h: vh(), dens: dens() });
       if (r && crop) {
         if (cam.darts > 0) {
           this.rebased = true;
@@ -180,9 +182,7 @@ const Vakt = {
 };
 // Öppna bakkameran. id: samma kamera som förut
 function openLens(id) {
-  const video = { width: { ideal: 2560 }, height: { ideal: 1440 } };
-  // färre bilder i sekunden gör iPhone svalare. Räkningen hinner ändå bara med nio.
-  if (IOS) video.frameRate = { ideal: 20 };
+  const video = HD.want();
   const open = (v) => navigator.mediaDevices.getUserMedia({ audio: false, video: { ...video, ...v } }),
     any = () => open({ facingMode: { ideal: "environment" } });
   return id ? open({ deviceId: { exact: id } }).catch((e) => (e.name === "OverconstrainedError" ? any() : Promise.reject(e))) : any();

@@ -96,12 +96,13 @@ const Nara = { fails: 0, lost: 0, moves: 0, tip: 0, due: 0 };
 const zoomNow = () => track?.getSettings?.().zoom || 1;
 async function rezoom() {
   const c = track?.getCapabilities?.().zoom;
-  if (!c || zoomer.own || Nara.fails > 2 || !crop || !pts) return;
+  if (!crop || !pts) return;
+  if (!c || zoomer.own || Nara.fails > 2) return sharpenNow();
   const now = zoomNow(),
     // lite marginal åt sidorna, så att en liten knuff inte flyttar tavlan ur bild
-    z = Math.max(c.min, Math.min(c.max, now * Math.min(1200 / Math.max(crop.cw, crop.ch), room() * 0.9, 3.5))),
+    z = Math.max(c.min, Math.min(c.max, now * Math.min(1200 / Math.max(crop.cw, crop.ch) / dens(), room() * 0.9, 3.5))),
     f = z / now;
-  if (f < 1.3) return;
+  if (f < 1.3) return sharpenNow();
   const id = run,
     mid = [vw() / 2, vh() / 2],
     goal = pts.map((p) => p.map((v, i) => mid[i] + (v - mid[i]) * f));
@@ -114,7 +115,7 @@ async function rezoom() {
       const r = await Vision.ask({ t: "follow", pts: goal, zoomed: true }, wholeFrame());
       if (id !== run) return;
       if (!r) continue;
-      const g = await Vision.ask({ t: "start", pts: r.pts, lens: r.lens, w: vw(), h: vh() });
+      const g = await Vision.ask({ t: "start", pts: r.pts, lens: r.lens, w: vw(), h: vh(), dens: dens() });
       if (id !== run) return;
       ({ pts, lens } = g || r);
       aim(g?.gen);
@@ -128,6 +129,13 @@ async function rezoom() {
   await Vision.ask({ t: "fresh" });
   reTry = 0;
   await reAim();
+}
+// Går det inte att zooma mer men tavlan är liten: ta till 4K. Måtten ändras, så slingan riktar in sig själv igen.
+async function sharpenNow() {
+  if (crop.G.s >= HD.below || !HD.can()) return;
+  status("Skärper bilden, vänta …", "warn");
+  await HD.up();
+  reTry = 0;
 }
 // Tavlan syns inte längre: zooma ut och leta där
 async function zoomOut(now) {

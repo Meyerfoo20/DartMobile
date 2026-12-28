@@ -1164,7 +1164,8 @@ function reach(Hm, G, m, long) {
   return [x0 - m, y0 - m, x1 + m, y1 + m];
 }
 // Vilken del av kamerabilden som behövs
-function cropFor(P, lens, W, H, max, same) {
+// dens: hur många riktiga bildpunkter kameran har per bildpunkt i W och H
+function cropFor(P, lens, W, H, max, same, dens = 1) {
   const Hm = homography(CAL, P);
   let [x0, y0, x1, y1] = reach(Hm, makeGeom(Hm, W, H, W / 2, H / 2), S0(P) * 0.06, 165);
   x0 = Math.max(0, Math.floor(x0));
@@ -1173,7 +1174,7 @@ function cropFor(P, lens, W, H, max, same) {
   y1 = Math.min(H, Math.ceil(y1));
   // same: behåll exakt samma utsnitt som förut
   if (same) ((x0 = same.x0), (y0 = same.y0), (x1 = x0 + same.cw), (y1 = y0 + same.ch));
-  const k = Math.min(1, max / Math.max(x1 - x0, y1 - y0)),
+  const k = same?.k || Math.min(dens, max / Math.max(x1 - x0, y1 - y0)),
     w = Math.round((x1 - x0) * k),
     h = Math.round((y1 - y0) * k);
   return {

@@ -384,7 +384,7 @@ const Net = {
     x.beginPath();
     for (const p of P) x.lineTo(p[0] * k, p[1] * k);
     x.clip();
-    x.drawImage(vid, crop.x0 + x0 * q, crop.y0 + y0 * q, (x1 - x0) * q, (y1 - y0) * q, x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k);
+    film(x, crop.x0 + x0 * q, crop.y0 + y0 * q, (x1 - x0) * q, (y1 - y0) * q, x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k);
     const b = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.74));
     if (b) this.send({ t: "bild", k: d.k, b: await b.arrayBuffer() });
   },

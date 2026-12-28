@@ -29,7 +29,7 @@ function below(G) {
 // Hur mycket tavlan har rört sig i bilden sedan förra gången, jämfört med sin egen storlek
 function sway() {
   const z = zoomNow(),
-    dim = vw() + "x" + vh(),
+    dim = dimNow(),
     a = Plats.last;
   Plats.last = { pts: pts.map((p) => [...p]), z, dim, t: Date.now() };
   if (!a || a.z !== z || a.dim !== dim || Date.now() - a.t > 4000) return;
@@ -42,7 +42,8 @@ function place() {
   const G = geom().G,
     safe = !(how === "guess" || ask20), // vet vi var 20 sitter vet vi också vad som är ned
     under = safe ? along(P_UNDER, below(G)) : 1,
-    size = along(P_SIZE, G.s),
+    // bildpunkterna i 4K är lite mjukare än i den vanliga bilden
+    size = along(P_SIZE, G.s / dens() ** 0.3),
     cut = cutOff();
   sway();
   const parts = {
