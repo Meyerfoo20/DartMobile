@@ -1,14 +1,14 @@
 /* ===== Grund ===== */
 @font-face {
   font-family: Anybody;
-  src: url(font/anybody.woff2) format("woff2");
+  src: url(font/anybody.woff2?2) format("woff2");
   font-weight: 100 900;
   font-stretch: 50% 150%;
   font-display: swap;
 }
 @font-face {
   font-family: "Familjen Grotesk";
-  src: url(font/familjen-grotesk.woff2) format("woff2");
+  src: url(font/familjen-grotesk.woff2?2) format("woff2");
   font-weight: 400 700;
   font-display: swap;
 }
@@ -285,7 +285,7 @@ button.go {
 #head {
   display: flex;
   align-items: center;
-  padding: max(2px, env(safe-area-inset-top, 0px)) 4px 2px 18px;
+  padding: max(2px, env(safe-area-inset-top, 0px)) 4px 2px var(--k);
 }
 #head h1 {
   flex: 1;
@@ -305,7 +305,7 @@ button.go {
   background: var(--c);
   color: var(--i);
   text-align: left;
-  padding: 16px 18px;
+  padding: 16px var(--k);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -425,7 +425,7 @@ button.go {
   align-items: center;
   gap: 4px;
   min-height: 116px;
-  padding: max(24px, env(safe-area-inset-top, 0px)) 18px 16px;
+  padding: max(24px, env(safe-area-inset-top, 0px)) var(--k) 16px;
   background: var(--c);
   color: var(--i);
 }
@@ -451,7 +451,7 @@ button.go {
 /* Välj spel */
 #gl h3 {
   margin: 0;
-  padding: 24px 18px 8px;
+  padding: 24px var(--k) 8px;
   font-size: 22px;
 }
 .games button {
@@ -460,7 +460,7 @@ button.go {
   align-items: center;
   gap: 18px;
   min-height: 104px;
-  padding: 12px 18px;
+  padding: 12px var(--k);
   border-radius: 0;
   background: none;
   text-align: left;
@@ -512,7 +512,7 @@ button.go {
   background: #fff;
   color: #000;
   text-align: left;
-  padding: 24px 18px;
+  padding: 24px var(--k);
 }
 #onroom b,
 #onnew b {
@@ -541,7 +541,7 @@ button.go {
   display: none;
 }
 #onjoin {
-  padding: 22px 18px 8px;
+  padding: 22px var(--k) 8px;
 }
 #onjoin label {
   font: 800 22px/1.1 var(--num);
@@ -566,13 +566,13 @@ button.go {
   color: #5c5c5c;
 }
 #v-online .tips {
-  padding: 14px 18px 24px 38px;
+  padding: 14px var(--k) 24px 38px;
   color: var(--dim);
 }
 #codebox {
   background: var(--c);
   color: var(--i);
-  padding: max(4px, env(safe-area-inset-top, 0px)) 18px 16px;
+  padding: max(4px, env(safe-area-inset-top, 0px)) var(--k) 16px;
 }
 #codebox .back {
   margin: 4px 0 0 -14px;
@@ -622,7 +622,7 @@ button.go {
   overflow: hidden;
   background: var(--c);
   color: var(--i);
-  padding: max(4px, env(safe-area-inset-top, 0px)) 18px 18px;
+  padding: max(4px, env(safe-area-inset-top, 0px)) var(--k) var(--k);
   display: grid;
   justify-items: start;
 }
@@ -724,7 +724,7 @@ button.go {
 }
 #lteam h3 {
   margin: 0;
-  padding: 4px 18px 10px;
+  padding: 4px var(--k) 10px;
   font-size: 22px;
 }
 .at-paused #lteam h3 {
@@ -754,7 +754,7 @@ button.go {
   justify-content: center;
   align-items: flex-start;
   gap: 6px;
-  padding: 8px 18px;
+  padding: 8px var(--k);
   overflow: hidden;
 }
 .n1 .pc {
@@ -1792,7 +1792,7 @@ dialog > .row {
 /* Turnering */
 #cup {
   max-width: 720px;
-  padding-inline: 18px;
+  padding-inline: var(--k);
   height: 100dvh;
   max-height: none;
   margin: auto;
@@ -1800,7 +1800,7 @@ dialog > .row {
   background: #000;
 }
 #cuptab {
-  padding: 0 18px 18px;
+  padding: 0 var(--k) var(--k);
 }
 #cupb h3 {
   font-size: 22px;
@@ -1894,12 +1894,12 @@ dialog > .row {
 }
 .cvs,
 .cwin {
-  margin: 0 -18px;
+  margin: 0 calc(-1 * var(--k));
 }
 .cvs div {
   background: var(--c);
   color: var(--i);
-  padding: 24px 18px;
+  padding: 24px var(--k);
 }
 .cvs b,
 .cwin b {
@@ -1909,7 +1909,7 @@ dialog > .row {
   white-space: nowrap;
 }
 #cupb > .acts {
-  margin: 0 -18px 28px;
+  margin: 0 calc(-1 * var(--k)) 28px;
 }
 #cupb > .acts button:only-child {
   grid-column: 1/-1;
@@ -2002,7 +2002,7 @@ dialog > .row {
 }
 .cm.bye small {
   display: block;
-  padding: 4px 8px 6px 18px;
+  padding: 4px 8px 6px var(--k);
   color: var(--dim);
   font-size: 14px;
 }
@@ -2388,15 +2388,15 @@ dialog > .row {
 
 /* ===== Statistiken ===== */
 #stb {
-  padding: 0 18px 24px;
+  padding: 0 var(--k) 24px;
   max-width: 720px;
   margin: auto;
 }
 #stats .chips {
   flex-wrap: nowrap;
   overflow-x: auto;
-  margin: 0 -18px 10px;
-  padding: 4px 18px;
+  margin: 0 calc(-1 * var(--k)) 10px;
+  padding: 4px var(--k);
 }
 .chips button {
   flex: none;
@@ -2411,8 +2411,8 @@ dialog > .row {
   gap: 16px;
   background: var(--c);
   color: var(--i);
-  margin: 14px -18px 0;
-  padding: 26px 18px;
+  margin: 14px calc(-1 * var(--k)) 0;
+  padding: 26px var(--k);
 }
 .hero b {
   font: 900 92px/0.76 var(--num);
@@ -2598,7 +2598,7 @@ dialog > .row {
     grid-area: 1/2/3/3;
   }
   #lrules {
-    padding: 20px 18px;
+    padding: 20px var(--k);
   }
   #cuptab {
     max-width: 760px;
@@ -3281,7 +3281,7 @@ dialog > .row {
 }
 #v-more > * {
   width: auto;
-  margin-inline: max(18px, 50% - 302px) !important;
+  margin-inline: max(var(--k), 50% - 302px) !important;
 }
 #v-more > .ph {
   margin-inline: 0 !important;
@@ -3335,7 +3335,7 @@ dialog > .row {
   color: var(--mjuk);
 }
 #v-more #ver {
-  padding: 18px 4px;
+  padding: var(--k) 4px;
   color: var(--mjuk);
   font-size: 13px;
 }
@@ -3391,7 +3391,7 @@ dialog > .row {
   gap: 18px;
   width: 100%;
   min-height: 92px;
-  padding: 12px 18px;
+  padding: 12px var(--k);
   border: 0;
   border-bottom: 1px solid #2c2c2c;
   border-radius: 0;
@@ -3428,7 +3428,7 @@ dialog > .row {
   margin-inline: 0;
 }
 #v-more #ver {
-  padding: 18px;
+  padding: var(--k);
   text-align: left;
   font-size: 13px;
 }
@@ -3648,14 +3648,14 @@ dialog > .row {
   padding: 0 10px calc(10px + var(--safe));
   display: grid;
   gap: 7px;
-  --k: clamp(44px, 7.6dvh, 66px);
+  --key: clamp(44px, 7.6dvh, 66px);
 }
 #bar {
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr) 48px 112px;
   align-items: center;
   gap: 2px;
-  height: calc(var(--k) + 8px);
+  height: calc(var(--key) + 8px);
   padding: 4px;
   border-radius: 10px;
   background: #000;
@@ -3694,7 +3694,7 @@ dialog > .row {
 #keys {
   display: grid;
   grid-template-columns: 0.82fr 1fr 1fr 1fr 0.82fr;
-  grid-auto-rows: var(--k);
+  grid-auto-rows: var(--key);
   gap: 6px;
 }
 #keys button {
@@ -3918,7 +3918,7 @@ dialog > .row {
     gap: 4px;
   }
   #pad {
-    --k: 40px;
+    --key: 40px;
     gap: 5px;
   }
   #keys {
@@ -3955,7 +3955,7 @@ dialog > .row {
     grid-template-areas: "top pad" "panels pad" "darts pad";
   }
   #pad {
-    --k: calc((100dvh - 70px) / 5);
+    --key: calc((100dvh - 70px) / 5);
     align-content: center;
     padding-top: 8px;
   }
@@ -4058,7 +4058,7 @@ dialog > .row {
 }
 @media (max-height: 540px) and (orientation: portrait) {
   #pad {
-    --k: 35px;
+    --key: 35px;
   }
   .pins #panels,
   .pad #panels {
@@ -4198,7 +4198,7 @@ h4,
   align-content: center;
   justify-items: start;
   min-height: 128px;
-  padding: 16px 18px;
+  padding: 16px var(--k);
   background: var(--c);
   color: var(--i);
 }
@@ -4248,7 +4248,7 @@ h4,
   z-index: 1;
   margin-top: 14px;
   min-height: 46px;
-  padding-inline: 18px;
+  padding-inline: var(--k);
   font-size: 16px;
   background: rgba(0, 0, 0, 0.2);
   color: inherit;
@@ -4284,10 +4284,10 @@ h4,
   color: #fff;
 }
 #gl h3 {
-  padding: 24px 18px 10px;
+  padding: 24px var(--k) 10px;
 }
 #lteam h3 {
-  padding: 10px 18px 12px;
+  padding: 10px var(--k) 12px;
 }
 #cupb h3,
 #stb h3 {
@@ -4311,7 +4311,7 @@ h4,
 .games button,
 #v-more .rad button {
   min-height: 96px;
-  padding: 12px 18px;
+  padding: 12px var(--k);
   gap: 18px;
 }
 .games .gp {
@@ -4347,18 +4347,18 @@ h4,
 }
 .list {
   gap: 0;
-  margin: 0 -16px;
+  margin: 0 calc(-1 * var(--k));
 }
 .list button {
   min-height: 66px;
-  padding: 12px 18px;
+  padding: 12px var(--k);
   font-size: 19px;
 }
 .list small {
   display: block;
 }
 .ml {
-  margin: 0 -18px;
+  margin: 0 calc(-1 * var(--k));
 }
 .ml div {
   align-items: center;
@@ -4366,7 +4366,7 @@ h4,
 }
 .ml [data-open] {
   min-height: 74px;
-  padding: 10px 0 10px 18px;
+  padding: 10px 0 10px var(--k);
   background: none;
 }
 .ml b {
@@ -4435,7 +4435,7 @@ h4,
   font-size: 14px;
 }
 #cupb > .acts {
-  margin: 0 -18px 22px;
+  margin: 0 calc(-1 * var(--k)) 22px;
   padding: 12px;
 }
 #cupb > .acts button:only-child {
@@ -4461,10 +4461,10 @@ h4,
   font-size: 17px;
 }
 #codebox {
-  padding: 16px 18px;
+  padding: 16px var(--k);
 }
 #codebox:has(#codeb[hidden]) {
-  padding: 14px 18px;
+  padding: 14px var(--k);
 }
 
 /* Spelarna: likadana rader i match, turnering och online */
@@ -4485,12 +4485,12 @@ h4,
 }
 .cps {
   gap: 0;
-  margin: 0 -18px;
+  margin: 0 calc(-1 * var(--k));
 }
 .cps button {
   min-height: 64px;
   border-radius: 0;
-  padding: 6px 14px 6px 18px;
+  padding: 6px 14px 6px var(--k);
 }
 .cps b {
   font-size: 21px;
@@ -4500,10 +4500,10 @@ h4,
   margin-top: 12px;
 }
 .cvs div {
-  padding: 20px 18px;
+  padding: 20px var(--k);
 }
 .cwin {
-  padding: 26px 18px;
+  padding: 26px var(--k);
 }
 .cm {
   border-radius: 10px;
@@ -4519,9 +4519,9 @@ dialog:not(#winner, #guide) > header {
   position: sticky;
   top: 0;
   z-index: 3;
-  margin: 0 -16px 14px;
+  margin: 0 calc(-1 * var(--k)) 14px;
   min-height: 68px;
-  padding: 8px 6px 8px 18px;
+  padding: 8px 6px 8px var(--k);
   background: var(--sc);
   color: var(--si);
 }
@@ -4545,7 +4545,7 @@ dialog header h2 {
   padding-bottom: var(--safe);
 }
 #sp > p {
-  margin: 14px 0 18px;
+  margin: 14px 0 var(--k);
 }
 #says .sw {
   padding-left: 16px;
@@ -4558,11 +4558,11 @@ dialog header h2 {
 }
 #hl {
   gap: 0;
-  margin: 12px -16px 0;
+  margin: 12px calc(-1 * var(--k)) 0;
 }
 #hl div {
   border-radius: 0;
-  padding: 10px 12px 10px 18px;
+  padding: 10px 12px 10px var(--k);
   min-height: 68px;
 }
 #hist {
@@ -4581,8 +4581,8 @@ dialog header h2 {
 .gu:has(#gux) h2 {
   order: -1;
   align-self: stretch;
-  margin: 0 -16px 16px;
-  padding: 18px 18px;
+  margin: 0 calc(-1 * var(--k)) 16px;
+  padding: var(--k) var(--k);
   background: #f2f2f2;
   color: #000;
   font: 900 28px/1 var(--num);
@@ -4630,7 +4630,7 @@ dialog header h2 {
   }
   .gu h2,
   .gu:has(#gux) h2 {
-    padding: 12px 18px;
+    padding: 12px var(--k);
     font-size: 23px;
     margin-bottom: 10px;
   }
@@ -4649,7 +4649,7 @@ dialog header h2 {
   .gu:has(#gux) h2 {
     grid-column: 1 / -1;
     order: 0;
-    margin: 0 -16px 10px;
+    margin: 0 calc(-1 * var(--k)) 10px;
   }
   .gua,
   .gucam.klar {
@@ -4699,12 +4699,12 @@ dialog header h2 {
   margin: 0 !important;
 }
 .gu {
-  margin: 0 -16px;
+  margin: 0 calc(-1 * var(--k));
   padding: 0 16px;
 }
 #calib .bar h2 {
   margin: -16px -16px 4px;
-  padding: 16px 18px;
+  padding: 16px var(--k);
   background: #f2f2f2;
   color: #000;
 }
@@ -4724,7 +4724,7 @@ dialog header h2 {
   }
   #calib .bar h2 {
     font-size: 22px;
-    padding: 12px 18px;
+    padding: 12px var(--k);
   }
 }
 .pc {
@@ -4735,5 +4735,580 @@ dialog header h2 {
   .gu h2,
   .gu:has(#gux) h2 {
     margin-inline: 0;
+  }
+}
+
+/* =====================================================================
+   Allt i linje: en sidkant (--k), hela bilder på samma plats, text mitt i sin rad
+   ===================================================================== */
+:root {
+  --k: 16px;
+  --bild: 84px;
+}
+@media (max-width: 350px) {
+  :root {
+    --k: 12px;
+  }
+}
+
+/* Sidkanten, överallt samma */
+#head {
+  padding-inline: var(--k) calc(var(--k) - 13px);
+}
+#logo {
+  margin: 0 10px 0 -2px;
+}
+#back {
+  width: 48px;
+  margin: 0 2px 0 -17px;
+}
+#head h1 {
+  line-height: 1;
+}
+#top {
+  padding-right: calc(var(--k) - 16px);
+}
+#stat {
+  padding-left: var(--k);
+}
+#menub {
+  padding-inline: 16px;
+}
+#lrules {
+  padding: 16px var(--k);
+  gap: 10px;
+}
+#lrules p {
+  padding: 0;
+}
+#lteam h3,
+#gl h3 {
+  padding-inline: var(--k);
+}
+#whot {
+  margin: 16px var(--k) 12px;
+}
+#addrow,
+#startbar,
+#cupb > .acts {
+  padding: 12px var(--k);
+}
+#startbar {
+  padding-bottom: calc(12px + var(--safe));
+}
+.snabb {
+  padding: 0 var(--k) var(--k);
+}
+.pn,
+.pn.cur {
+  padding-inline: var(--k);
+}
+#darts {
+  padding: 10px var(--k) 8px;
+}
+#pins,
+#pad {
+  padding-inline: var(--k);
+}
+#btm {
+  padding: 8px var(--k) calc(12px + var(--safe));
+}
+#quick {
+  inset: auto var(--k) 0;
+}
+#thumb {
+  left: var(--k);
+}
+#farpic {
+  right: var(--k);
+}
+.say {
+  padding: 0;
+}
+.err,
+#netbar {
+  padding-inline: var(--k);
+}
+#winner {
+  padding-inline: var(--k);
+}
+dialog:not(#winner) {
+  padding-inline: var(--k);
+}
+dialog:not(#winner, #guide) > header {
+  margin-inline: calc(-1 * var(--k));
+  padding: 0 calc(var(--k) - 13px) 0 var(--k);
+  min-height: 64px;
+}
+dialog header {
+  gap: 0;
+  margin-right: calc(var(--k) - 29px);
+}
+#guide header {
+  margin: 0 -13px 0 0;
+}
+.list button {
+  padding-inline: var(--k);
+}
+#hl div {
+  padding: 10px var(--k);
+}
+.gu {
+  margin-inline: calc(-1 * var(--k));
+  padding-inline: var(--k);
+}
+.gu h2,
+.gu:has(#gux) h2 {
+  margin-inline: calc(-1 * var(--k));
+  padding-inline: var(--k);
+}
+#calib .bar {
+  padding-inline: var(--k);
+}
+#calib .bar h2 {
+  margin-inline: calc(-1 * var(--k));
+  padding-inline: var(--k);
+}
+#calback {
+  left: calc(var(--k) - 13px);
+  background: none;
+}
+#calhelp {
+  right: var(--k);
+}
+.ml [data-del] {
+  min-width: calc(20px + 2 * var(--k));
+  padding: 0;
+}
+#v-online .tips {
+  padding: 16px var(--k) 24px calc(var(--k) + 18px);
+}
+#onjoin {
+  padding: 22px var(--k) 8px;
+}
+#cuptab,
+#stb {
+  padding-inline: var(--k);
+}
+
+/* Texten ligger mitt i sin rad, utan knuffar */
+.pc {
+  padding-block: 0;
+  gap: 9px;
+}
+.pn.cur .big {
+  padding-top: 0;
+}
+.pill b,
+.legs,
+#lteam h3 small,
+#cupb h3 small {
+  vertical-align: baseline;
+}
+.pill span {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  line-height: 1;
+}
+#addrow button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#addrow button::before {
+  margin: 0;
+  font:
+    700 22px/1 "Familjen Grotesk",
+    sans-serif;
+  vertical-align: 0;
+}
+#btm button,
+.snabb button,
+#startbar .acts button,
+.seg button,
+.chips button,
+dialog .go {
+  line-height: 1.15;
+}
+.pn {
+  align-items: center;
+}
+.pn h2,
+.pn .mk,
+.pn .av,
+.pn .big {
+  line-height: 1;
+}
+.pn .mk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  line-height: 1;
+}
+.dt small {
+  margin: 0;
+}
+#sum {
+  gap: 5px;
+}
+#sum b,
+#sum small {
+  line-height: 1;
+}
+#nums b {
+  line-height: 1;
+}
+.hero {
+  align-items: center;
+}
+.hero b {
+  line-height: 0.8;
+}
+#lteam h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+#lteam h3 small,
+#cupb h3 small {
+  margin: 0;
+}
+#cupb h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+/* Bilderna: hela, lika stora, på samma avstånd från kanten */
+.ph .art,
+#gpic {
+  right: var(--k);
+  top: 50%;
+  width: var(--bild);
+  height: var(--bild);
+  transform: translateY(-50%);
+}
+.ph .art svg,
+#gpic .gp {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+.ph .a0 svg,
+.tile[data-id="play"] .art svg,
+.pc .flight,
+.cwin .flight {
+  transform: rotate(-32deg) scale(0.7) translate(23%, 0);
+}
+.ph .art .cp,
+.ph .art .np {
+  padding: 9px;
+}
+#gpic {
+  width: 104px;
+  height: 104px;
+}
+.ph h2 {
+  max-width: calc(100% - var(--bild) - 12px);
+}
+#gsub {
+  max-width: calc(100% - 122px);
+}
+.tile {
+  padding: var(--k);
+}
+.tile .art,
+.half .art,
+.tile[data-id] .art {
+  right: var(--k);
+  top: 50%;
+  width: min(38%, 150px);
+  height: auto;
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+}
+.tile .art svg,
+.tile[data-id="on"] .art svg,
+.tile[data-id="bot"] .art svg,
+.tile[data-id="train"] .art svg {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+.tile.half .art {
+  top: var(--k);
+  width: 58px;
+  transform: none;
+}
+.tile.half .art .cp,
+.tile.half .art .np {
+  padding: 4px;
+  transform: none;
+}
+.tile[data-id="play"] {
+  justify-content: center;
+}
+.tile[data-id="on"] {
+  justify-content: center;
+}
+.tile[data-id="on"] .art {
+  width: min(24%, 104px);
+}
+.tile small {
+  max-width: 58%;
+  line-height: 1.25;
+}
+.tile b {
+  line-height: 1;
+}
+.pc .flight {
+  right: var(--k);
+  top: calc(50% - 30px);
+  width: 60px;
+  height: 60px;
+  max-width: none;
+}
+.cwin .flight {
+  right: var(--k);
+  top: calc(50% - 38px);
+  bottom: auto;
+  width: 76px;
+}
+.tile .gp,
+.ph .gp,
+#gpic .gp {
+  overflow: visible;
+}
+#v-more .rad svg {
+  width: 70px;
+  height: 32px;
+}
+.games button,
+#v-more .rad button {
+  padding-inline: var(--k);
+  gap: 16px;
+}
+
+@media (max-height: 640px) {
+  :root {
+    --bild: 64px;
+  }
+  .tile.half .art {
+    width: 44px;
+  }
+  .pc .flight {
+    top: calc(50% - 26px);
+    width: 52px;
+    height: 52px;
+  }
+  .games .gp,
+  #v-more .rad svg {
+    width: 58px;
+  }
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  :root {
+    --bild: 52px;
+  }
+  .tile[data-id="play"],
+  .tile[data-id="on"] {
+    justify-content: flex-end;
+  }
+  .tile[data-id="play"] .art,
+  .tile[data-id="on"] .art {
+    top: var(--k);
+    width: 58px;
+    transform: none;
+  }
+  .tile[data-id="play"] small {
+    max-width: none;
+  }
+  .gu {
+    margin: 0;
+    padding: 0;
+  }
+  .gu h2,
+  .gu:has(#gux) h2 {
+    margin-inline: 0;
+  }
+  #tiles.kvick .snabb {
+    padding: 10px var(--k);
+  }
+}
+@media (min-width: 900px) and (min-height: 621px) {
+  .tile[data-id="play"] .art {
+    width: 190px;
+    right: var(--k);
+  }
+  .tile[data-id="on"] .art {
+    width: 130px;
+  }
+}
+
+/* Startsidans små rutor: text på en rad, bild i hörnet */
+.tile.half small {
+  max-width: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+.ph .a0 svg,
+.tile[data-id="play"] .art svg,
+.pc .flight,
+.cwin .flight {
+  transform: translate(1%, 9%) rotate(-32deg) scale(0.7) translate(17%, 0);
+}
+.ph .art .cp,
+.ph .art .np {
+  width: 80%;
+  height: 80%;
+  padding: 0;
+  margin: 10% 0 0 20%;
+}
+.tile.half .art .cp,
+.tile.half .art .np {
+  width: 84%;
+  height: 84%;
+  padding: 0;
+  margin: 0 0 0 16%;
+}
+
+/* Matchen: allt ligger i samma fem kolumner */
+.pn .lr {
+  grid-column: 3;
+}
+.pn .big {
+  grid-column: 4;
+}
+.pn.cur .big {
+  grid-column: 1 / -1;
+}
+.pn.cur .lr {
+  grid-column: 4;
+}
+.pn.cur .av {
+  text-align: right;
+}
+.pn.cur:not(:has(.lr:not([hidden]))) .av {
+  grid-column: 3 / 5;
+}
+#darts {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) calc((100% - 24px) / 5);
+  gap: 6px;
+}
+.pins #btm {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.pins #btm button {
+  grid-column: span 1;
+  width: 100%;
+}
+.pins #btm #camb {
+  grid-column: span 2;
+}
+.pins #btm:has(#tosum[hidden]) #miss {
+  grid-column: span 2;
+}
+.pins #btm #next.hot {
+  grid-column: span 3;
+}
+.pins #btm:has(#next.hot) #camb {
+  grid-column: span 1;
+}
+.pins #btm:has(#camb[hidden]) #miss {
+  grid-column: span 3;
+}
+.pins #btm:has(#camb[hidden]):has(#next.hot) #next.hot {
+  grid-column: span 4;
+}
+.pins #btm:has(#camb[hidden]):not(:has(#tosum[hidden])) #miss {
+  grid-column: span 3;
+}
+.pins #btm:has(#camb[hidden]):has(#tosum[hidden]) #miss {
+  grid-column: span 4;
+}
+#btm {
+  gap: 6px;
+}
+#keys,
+#bar {
+  grid-template-columns: 0.82fr 1fr 1fr 1fr 0.82fr;
+  gap: 6px;
+}
+#bar {
+  padding: 0;
+  height: calc(var(--key) + 4px);
+  overflow: hidden;
+}
+#todart {
+  grid-area: 1 / 1;
+}
+#val {
+  grid-area: 1 / 2 / 2 / 4;
+  padding-right: 36px;
+}
+#del {
+  grid-area: 1 / 3;
+  justify-self: end;
+  width: 44px !important;
+}
+#ok {
+  grid-area: 1 / 4 / 2 / 6;
+  height: 100%;
+  border-radius: 10px;
+}
+#guh {
+  margin-top: 12px;
+}
+@media (max-height: 640px) and (orientation: portrait) {
+  .pins #btm {
+    gap: 4px;
+  }
+  #darts {
+    gap: 4px;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) calc((100% - 16px) / 5);
+  }
+}
+@media (max-width: 360px) {
+  #bar {
+    grid-template-columns: 0.82fr 1fr 1fr 1fr 0.82fr;
+  }
+  .pins #btm button {
+    font-size: 14px;
+    padding: 4px 2px;
+  }
+}
+@media (orientation: landscape) and (max-height: 620px) {
+}
+
+.tile[data-id="play"] .art svg {
+  transform: translate(-3%, 9%) rotate(-32deg) scale(0.7) translate(17%, 0);
+}
+#val.none {
+  padding-right: 0;
+}
+#val.none ~ #del {
+  visibility: hidden;
+}
+@media (max-height: 700px) {
+  .tile.half .art {
+    width: 40px;
   }
 }

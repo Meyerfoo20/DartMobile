@@ -561,7 +561,7 @@ function sizes() {
       say = e.querySelector(".tell").textContent;
     fit(e.querySelector("h2"), now ? W * 0.5 : W * 0.3, now ? Math.min(22, H * 0.13) : 15, 92, 66);
     const big = e.querySelector(".big");
-    if (now) fit(big, W - 28, H - Math.min(26, H * 0.13) - (H > 170 ? 62 : H < 90 ? 34 : 44) - (say ? 44 : 0), 150, 58, wideOf(big));
+    if (now) fit(big, W - 32, H - Math.min(26, H * 0.13) - (H > 170 ? 62 : H < 90 ? 34 : 44) - (say ? 44 : 0), 150, 58, wideOf(big));
     else fit(big, W * 0.26, Math.min(26, band * 0.5), 100, 58, wideOf(big));
   }
 }
@@ -1205,7 +1205,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-28 m",
+const VERSION = "2026-12-28 n",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {

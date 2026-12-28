@@ -118,12 +118,12 @@ $("setup").addEventListener("click", (e) => e.target.closest(".back") && back())
 // Bilden på rutan Mot datorn: tre pilar tätt på trippel 20
 const BOT_PIC = `<svg class="gp" viewBox="-102 -102 204 204" aria-hidden="true"><circle r="100"/><path class="gr" d="${ORDER.map((_, i) => wedge(41, 61, i) + wedge(81, 100, i)).join("")}"/><path class="gl" d="${wedge(41, 61, 0)}"/><g class="hd"><circle cx="-7" cy="-56" r="8"/><circle cx="8" cy="-48" r="8"/><circle cx="30" cy="-62" r="8"/></g></svg>`,
   NET_PIC =
-    '<svg class="gp np" viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="30" width="30" height="54" rx="6"/><rect x="64" y="30" width="30" height="54" rx="6"/><path d="M21 18Q50-4 79 18"/><circle cx="21" cy="57" r="8"/><circle cx="79" cy="57" r="8"/></svg>',
+    '<svg class="gp np" viewBox="-2.5 0 100 100" aria-hidden="true"><rect x="6" y="30" width="30" height="54" rx="6"/><rect x="64" y="30" width="30" height="54" rx="6"/><path d="M21 18Q50-4 79 18"/><circle cx="21" cy="57" r="8"/><circle cx="79" cy="57" r="8"/></svg>',
   CUP_PIC =
-    '<svg class="gp cp" viewBox="0 0 100 100" aria-hidden="true"><path d="M4 10H36V38H4M4 62H36V90H4M36 24H68V76H36M68 50H100"/></svg>',
-  STAT_PIC = '<svg class="gp cp" viewBox="0 0 100 100" aria-hidden="true"><path d="M14 90V62M38 90V36M62 90V52M86 90V12"/></svg>',
+    '<svg class="gp cp" viewBox="5.5 0 100 100" aria-hidden="true"><path d="M4 10H36V38H4M4 62H36V90H4M36 24H68V76H36M68 50H100"/></svg>',
+  STAT_PIC = '<svg class="gp cp" viewBox="-8.5 0 100 100" aria-hidden="true"><path d="M14 90V62M38 90V36M62 90V52M86 90V12"/></svg>',
   MORE_PIC =
-    '<svg class="gp cp" viewBox="0 0 100 100" aria-hidden="true"><path d="M4 24H50M82 24H96M4 74H18M50 74H96"/><circle cx="66" cy="24" r="13"/><circle cx="34" cy="74" r="13"/></svg>';
+    '<svg class="gp cp" viewBox="1.5 0 100 100" aria-hidden="true"><path d="M4 24H50M82 24H96M4 74H18M50 74H96"/><circle cx="66" cy="24" r="13"/><circle cx="34" cy="74" r="13"/></svg>';
 const listed = (L) => (L.length > 1 ? L.slice(0, -1).join(", ") + " och " + L.at(-1) : L[0]);
 function drawHome() {
   const M = S.match,
@@ -352,7 +352,7 @@ function drawTeam(M) {
 const head = (e, W, H) => fit(e, W, H, 92, 66);
 function fitNames() {
   const W = Math.min($("setup").clientWidth, 720);
-  for (const e of $("setup").querySelectorAll("[data-big]")) if (e.offsetParent) head(e, W - (view === "cup" ? 140 : 130), 38);
+  for (const e of $("setup").querySelectorAll("[data-big]")) if (e.offsetParent) head(e, W - 32 - 96, 38);
   if (view === "games" || view === "train") for (const b of $("gl").querySelectorAll("b")) fit(b, b.parentElement.clientWidth, 21, 92, 66);
   if (view === "home") {
     const T = [...$("tiles").querySelectorAll(".tile")],
@@ -362,12 +362,12 @@ function fitNames() {
       if (!half.includes(t)) head(t, b.clientWidth * t.dataset.w, Math.min(b.clientHeight * 0.36, 76));
     }
     // de fyra små rutorna: samma storlek, den som det längsta ordet klarar
-    const fits = (t) => fit(t, t.parentElement.clientWidth - 34, Math.min(t.parentElement.clientHeight * 0.24, 34), 82, 82);
+    const fits = (t) => fit(t, t.parentElement.clientWidth - 32, Math.min(t.parentElement.clientHeight * 0.24, 34), 82, 82);
     half.forEach(fits);
     const min = Math.min(...half.map((t) => parseFloat(t.style.fontSize)));
     for (const t of half) t.style.fontSize = min + "px";
   }
-  if (!$("codebox").hidden && !$("codeb").hidden) head($("codeb"), W - 36, 62);
+  if (!$("codebox").hidden && !$("codeb").hidden) head($("codeb"), W - 32, 62);
   if (!["lobby", "paused", "room"].includes(view)) return;
   head($("gamet"), $("gblock").clientWidth - 150, 38);
   for (const b of $("players").children) {
