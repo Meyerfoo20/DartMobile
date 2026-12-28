@@ -110,8 +110,6 @@ function drawHome() {
     team = S.team === "bot" ? S.teams?.match || { names: [] } : S,
     known = team.names.filter((n) => n.trim() && !unnamed(n)),
     set = known.length > 1 && known.length === team.names.length && known.length >= (MODES[S.game]?.min || 1),
-    C = S.cup && cupWinner(S.cup) == null ? S.cup : null,
-    x = C && C.m[cupNext(C)],
     bots = S.team === "bot" ? S.bots : S.teams?.bot?.bots,
     lv = bots?.find((b) => b) || botLevel(),
     [L, T] = MODES[S.game] ? [S.modeL, 1] : [S.needL, S.needS],
@@ -126,21 +124,13 @@ function drawHome() {
           .join("")}</div><button class="go" data-id="on">Fortsätt</button><button data-id="play">Ny match</button></section>`
       : `<section class="kort snabb"><button class="rub" data-id="play"><span><b>Spela</b><small>${
           set ? `${known.length > 2 ? esc(listed(known)) : esc(known.join(" mot "))}<br>${gname(S.game)}, ${long}` : "Välj spelare och spel"
-        }</small></span><u>${set ? "Ändra" : "Välj"}</u></button>${
+        }</small></span>${set ? "<u>Ändra</u>" : ""}</button>${
           set
             ? `<button class="go" data-now="cam">Starta med kamera</button><button data-now="nocam">Räkna själv</button>`
             : `<button class="go" data-id="play">Ny match</button>`
         }</section>`) +
     tile("bot", "Mot datorn", `Snitt ${lv}`, film("robot", 183, 13)) +
-    tile("net", "Online", "Eller samma rum", pic("mobiler", 260, 246)) +
-    tile("train", "Träna", "Fem övningar", pic("traff", 260, 184)) +
-    tile(
-      "cup",
-      "Turnering",
-      x ? `${C.now ? "Pausad" : "Nästa"}: ${esc(C.P[x.a].n)} mot ${esc(C.P[x.b].n)}` : "3 till 8 spelare",
-      film("guld", 253, 15),
-    ) +
-    `<button class="kort" id="howto" data-id="guide"><img src="img/guide.webp?1" width="56" height="56" alt=""><span><b>Så ställer du mobilen</b><small>Fyra korta steg</small></span></button>`;
+    tile("net", "Online", "Eller samma rum", pic("mobiler", 260, 246));
 }
 $("tiles").onclick = (e) => {
   const { id, now } = e.target.closest("button")?.dataset || {};
@@ -162,9 +152,7 @@ function openTile(id) {
     useTeam(id === "bot" ? "bot" : "match");
     go("lobby");
   }
-  if (id === "train" || id === "cup") go(id);
   if (id === "net") go("online");
-  if (id === "guide") Guide.open();
 }
 // Uppställningen med kompisar och den mot datorn ligger kvar var för sig
 function useTeam(t) {

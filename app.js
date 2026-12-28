@@ -954,10 +954,10 @@ async function soundUI() {
   $("sayroute").disabled = !S.say.left;
   $("crowd").checked = S.crowd;
   $("music").checked = S.music;
-  for (const b of [$("snd"), $("more")]) {
-    b.querySelector("use").setAttribute("href", S.voice ? "#i-sp" : "#i-mu");
-    b.setAttribute("aria-label", S.voice ? "Ljud, speaker på" : "Ljud, speaker av");
-  }
+  $("snd")
+    .querySelector("use")
+    .setAttribute("href", S.voice ? "#i-sp" : "#i-mu");
+  $("snd").setAttribute("aria-label", S.voice ? "Ljud, speaker på" : "Ljud, speaker av");
   const own = Object.fromEntries((await Store.all("songs")).map((s) => [s.id, s.name]));
   $("songs").innerHTML = [
     ["leg", "Leg klart"],
@@ -1021,7 +1021,7 @@ const test = () => {
   Sound.say(["c180", n, "req", "n121"], "One hundred and eighty!");
 };
 $("listen2").onclick = test;
-$("snd").onclick = $("more").onclick = () => {
+$("snd").onclick = () => {
   Sound.unlock();
   soundUI();
   $("sp").showModal();
@@ -1206,7 +1206,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-28 h",
+const VERSION = "2026-12-28 i",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {

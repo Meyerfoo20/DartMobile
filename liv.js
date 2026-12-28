@@ -106,8 +106,8 @@ function scen(jump) {
     else Tunnel.clear();
   } else if (view === "home") {
     const h = $("hal").getBoundingClientRect(),
-      r = Math.min(h.height * 0.43, W * 0.32, 150);
-    q = { cy: h.top + h.height * 0.47, z: 8.6, r: h.height < 70 ? 0 : r, tall: 0.86, k: 0.8, orb: 1 };
+      r = Math.min(h.height * 0.41, W * 0.32, 150);
+    q = { cy: h.top + h.height * 0.5, z: innerHeight < W * 2.05 ? 5.4 : 8.6, r: h.height < 70 ? 0 : r, tall: 0.86, k: 0.8, orb: 1 };
   } else {
     const p = $(PAGES[view][0]),
       big = p.querySelector("[data-big]"),
