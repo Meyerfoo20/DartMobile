@@ -66,6 +66,19 @@ function back() {
           : "home",
   );
 }
+// Varje del har en färg, samma som sin ruta på startsidan: spela röd, datorn blå, träna gul, turnering grön, online rosa. Resten är vitt.
+function hue() {
+  if (view === "lobby" || view === "games") return Net.on ? 4 : S.tab === "train" ? 2 : S.team === "bot" ? 1 : 0;
+  return { train: 2, cup: 3, online: 4, room: 4 }[view] ?? 5;
+}
+// Rubriken på en sida: färgen, titeln och bilden från rutan på startsidan
+function dress(e) {
+  const f = hue(),
+    pic = f < 5 ? [flight(0), BOT_PIC, gamePic("bob"), CUP_PIC, NET_PIC][f] : view === "stats" ? STAT_PIC : MORE_PIC;
+  e.className = "ph f" + f;
+  e.querySelector(".art")?.remove();
+  e.insertAdjacentHTML("beforeend", `<div class="art a${f}" aria-hidden="true">${pic}</div>`);
+}
 function setup() {
   // En påbörjad turneringsmatch väntar på turneringens sida. En match utan kast finns inte kvar.
   if (S.match?.cup != null) {
@@ -84,9 +97,14 @@ function setup() {
   $("startbar").hidden = !["lobby", "paused", "room"].includes(view);
   $("codebox").hidden = view !== "room" && !code;
   if (code) drawCode();
+  $("back").hidden = view === "home" || NAV.includes(view);
+  document.body.dataset.f = hue();
   tint(null);
   soundUI();
   PAGES[view][1]();
+  $("gblock").className = "f" + hue();
+  const ph = $(PAGES[view][0]).querySelector(".ph");
+  if (ph) dress(ph);
   fitNames();
 }
 $("nav").onclick = (e) => {
@@ -102,7 +120,10 @@ const BOT_PIC = `<svg class="gp" viewBox="-102 -102 204 204" aria-hidden="true">
   NET_PIC =
     '<svg class="gp np" viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="30" width="30" height="54" rx="6"/><rect x="64" y="30" width="30" height="54" rx="6"/><path d="M21 18Q50-4 79 18"/><circle cx="21" cy="57" r="8"/><circle cx="79" cy="57" r="8"/></svg>',
   CUP_PIC =
-    '<svg class="gp cp" viewBox="0 0 100 100" aria-hidden="true"><path d="M4 10H36V38H4M4 62H36V90H4M36 24H68V76H36M68 50H100"/></svg>';
+    '<svg class="gp cp" viewBox="0 0 100 100" aria-hidden="true"><path d="M4 10H36V38H4M4 62H36V90H4M36 24H68V76H36M68 50H100"/></svg>',
+  STAT_PIC = '<svg class="gp cp" viewBox="0 0 100 100" aria-hidden="true"><path d="M14 90V62M38 90V36M62 90V52M86 90V12"/></svg>',
+  MORE_PIC =
+    '<svg class="gp cp" viewBox="0 0 100 100" aria-hidden="true"><path d="M4 24H50M82 24H96M4 74H18M50 74H96"/><circle cx="66" cy="24" r="13"/><circle cx="34" cy="74" r="13"/></svg>';
 const listed = (L) => (L.length > 1 ? L.slice(0, -1).join(", ") + " och " + L.at(-1) : L[0]);
 function drawHome() {
   const M = S.match,
@@ -189,10 +210,7 @@ function useTeam(t) {
 function drawList() {
   const train = view === "train",
     now = train ? S.train : S.game;
-  $("listh").className = "ph" + (train ? " f2" : "");
-  $("listh").innerHTML =
-    (train ? "" : '<button class="ic back" aria-label="Tillbaka"><svg><use href="#i-ba"/></svg></button>') +
-    `<h2 data-big>${train ? "Träna" : "Välj spel"}</h2>`;
+  $("listh").innerHTML = `<h2 data-big>${train ? "Träna" : "Välj spel"}</h2>`;
   $("gl").innerHTML = GROUPS[view]
     .map(
       ([t, L]) =>
@@ -219,7 +237,6 @@ function drawLobby(M) {
     g = M ? M.game : curGame(),
     best = train && results(past, names()[trainee()], g, g === "focus" ? S.focus : 0),
     few = !M && lineup().length < (MODES[g]?.min || 1);
-  $("gblock").className = M || !train ? "f5" : "f2";
   $("gpic").innerHTML = gamePic(g);
   $("gamet").textContent = gname(g);
   $("gsub").textContent = M
@@ -331,27 +348,33 @@ function drawTeam(M) {
     .join("");
   $("addrow").hidden = !!M || train || S.names.length >= 4;
 }
+// Alla rubriker har samma bredd på bokstäverna. Bara för långa ord trycks ihop.
+const head = (e, W, H) => fit(e, W, H, 92, 66);
 function fitNames() {
-  const W = $("setup").clientWidth;
-  for (const e of $("setup").querySelectorAll("[data-big]"))
-    if (e.offsetParent) fit(e, Math.min(W, 620) - (view === "games" || view === "online" ? 100 : 36), 54, 150, 74);
-  if (view === "games" || view === "train") for (const b of $("gl").querySelectorAll("b")) fit(b, b.parentElement.clientWidth, 21, 88, 66);
-  if (view === "home")
-    for (const b of $("tiles").querySelectorAll(".tile")) {
-      const t = b.firstElementChild,
-        w = b.clientWidth,
-        h = b.clientHeight;
-      fit(t, Math.min(w * t.dataset.w, h * 1.9), h * (t.dataset.w > 0.7 ? 0.24 : b.dataset.id === "play" ? 0.36 : 0.32), 150, 74);
+  const W = Math.min($("setup").clientWidth, 720);
+  for (const e of $("setup").querySelectorAll("[data-big]")) if (e.offsetParent) head(e, W - (view === "cup" ? 140 : 130), 38);
+  if (view === "games" || view === "train") for (const b of $("gl").querySelectorAll("b")) fit(b, b.parentElement.clientWidth, 21, 92, 66);
+  if (view === "home") {
+    const T = [...$("tiles").querySelectorAll(".tile")],
+      half = T.filter((b) => b.classList.contains("half")).map((b) => b.firstElementChild);
+    for (const b of T) {
+      const t = b.firstElementChild;
+      if (!half.includes(t)) head(t, b.clientWidth * t.dataset.w, Math.min(b.clientHeight * 0.36, 76));
     }
-  if (!$("codebox").hidden && !$("codeb").hidden) fit($("codeb"), Math.min(W, 620) - 36, 84, 150, 74);
+    // de fyra små rutorna: samma storlek, den som det längsta ordet klarar
+    const fits = (t) => fit(t, t.parentElement.clientWidth - 34, Math.min(t.parentElement.clientHeight * 0.24, 34), 82, 82);
+    half.forEach(fits);
+    const min = Math.min(...half.map((t) => parseFloat(t.style.fontSize)));
+    for (const t of half) t.style.fontSize = min + "px";
+  }
+  if (!$("codebox").hidden && !$("codeb").hidden) head($("codeb"), W - 36, 62);
   if (!["lobby", "paused", "room"].includes(view)) return;
-  fit($("gamet"), $("gblock").clientWidth - 176, 58, 150, 74);
+  head($("gamet"), $("gblock").clientWidth - 150, 38);
   for (const b of $("players").children) {
     const w = b.clientWidth,
-      h = b.clientHeight,
       sc = b.querySelector("i");
-    if (sc) fit(sc, w * 0.4, Math.min(h * 0.5, 64), 120, 70);
-    fit(b.querySelector("b"), w - (sc ? w * 0.4 + 18 : Math.min(h * 0.95, w * 0.42)) - 34, Math.min(h * 0.36, 84), 150, 74);
+    if (sc) head(sc, w * 0.4, 38);
+    head(b.querySelector("b"), w * 0.6 - 18, 25);
   }
 }
 const loadPast = () =>

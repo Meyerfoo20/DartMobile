@@ -159,7 +159,7 @@ const Stats = {
       .map((r) => {
         const legs = r.names.map((_, i) => r.legs.filter((l) => l.w === i).length),
           res = (r.needS > 1 ? r.sets : r.score && r.needL < 2 ? r.score.map((v) => v ?? "–") : legs).join("–");
-        return `<div><button data-open="${r.id}"><b>${res}</b><span>${r.names.map(esc).join(" – ")}<small>${day(r.date)}, ${gname(r.game)}${r.won >= 0 ? "" : ", inte klar"}</small></span></button><button data-del="${r.id}" aria-label="Radera matchen ${day(r.date)}">Radera</button></div>`;
+        return `<div><button data-open="${r.id}"><b>${res}</b><span>${r.names.map(esc).join(" – ")}<small>${day(r.date)}, ${gname(r.game)}${r.won >= 0 ? "" : ", inte klar"}</small></span></button><button data-del="${r.id}" aria-label="Radera matchen ${day(r.date)}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
       })
       .join("")}</div>`;
   },

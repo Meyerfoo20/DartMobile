@@ -38,7 +38,7 @@ function drawCup(host) {
   $("cupb").innerHTML = S.cup ? cupView(S.cup) : cupForm(draft);
   const w = S.cup && cupWinner(S.cup);
   for (const e of $("cupb").querySelectorAll("[data-fit]"))
-    fit(e, e.parentElement.clientWidth - (w == null ? 32 : 140), w == null ? 34 : 64, 150, 74);
+    fit(e, e.parentElement.clientWidth - (w == null ? 32 : 140), w == null ? 25 : 38, 92, 66);
 }
 function cupForm(D) {
   const known = [...new Map(people().map((n) => [key(n), n])).values()].filter((n) => !D.players.some((p) => key(p.n) === key(n))),

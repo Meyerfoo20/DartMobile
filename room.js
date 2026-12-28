@@ -327,7 +327,6 @@ function drawFollow() {
   $("codeb").hidden = $("codes").hidden = $("game").hidden = true;
   $("startbar").hidden = true;
   const g = R?.game || "501";
-  $("gblock").className = "f5";
   $("gpic").innerHTML = gamePic(g);
   $("gamet").textContent = gname(g);
   $("gsub").textContent = gameOf(g).about;

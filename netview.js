@@ -70,7 +70,6 @@ function drawRoom() {
   $("codeb").hidden = !!far || !host;
   $("codeb").textContent = Net.code;
   $("codes").hidden = !!far || !host;
-  $("gblock").className = "f5";
   $("gpic").innerHTML = gamePic(g);
   $("gamet").textContent = gname(g);
   $("gsub").textContent = gameOf(g).about;
