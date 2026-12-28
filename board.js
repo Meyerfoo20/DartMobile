@@ -95,20 +95,37 @@ function boardArt() {
 }
 
 // ---------- Text som fyller bredden ----------
+// Typsnittet Anybody går att dra ut från 50 till 150 procents bredd. Få siffror blir breda, många blir smala.
 const meter = document.createElement("span"),
   widths = new Map();
 meter.style.cssText =
-  "position:absolute;visibility:hidden;white-space:pre;left:-9999px;top:0;font:750 100px/1 Inter,sans-serif;letter-spacing:-0.045em";
+  "position:absolute;visibility:hidden;white-space:pre;left:-9999px;top:0;font:900 100px/1 Anybody,Impact,sans-serif;letter-spacing:-0.015em";
 document.body.append(meter);
 function widthOf(t) {
   if (!widths.has(t)) {
     meter.textContent = t;
-    widths.set(t, meter.getBoundingClientRect().width / 100);
+    widths.set(
+      t,
+      [50, 100, 150].map((s) => {
+        meter.style.fontStretch = s + "%";
+        return meter.getBoundingClientRect().width / 100;
+      }),
+    );
     if (widths.size > 900) widths.delete(widths.keys().next().value);
   }
   return widths.get(t);
 }
-// Så stor text som ryms på W x H bildpunkter. H är versalhöjden.
-function fit(el, W, H, text = el.textContent) {
-  el.style.fontSize = Math.max(10, Math.min(H / 0.72, W / (widthOf(text || " ") + 0.02))).toFixed(1) + "px";
+// Fyll W x H bildpunkter. H är versalhöjden.
+function fit(el, W, H, max = 150, min = 58, text = el.textContent) {
+  const [a, b, c] = widthOf(text || " ");
+  const low = a + ((b - a) * (min - 50)) / 50; // smalare än så blir svårt att läsa: minska storleken i stället
+  let fs = H / 0.7,
+    s;
+  if (low * fs > W) {
+    fs = W / low;
+    s = min;
+  } else if (b * fs > W) s = 50 + (50 * (W / fs - a)) / (b - a || 1);
+  else s = 100 + (50 * (W / fs - b)) / (c - b || 1);
+  el.style.fontSize = Math.max(10, fs).toFixed(1) + "px";
+  el.style.fontStretch = Math.max(min, Math.min(max, s)).toFixed(1) + "%";
 }

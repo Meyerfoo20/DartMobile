@@ -1,18 +1,16 @@
 <!DOCTYPE html>
-<html lang="sv" data-tema="mork">
+<html lang="sv">
 <head>
 <meta charset="utf-8">
 <title>Treble</title>
-<meta name="claude:search" content="Treble, dartapp på svenska som räknar poängen automatiskt med mobilkameran. Man riktar mobilen mot darttavlan från valfri vinkel, sidan läser varje pil och en speaker ropar poängen. Enkel svartvit design från Fenrac's Library.">
+<meta name="claude:search" content="Treble, dartapp på svenska som räknar poängen automatiskt med mobilkameran. Man riktar mobilen mot darttavlan från valfri vinkel, sidan läser varje pil och en speaker ropar poängen. Varje spelare har en egen flight med färg och mönster som fyller skärmen när det är ens tur.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0e0e0d">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png?4" type="image/png">
-<link rel="preload" href="font/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="font/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <!-- ?v= gör att webbläsaren hämtar nya filer i stället för sparade. Ändra på alla ställen, och i VERSION i app.js, när något uppdateras. -->
-<script>try{document.documentElement.dataset.root=JSON.parse(localStorage.pilraknaren1).root||"skogsgron"}catch{document.documentElement.dataset.root="skogsgron"}</script>
-<link rel="stylesheet" href="root.css?2">
-<link rel="stylesheet" href="style.css?v=2026-12-28k">
+<link rel="stylesheet" href="style.css?v=2026-12-28l">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -22,13 +20,14 @@
 <symbol id="i-ba" viewBox="0 0 24 24"><path d="M14.500 4.500L7 12l7.500 7.500"/></symbol>
 <symbol id="i-ho" viewBox="0 0 24 24"><path d="M3.500 11L12 4l8.500 7M6 9.500V20h12V9.500"/></symbol>
 <symbol id="i-tr" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.800"/><circle cx="12" cy="12" r="4.300"/><path d="M12 12h.1"/></symbol>
-<symbol id="i-cu" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 5.500H3.500c0 3 1.200 4.800 3.800 5M17 5.500h3.500c0 3-1.200 4.800-3.800 5M12 14v3.500M8 20h8M9.500 20c0-1.800 1-2.500 2.500-2.500s2.500.7 2.500 2.500"/></symbol>
+<symbol id="i-cu" viewBox="0 0 24 24"><path d="M4 5h6v6H4M4 19h6v-6M10 12h10"/></symbol>
 <symbol id="i-st" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></symbol>
 <symbol id="i-de" viewBox="0 0 24 24"><path d="M8.500 5H20v14H8.500L3 12zM12 9.500l5 5M17 9.500l-5 5"/></symbol>
 <symbol id="i-bo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.200"/><path d="M12 3v5.800M12 15.200V21M3 12h5.800M15.200 12H21"/></symbol>
 <symbol id="i-ke" viewBox="0 0 24 24"><path d="M5 6h.1M12 6h.1M19 6h.1M5 12h.1M12 12h.1M19 12h.1M5 18h.1M12 18h.1M19 18h.1" stroke-width="3.600"/></symbol>
 <symbol id="i-un" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" d="M9 5L3.500 10.500L9 16M4 10.500h9.500a6.500 6.500 0 016.500 6.500v2"/></symbol>
 <symbol id="i-ca" viewBox="0 0 24 24"><path d="M3 7.500A1.500 1.500 0 014.500 6h9A1.500 1.500 0 0115 7.500v9a1.500 1.500 0 01-1.500 1.500h-9A1.500 1.500 0 013 16.500zM15 11l6-3.500v9L15 13z"/></symbol>
+<symbol id="i-fu" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 <symbol id="i-me" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></symbol>
 <symbol id="i-ro" viewBox="0 0 24 24"><path d="M12 7V3.500M5 7h14v12H5zM2.500 11v4M21.500 11v4M9.500 15.500h5"/><path d="M9 11.500h.1M15 11.500h.1" stroke-width="3"/></symbol>
 <symbol id="i-on" viewBox="0 0 24 24"><circle cx="8.500" cy="8" r="3.200"/><path d="M2.500 19c0-3.600 2.600-5.500 6-5.500s6 1.900 6 5.500M15.500 5.200a3 3 0 010 5.700M17.500 14c2.500.6 4 2.300 4 5"/></symbol>
@@ -39,20 +38,19 @@
 <main id="setup">
   <p class="err" id="err" role="alert" hidden></p>
   <section class="page" id="v-home">
-    <header id="head"><button id="logo" aria-label="Loggan"><span class="film"><img src="img/treble.webp?1" width="816" height="300" alt=""></span></button><h1>Treble</h1></header>
-    <div id="hal"></div>
+    <header id="head"><button id="logo" aria-label="Loggan"><span class="film"><img src="img/treble.webp?1" width="816" height="300" alt=""></span></button><h1>Treble</h1><button class="ic" id="more" aria-label="Ljud"><svg><use href="#i-sp"/></svg></button></header>
     <div id="tiles"></div>
   </section>
-  <section class="page" id="v-online" hidden><header class="ph"><button class="ic back" aria-label="Tillbaka"><svg><use href="#i-ba"/></svg></button><h2 data-big>Online</h2></header>
+  <section class="page" id="v-online" hidden><header class="ph f4"><button class="ic back" aria-label="Tillbaka"><svg><use href="#i-ba"/></svg></button><h2 data-big>Online</h2></header>
     <div id="onme"></div>
     <p class="err" id="onerr" role="alert" hidden></p>
-    <button id="onroom"><b>Samma rum</b><small>En mobil filmar tavlan. På den andra ser ni poängen och kan ändra den.</small></button>
+    <button id="onroom" class="f2"><b>Samma rum</b><small>En mobil filmar tavlan. På den andra ser ni poängen och kan ändra den.</small></button>
     <button id="onnew"><b>Olika platser</b><small>Varsin mobil och varsin tavla. Du får en kod att ge till den du ska möta.</small></button>
     <form id="onjoin"><label for="oncode">Har du fått en kod?</label><div><input id="oncode" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" enterkeyhint="go" placeholder="00000"><button class="go">Gå med</button></div></form>
     <ul class="tips"><li>I samma rum skapar du matchen på mobilen som ska stå vid tavlan. Den andra skriver koden.</li><li>På olika platser spelar det ingen roll var ni är eller vilket nät ni har.</li><li>Har mobilerna direkt kontakt får den du möter också en bild på din tavla efter varje pil. Resten av rummet klipps bort.</li></ul>
   </section>
   <section class="page" id="v-lobby" hidden>
-    <div id="codebox" hidden><button class="ic back" aria-label="Lämna"><svg><use href="#i-ba"/></svg></button><p id="codet"></p><h2 id="codeb"></h2><button id="codes">Dela koden</button></div>
+    <div id="codebox" class="f4" hidden><button class="ic back" aria-label="Lämna"><svg><use href="#i-ba"/></svg></button><p id="codet"></p><h2 id="codeb"></h2><button id="codes">Dela koden</button></div>
     <div id="gblock">
       <div id="gpic"></div>
       <div class="gtop"><button class="ic back" aria-label="Tillbaka"><svg><use href="#i-ba"/></svg></button><button id="game">Byt spel</button></div>
@@ -67,9 +65,9 @@
     </div>
   </section>
   <section class="page" id="v-list" hidden><header class="ph" id="listh"></header><div id="gl"></div></section>
-  <section class="page" id="v-cup" hidden><header class="ph"><h2 data-big>Turnering</h2></header><div id="cuptab"></div></section>
+  <section class="page" id="v-cup" hidden><header class="ph f3"><h2 data-big>Turnering</h2></header><div id="cuptab"></div></section>
   <section class="page" id="stats" hidden><header class="ph"><h2 data-big>Statistik</h2></header><div id="stb"></div></section>
-  <section class="page" id="v-more" hidden><header class="ph"><h2>Mer</h2></header><h3>Färg</h3><div id="farg" role="group" aria-label="Färg"></div><h3>Inställningar</h3><div class="rad"><button id="moresnd"><svg><use href="#i-sp"/></svg><span><b>Ljud och röst</b><small>Speaker, publik och musik</small></span></button><button id="moreguide"><svg><use href="#i-mo"/></svg><span><b>Så ställer du mobilen</b><small>Fyra korta steg med film</small></span></button></div><p id="ver"></p></section>
+  <section class="page" id="v-more" hidden><header class="ph f1"><h2 data-big>Mer</h2></header><div class="rad"><button id="moresnd"><svg><use href="#i-sp"/></svg><span><b>Ljud och röst</b><small>Speaker, publik och musik</small></span></button><button id="moreguide"><svg><use href="#i-mo"/></svg><span><b>Så ställer du mobilen</b><small>Fyra korta steg med film</small></span></button><button id="mask2"><svg><use href="#i-tr"/></svg><span><b>Fråga om pilar på dubbel</b><small>På</small></span></button><button id="full2"><svg><use href="#i-fu"/></svg><span><b>Helskärm</b><small>Göm webbläsarens rader</small></span></button></div><p id="ver"></p></section>
   <div id="startbar" hidden>
     <p class="err" id="need" role="status" hidden></p>
     <div class="acts"><button class="go" id="cam"><span id="camw">Starta med kamera</span><small>Mobilen läser pilarna</small></button><button id="nocam">Räkna själv<small>Tryck in pilarna</small></button></div>
@@ -96,7 +94,6 @@
   <div id="top"><button id="stat" aria-live="polite">Tryck där pilen sitter</button><button class="ic" id="snd" aria-label="Ljud"><svg><use href="#i-sp"/></svg></button><button id="menub">Meny</button></div>
   <p id="netbar" role="status" hidden></p>
   <div id="panels"></div>
-  <div id="huge" aria-hidden="true"></div>
   <table id="cricket" hidden></table>
   <div id="darts"></div>
   <div id="field">
@@ -184,35 +181,35 @@
 <dialog id="ask"><header><h2 id="askt"></h2><button class="ic" data-close aria-label="Avbryt"><svg><use href="#i-x"/></svg></button></header>
   <div id="askb"></div>
   <button id="asknot">Fråga inte om dubblar</button></dialog>
-<dialog id="winner"><div id="rain" aria-hidden="true"></div><div id="wbox"><div id="wpic" aria-hidden="true"></div><h2 id="wt"></h2><h3 id="wh"></h3><p id="ws"></p><div id="wb"></div></div><div class="acts"><button class="go" id="again">Nästa leg</button><button id="wfix">Fel poäng? Ändra sista pilen</button><button id="wstat" hidden>Statistik</button><button id="wend">Avsluta</button></div></dialog>
+<dialog id="winner"><div id="rain" aria-hidden="true"></div><div id="wbox"><h2 id="wt"></h2><h3 id="wh"></h3><p id="ws"></p><div id="wb"></div></div><div class="acts"><button class="go" id="again">Nästa leg</button><button id="wfix">Fel poäng? Ändra sista pilen</button><button id="wstat" hidden>Statistik</button><button id="wend">Avsluta</button></div></dialog>
 <dialog id="onematch"><header><h2 id="mt"></h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="mb"></div></dialog>
 
-<script src="vision.js?v=2026-12-28k"></script>
-<script src="engine.js?v=2026-12-28k"></script>
-<script src="game.js?v=2026-12-28k"></script>
-<script src="board.js?v=2026-12-28k"></script>
-<script src="modes.js?v=2026-12-28k"></script>
-<script src="bot.js?v=2026-12-28k"></script>
-<script src="store.js?v=2026-12-28k"></script>
-<script src="stats.js?v=2026-12-28k"></script>
-<script src="audio.js?v=2026-12-28k"></script>
-<script src="nostr.js?v=2026-12-28k"></script>
-<script src="relay.js?v=2026-12-28k"></script>
-<script src="net.js?v=2026-12-28k"></script>
-<script src="cup.js?v=2026-12-28k"></script>
-<script src="app.js?v=2026-12-28k"></script>
-<script src="liv.js?v=2026-12-28k"></script>
-<script src="vakt.js?v=2026-12-28k"></script>
-<script src="guide.js?v=2026-12-28k"></script>
-<script src="pad.js?v=2026-12-28k"></script>
-<script src="cupview.js?v=2026-12-28k"></script>
-<script src="netview.js?v=2026-12-28k"></script>
-<script src="room.js?v=2026-12-28k"></script>
-<script src="lobby.js?v=2026-12-28k"></script>
+<script src="vision.js?v=2026-12-28l"></script>
+<script src="engine.js?v=2026-12-28l"></script>
+<script src="game.js?v=2026-12-28l"></script>
+<script src="board.js?v=2026-12-28l"></script>
+<script src="modes.js?v=2026-12-28l"></script>
+<script src="bot.js?v=2026-12-28l"></script>
+<script src="store.js?v=2026-12-28l"></script>
+<script src="stats.js?v=2026-12-28l"></script>
+<script src="audio.js?v=2026-12-28l"></script>
+<script src="nostr.js?v=2026-12-28l"></script>
+<script src="relay.js?v=2026-12-28l"></script>
+<script src="net.js?v=2026-12-28l"></script>
+<script src="cup.js?v=2026-12-28l"></script>
+<script src="app.js?v=2026-12-28l"></script>
+<script src="liv.js?v=2026-12-28l"></script>
+<script src="vakt.js?v=2026-12-28l"></script>
+<script src="guide.js?v=2026-12-28l"></script>
+<script src="pad.js?v=2026-12-28l"></script>
+<script src="cupview.js?v=2026-12-28l"></script>
+<script src="netview.js?v=2026-12-28l"></script>
+<script src="room.js?v=2026-12-28l"></script>
+<script src="lobby.js?v=2026-12-28l"></script>
 <script>
 // Har webbläsaren ändå blandat gamla och nya filer? Hämta sidan igen, en gång.
 {
-  const v = "2026-12-28 k";
+  const v = "2026-12-28 l";
   if (typeof VERSION !== "string" || VERSION !== v || !$("setup").className)
     try {
       if (sessionStorage.getItem("hämtad") !== v) {

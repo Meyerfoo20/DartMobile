@@ -38,7 +38,7 @@ function drawCup(host) {
   $("cupb").innerHTML = S.cup ? cupView(S.cup) : cupForm(draft);
   const w = S.cup && cupWinner(S.cup);
   for (const e of $("cupb").querySelectorAll("[data-fit]"))
-    fit(e, e.parentElement.clientWidth - (w == null ? 32 : 160), w == null ? 18 : 30);
+    fit(e, e.parentElement.clientWidth - (w == null ? 32 : 140), w == null ? 34 : 64, 150, 74);
 }
 function cupForm(D) {
   const known = [...new Map(people().map((n) => [key(n), n])).values()].filter((n) => !D.players.some((p) => key(p.n) === key(n))),
@@ -92,7 +92,7 @@ function cupView(C) {
     P = (i) => (i == null ? "" : esc(C.P[i].n)),
     live = !$("play").hidden && !!stream;
   let top = "";
-  if (won != null) top = `<div class="cwin f${C.P[won].f}"><b data-fit>${P(won)}</b><p>vinner turneringen</p></div>`;
+  if (won != null) top = `<div class="cwin f${C.P[won].f}"><b data-fit>${P(won)}</b><p>vinner turneringen</p>${flight(C.P[won].f)}</div>`;
   else {
     const now = C.now?.cup === next ? C.now : null, // matchen är pausad
       st = now && calc(now),

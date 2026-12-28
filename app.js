@@ -51,6 +51,8 @@ const fl = (i) => S.match?.fl?.[i] ?? S.fl[S.match?.lu?.[i] ?? i] ?? i % FLIGHTS
 const segs = (opts, now) =>
   opts.map(([t, v]) => `<button data-v="${v}" aria-pressed="${String(now) === String(v)}">${t}</button>`).join("");
 
+// Mobilens egen list får samma färg som skärmen
+const tint = (el) => (document.querySelector('meta[name="theme-color"]').content = el ? getComputedStyle(el).backgroundColor : "#000000");
 const HAND = "Tryck in pilarna"; // utan kamera
 
 // ---------- Spelet ----------
@@ -157,7 +159,7 @@ function boom() {
   const b = $("boom");
   b.hidden = false;
   b.className = "f" + fl(calc(S.match).p);
-  fit(b.querySelector("b"), Math.min(innerWidth * 0.84, 620), innerHeight * 0.3);
+  fit(b.querySelector("b"), innerWidth * 0.94, innerHeight * 0.5);
   clearTimeout(boom.t);
   boom.t = setTimeout(() => (b.hidden = true), 2300);
 }
@@ -251,7 +253,6 @@ function winner(c) {
       ),
     top = solo && p.score > 0 && (!old || (mode.low ? p.score < old.best : p.score > old.best));
   $("wt").textContent = solo ? res[0] : n;
-  $("wpic").innerHTML = flight(fl(w));
   $("wh").textContent = solo
     ? res[1]
     : o.match
@@ -293,7 +294,8 @@ function winner(c) {
   $("wfix").textContent = `Fel poäng? Ändra ${isBot(M, w) || isFar(M, w) ? "ett kast" : M.turns[c.ti].d[0]?.v ? "rundan" : "sista pilen"}`;
   $("winner").showModal();
   $("winner").scrollTop = 0;
-  fit($("wt"), $("wbox").clientWidth - (o.match && !solo ? 150 : 40), Math.min(64, innerHeight * 0.075)); // pokalen står till höger om namnet
+  fit($("wt"), $("wbox").clientWidth, Math.min(96, innerHeight * 0.11));
+  tint($("winner"));
   keepScore();
   solo ? Caller.result(p.score, top && old) : Caller.win(M, w, o);
 }
@@ -416,7 +418,7 @@ function render() {
       P.innerHTML = M.names
         .map(
           (_, i) =>
-            `<section class="pn" data-p="${i}"><h2></h2><span class="mk"></span><div class="big"></div><p class="tell"></p><dl><div><dt></dt><dd class="av"></dd></div><div><dt>Förra</dt><dd><button class="lr"></button></dd></div><div class="pd"><dt>Pilar</dt><dd class="dn"></dd></div></dl></section>`,
+            `<section class="pn" data-p="${i}"><h2></h2><span class="mk"></span><small class="av"></small><button class="lr"></button><div class="big"></div><p class="tell"></p></section>`,
         )
         .join("");
     }
@@ -429,12 +431,11 @@ function render() {
       e.className = `pn f${fl(i)}${now ? " cur" : ""}`;
       put("h2", n);
       e.querySelector(".mk").innerHTML = mode?.lives ? dots(q.lives, mode.lives, "liv") : marks(M, i);
-      put("dt", mode ? "" : "Snitt");
-      put(".av", mode ? q.sub : q.dn ? nr((q.sc / q.dn) * 3) : "–");
-      put(".dn", q.dn);
+      put(".av", mode ? q.sub : q.dn ? "Snitt " + nr((q.sc / q.dn) * 3) : "");
       roll(e.querySelector(".big"), mode ? q.big : q.rem, sizes);
       const l = L && (L.bust ? "tjock" : mode?.last ? mode.last(L) : minus(L.sum));
-      put(".lr", l || "–");
+      put(".lr", "Förra " + l);
+      e.querySelector(".lr").hidden = !L || l === "" || (now && many > 1);
       put(".tell", now ? (c.bust ? "Tjock!" : c.tell || "") : "");
     });
   } else {
@@ -456,8 +457,6 @@ function render() {
       CN.map((n) => row(n === 25 ? "Bull" : n, (q) => mk[q.mk[n]], c.P.every((q) => q.mk[n] >= 3) ? "out" : "")).join("") +
       row("Poäng", (q) => q.pts, "t");
   }
-  // Den som kastar har sin poäng stort mitt på sidan
-  $("huge").textContent = !rows ? "" : mode ? p.big : p.rem;
   // Pilarna: kastade, och vad du ska sikta på med dem som är kvar
   const go = mode ? c.goals : c.X && !c.lock && c.win < 0 && p.rem <= 170 ? checkout(p.rem, 3 - t.d.length, M.out === "double") : null,
     k = t.d.length;
@@ -541,22 +540,29 @@ function render() {
         R.classList.add("pop");
       }
     }
+    tint($("play"));
   }
   if ($("hist").open) drawHist();
   drive();
 }
 // Dra ut siffrorna så att de fyller spelarens yta
 function sizes() {
-  if (!S.match || $("panels").hidden) return;
-  for (const e of $("panels").children) {
+  const M = S.match,
+    P = $("panels");
+  if (!M || P.hidden) return;
+  const n = M.names.length,
+    W = P.clientWidth,
+    css = getComputedStyle(P),
+    band = parseFloat(css.getPropertyValue("--band")),
+    H = P.clientHeight - (n - 1) * band;
+  for (const e of P.children) {
     const now = e.classList.contains("cur"),
-      name = e.querySelector("h2"),
-      big = e.querySelector(".big");
-    fit(name, name.clientWidth, 11.5);
-    fit(big, big.clientWidth, big.clientHeight, wideOf(big));
+      say = e.querySelector(".tell").textContent;
+    fit(e.querySelector("h2"), now ? W * 0.5 : W * 0.3, now ? Math.min(26, H * 0.13) : 15, 110, 74);
+    const big = e.querySelector(".big");
+    if (now) fit(big, W - 28, H - Math.min(26, H * 0.13) - (H > 170 ? 62 : H < 90 ? 34 : 44) - (say ? 44 : 0), 150, 58, wideOf(big));
+    else fit(big, W * 0.26, Math.min(26, band * 0.5), 100, 58, wideOf(big));
   }
-  const h = $("huge");
-  fit(h, Math.min(h.clientWidth, 640) - 24, h.clientHeight * 0.66);
 }
 function drawHist() {
   const M = S.match,
@@ -652,7 +658,7 @@ function drawPhoto() {
   });
   for (const [c, w] of [
     ["#000", 7],
-    ["#ffcd38", 3],
+    ["#ffcb00", 3],
   ]) {
     x.strokeStyle = c;
     x.lineWidth = w;
@@ -946,10 +952,10 @@ async function soundUI() {
   $("sayroute").disabled = !S.say.left;
   $("crowd").checked = S.crowd;
   $("music").checked = S.music;
-  $("snd")
-    .querySelector("use")
-    .setAttribute("href", S.voice ? "#i-sp" : "#i-mu");
-  $("snd").setAttribute("aria-label", S.voice ? "Ljud, speaker på" : "Ljud, speaker av");
+  for (const b of [$("snd"), $("more")]) {
+    b.querySelector("use").setAttribute("href", S.voice ? "#i-sp" : "#i-mu");
+    b.setAttribute("aria-label", S.voice ? "Ljud, speaker på" : "Ljud, speaker av");
+  }
   const own = Object.fromEntries((await Store.all("songs")).map((s) => [s.id, s.name]));
   $("songs").innerHTML = [
     ["leg", "Leg klart"],
@@ -1013,7 +1019,7 @@ const test = () => {
   Sound.say(["c180", n, "req", "n121"], "One hundred and eighty!");
 };
 $("listen2").onclick = test;
-$("snd").onclick = () => {
+$("snd").onclick = $("more").onclick = () => {
   Sound.unlock();
   soundUI();
   $("sp").showModal();
@@ -1198,7 +1204,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-28 k",
+const VERSION = "2026-12-28 l",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1549,6 +1555,7 @@ $("zoom").oninput = async (e) => {
   zoomer.own = true;
   touched = false;
   pts = null;
+  tint(null);
   say("Letar efter tavlan", "");
   draw();
   await setZoom(+e.target.value);
@@ -1956,7 +1963,7 @@ function drawCloseup() {
   x.fillRect(0, 0, 520, 520);
   const q = p.w / 480;
   x.drawImage(p.cv, 240 - 260 / s / q, 240 - 260 / s / q, 520 / s / q, 520 / s / q, 0, 0, 520, 520);
-  x.strokeStyle = "#ffcd38";
+  x.strokeStyle = "#ffcb00";
   x.lineWidth = 2.5;
   wires(x, (u, v) => {
     const [a, b] = p.at(u / RMM, v / RMM);
@@ -1996,7 +2003,7 @@ function thumb() {
   x.drawImage(vid, crop.x0, crop.y0, crop.cw, crop.ch, ox, oy, crop.w * k, crop.h * k);
   for (let s of shots) {
     if (cam.pre) s = app(cam.pre, s[0], s[1]);
-    x.strokeStyle = "#ffcd38";
+    x.strokeStyle = "#ffcb00";
     x.lineWidth = 3;
     x.beginPath();
     x.arc(ox + s[0] * k, oy + s[1] * k, 7, 0, 7);
@@ -2155,7 +2162,7 @@ function drawCam(r) {
     for (let i = 0; i < d.length; i += 4 * 97) l.push(d[i + 1]);
     drawCam.light = l.sort((a, b) => a - b)[Math.floor(l.length * 0.9)];
   }
-  x.strokeStyle = "#ffcd38";
+  x.strokeStyle = "#ffcb00";
   x.lineWidth = 1.5;
   x.beginPath();
   for (const q of [170, 162, 107, 99, 15.9])
@@ -2167,7 +2174,7 @@ function drawCam(r) {
   x.textAlign = "center";
   x.textBaseline = "middle";
   x.strokeStyle = "#000";
-  x.fillStyle = "#ffcd38";
+  x.fillStyle = "#ffcb00";
   x.lineWidth = 4;
   ORDER.forEach((n, i) => {
     const [u, v] = crop.G.toImage(0.79 * Math.sin(i * 0.314159), -0.79 * Math.cos(i * 0.314159));
@@ -2175,7 +2182,7 @@ function drawCam(r) {
     x.strokeText(n, u * k, v * k);
     x.fillText(n, u * k, v * k);
   });
-  x.strokeStyle = "#ffcd38";
+  x.strokeStyle = "#ffcb00";
   x.lineWidth = 3;
   for (let s of shots) {
     if (cam.pre) s = app(cam.pre, s[0], s[1]);

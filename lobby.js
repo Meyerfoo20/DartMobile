@@ -84,6 +84,7 @@ function setup() {
   $("startbar").hidden = !["lobby", "paused", "room"].includes(view);
   $("codebox").hidden = view !== "room" && !code;
   if (code) drawCode();
+  tint(null);
   soundUI();
   PAGES[view][1]();
   fitNames();
@@ -96,36 +97,57 @@ $("nav").onclick = (e) => {
 $("setup").addEventListener("click", (e) => e.target.closest(".back") && back());
 
 // ---------- Hem ----------
-const icon = (n) => `<svg><use href="#i-${n}"/></svg>`;
-const dartPic = (f) => flight(f, "vinge");
+// Bilden på rutan Mot datorn: tre pilar tätt på trippel 20
+const BOT_PIC = `<svg class="gp" viewBox="-102 -102 204 204" aria-hidden="true"><circle r="100"/><path class="gr" d="${ORDER.map((_, i) => wedge(41, 61, i) + wedge(81, 100, i)).join("")}"/><path class="gl" d="${wedge(41, 61, 0)}"/><g class="hd"><circle cx="-7" cy="-56" r="8"/><circle cx="8" cy="-48" r="8"/><circle cx="30" cy="-62" r="8"/></g></svg>`,
+  NET_PIC =
+    '<svg class="gp np" viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="30" width="30" height="54" rx="6"/><rect x="64" y="30" width="30" height="54" rx="6"/><path d="M21 18Q50-4 79 18"/><circle cx="21" cy="57" r="8"/><circle cx="79" cy="57" r="8"/></svg>',
+  CUP_PIC =
+    '<svg class="gp cp" viewBox="0 0 100 100" aria-hidden="true"><path d="M4 10H36V38H4M4 62H36V90H4M36 24H68V76H36M68 50H100"/></svg>';
 const listed = (L) => (L.length > 1 ? L.slice(0, -1).join(", ") + " och " + L.at(-1) : L[0]);
 function drawHome() {
   const M = S.match,
     c = M && calc(M),
     team = S.team === "bot" ? S.teams?.match || { names: [] } : S,
     known = team.names.filter((n) => n.trim() && !unnamed(n)),
-    set = known.length > 1 && known.length === team.names.length && known.length >= (MODES[S.game]?.min || 1),
+    C = S.cup && cupWinner(S.cup) == null ? S.cup : null,
+    x = C && C.m[cupNext(C)],
     bots = S.team === "bot" ? S.bots : S.teams?.bot?.bots,
-    lv = bots?.find((b) => b) || botLevel(),
-    [L, T] = MODES[S.game] ? [S.modeL, 1] : [S.needL, S.needS],
-    long = T > 1 ? `först till ${T} set` : L > 1 ? `först till ${L} leg` : "ett leg";
-  const tile = (id, title, sub, art) => `<button class="tile kort" data-id="${id}">${art}<b>${title}</b><small>${sub}</small></button>`,
-    rest = (i) => (c.X ? c.P[i].rem : (c.P[i].big ?? c.P[i].pts));
-  $("tiles").className = M ? "on" : "";
+    set = known.length > 1 && known.length === team.names.length && known.length >= (MODES[S.game]?.min || 1),
+    lv = bots?.find((b) => b) || botLevel();
+  const tile = (id, cls, title, sub, art) =>
+    `<button class="tile ${cls}" data-id="${id}"><b data-w="${id === "play" ? 0.5 : id === "on" ? 0.54 : 0.8}">${title}</b><small>${sub}</small>${art}</button>`;
+  $("tiles").className = M ? "on" : set ? "kvick" : "";
   $("tiles").innerHTML =
     (M
-      ? `<section class="kort snabb"><h2>Pausad match</h2><div class="stall">${M.names
-          .map((n, i) => `<i class="f${fl(i)}${i === c.p ? " cur" : ""}"><small>${esc(n)}</small><u>${rest(i)}</u></i>`)
-          .join("")}</div><button class="go" data-id="on">Fortsätt</button><button data-id="play">Ny match</button></section>`
-      : `<section class="kort snabb"><button class="rub" data-id="play"><span><b>Spela</b><small>${
-          set ? `${known.length > 2 ? esc(listed(known)) : esc(known.join(" mot "))}<br>${gname(S.game)}, ${long}` : "Välj spelare och spel"
-        }</small></span>${set ? "<u>Ändra</u>" : ""}</button>${
-          set
-            ? `<button class="go" data-now="cam"><svg><use href="#i-ca"/></svg><span>Starta med kamera<small>Mobilen räknar åt er</small></span></button><button data-now="nocam"><svg><use href="#i-ke"/></svg><span>Räkna själv<small>Tryck in pilarna</small></span></button>`
-            : `<button class="go" data-id="play">Ny match</button>`
-        }</section>`) +
-    tile("bot", "Mot datorn", `${BOT_NAMES[lv]}, snitt ${lv}`, icon("ro")) +
-    tile("net", "Mot en vän", "Online eller i samma rum", icon("on"));
+      ? tile(
+          "on",
+          "f5",
+          "Fortsätt",
+          `${gname(M.game)}: ${esc(listed(M.names.map((n, i) => `${n} ${c.X ? c.P[i].rem : (MODES[M.game]?.live?.(c.P[i]) ?? c.P[i].pts)}`)))}`,
+          `<div class="art">${gamePic(M.game)}</div>`,
+        )
+      : "") +
+    tile(
+      "play",
+      "f0",
+      "Spela",
+      known.length > 1 ? `${gname(S.game)} med ${esc(listed(known))}` : "501, cricket och sju spel till",
+      `<div class="art">${flight(0)}</div>`,
+    ) +
+    // samma spelare och spel som sist: starta direkt
+    (set && !M
+      ? `<div class="snabb f0"><button class="go" data-now="cam">Starta med kamera</button><button data-now="nocam">Räkna själv</button></div>`
+      : "") +
+    tile("bot", "f1 half", "Mot datorn", `Snitt ${lv}`, `<div class="art">${BOT_PIC}</div>`) +
+    tile("net", "f4 half", "Online", "Eller i samma rum", `<div class="art">${NET_PIC}</div>`) +
+    tile("train", "f2 half", "Träna", "Fem övningar", `<div class="art">${gamePic("bob")}</div>`) +
+    tile(
+      "cup",
+      "f3 half",
+      "Turnering",
+      x ? `${C.now ? "Pausad" : "Nästa"}: ${esc(C.P[x.a].n)} mot ${esc(C.P[x.b].n)}` : "3 till 8 spelare",
+      `<div class="art">${CUP_PIC}</div>`,
+    );
 }
 $("tiles").onclick = (e) => {
   const { id, now } = e.target.closest("button")?.dataset || {};
@@ -146,6 +168,7 @@ function openTile(id) {
     useTeam(id === "bot" ? "bot" : "match");
     go("lobby");
   }
+  if (id === "train" || id === "cup") go(id);
   if (id === "net") go("online");
 }
 // Uppställningen med kompisar och den mot datorn ligger kvar var för sig
@@ -166,6 +189,7 @@ function useTeam(t) {
 function drawList() {
   const train = view === "train",
     now = train ? S.train : S.game;
+  $("listh").className = "ph" + (train ? " f2" : "");
   $("listh").innerHTML =
     (train ? "" : '<button class="ic back" aria-label="Tillbaka"><svg><use href="#i-ba"/></svg></button>') +
     `<h2 data-big>${train ? "Träna" : "Välj spel"}</h2>`;
@@ -195,6 +219,7 @@ function drawLobby(M) {
     g = M ? M.game : curGame(),
     best = train && results(past, names()[trainee()], g, g === "focus" ? S.focus : 0),
     few = !M && lineup().length < (MODES[g]?.min || 1);
+  $("gblock").className = M || !train ? "f5" : "f2";
   $("gpic").innerHTML = gamePic(g);
   $("gamet").textContent = gname(g);
   $("gsub").textContent = M
@@ -301,22 +326,32 @@ function drawTeam(M) {
           : [first && "Kastar först", bot ? (first ? "" : BOT_NAMES[bot] + ", ") + "snitt " + bot : a != null && `snitt ${nr(a)}`];
       const t = cap(info.filter(Boolean).join(", ") || "Ändra namn och flight"),
         big = M && (c.X ? c.P[i].rem : mode ? c.P[i].big : c.P[i].pts);
-      return `<button class="pc f${f}" data-i="${k}" aria-label="${esc(n)}. ${M ? standing(M, c, i) + ". " : ""}${t}"><b>${esc(n)}</b><small>${M ? "" : '<svg><use href="#i-pe"/></svg>'}${t}</small>${M ? `<i>${big}</i>` : dartPic(f)}</button>`;
+      return `<button class="pc f${f}" data-i="${k}" aria-label="${esc(n)}. ${M ? standing(M, c, i) + ". " : ""}${t}"><b>${esc(n)}</b><small>${M ? "" : '<svg><use href="#i-pe"/></svg>'}${t}</small>${M ? `<i>${big}</i>` : flight(f)}</button>`;
     })
     .join("");
   $("addrow").hidden = !!M || train || S.names.length >= 4;
 }
 function fitNames() {
-  const W = Math.min($("setup").clientWidth, 640);
-  for (const e of $("setup").querySelectorAll("[data-big]")) if (e.offsetParent) fit(e, W - 130, 30);
-  if (!$("codebox").hidden && !$("codeb").hidden) fit($("codeb"), W - 90, 44);
+  const W = $("setup").clientWidth;
+  for (const e of $("setup").querySelectorAll("[data-big]"))
+    if (e.offsetParent) fit(e, Math.min(W, 620) - (view === "games" || view === "online" ? 100 : 36), 54, 150, 74);
+  if (view === "games" || view === "train") for (const b of $("gl").querySelectorAll("b")) fit(b, b.parentElement.clientWidth, 21, 88, 66);
+  if (view === "home")
+    for (const b of $("tiles").querySelectorAll(".tile")) {
+      const t = b.firstElementChild,
+        w = b.clientWidth,
+        h = b.clientHeight;
+      fit(t, Math.min(w * t.dataset.w, h * 1.9), h * (t.dataset.w > 0.7 ? 0.24 : b.dataset.id === "play" ? 0.36 : 0.32), 150, 74);
+    }
+  if (!$("codebox").hidden && !$("codeb").hidden) fit($("codeb"), Math.min(W, 620) - 36, 84, 150, 74);
   if (!["lobby", "paused", "room"].includes(view)) return;
-  fit($("gamet"), W - 150, 34);
+  fit($("gamet"), $("gblock").clientWidth - 176, 58, 150, 74);
   for (const b of $("players").children) {
     const w = b.clientWidth,
+      h = b.clientHeight,
       sc = b.querySelector("i");
-    if (sc) fit(sc, w * 0.3, 24);
-    fit(b.querySelector("b"), w * 0.56 - 16, 16);
+    if (sc) fit(sc, w * 0.4, Math.min(h * 0.5, 64), 120, 70);
+    fit(b.querySelector("b"), w - (sc ? w * 0.4 + 18 : Math.min(h * 0.95, w * 0.42)) - 34, Math.min(h * 0.36, 84), 150, 74);
   }
 }
 const loadPast = () =>
@@ -485,34 +520,16 @@ document.fonts?.ready.then(() => {
   sizes();
   if (!$("setup").hidden) fitNames();
 });
-// ---------- Mer: färg, ljud och guiden ----------
-const ROOTS = {
-  skogsgron: ["Grön", "#10b981"],
-  teal: ["Turkos", "#14b8a6"],
-  salvia: ["Lime", "#a3e635"],
-  smaragd: ["Gul", "#facc15"],
-  barnsten: ["Bärnsten", "#f59e0b"],
-  terracotta: ["Orange", "#fb923c"],
-  vinrod: ["Röd", "#f43f5e"],
-  plommon: ["Lila", "#c084fc"],
-  kobolt: ["Blå", "#60a5fa"],
-  marin: ["Ljusblå", "#38bdf8"],
-  grafit: ["Grå", "#e2e8f0"],
-  standard: ["Vit", "#f1f1ee"],
-};
+// ---------- Mer: ljud, guiden och helskärm ----------
 function drawMore() {
-  const now = root.dataset.root;
-  $("farg").innerHTML = Object.entries(ROOTS)
-    .map(([k, [n, c]]) => `<button data-root="${k}" aria-pressed="${k === now}"><i style="background:${c}"></i>${n}</button>`)
-    .join("");
+  $("mask2").querySelector("small").textContent = S.askDbl === false ? "Av" : "På";
+  $("full2").hidden = !document.fullscreenEnabled;
 }
-$("farg").onclick = (e) => {
-  const k = e.target.closest("button")?.dataset.root;
-  if (!k) return;
-  S.root = root.dataset.root = k;
-  save();
+$("mask2").onclick = () => {
+  $("mask").onclick();
   drawMore();
 };
+$("full2").onclick = () => $("full").onclick();
 $("moresnd").onclick = () => $("snd").onclick();
 $("moreguide").onclick = () => Guide.open();
 $("ver").textContent = "Version " + VERSION;
