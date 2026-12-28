@@ -92,14 +92,15 @@ function cupView(C) {
     P = (i) => (i == null ? "" : esc(C.P[i].n)),
     live = !$("play").hidden && !!stream;
   let top = "";
-  if (won != null) top = `<div class="cwin f${C.P[won].f}"><b data-fit>${P(won)}</b><p>vinner turneringen</p>${flight(C.P[won].f)}</div>`;
+  if (won != null)
+    top = `<div class="cwin yta f${C.P[won].f}"><b data-fit>${P(won)}</b><p>vinner turneringen</p>${flight(C.P[won].f)}</div>`;
   else {
     const now = C.now?.cup === next ? C.now : null, // matchen är pausad
       st = now && calc(now),
       x = C.m[next],
       [f, g] = cupFlights(C, x);
     top = `<p class="cnow">${now ? "Pausad: " : "Nästa match: "}${(C.type === "ko" ? cupRound(C, x.r) : `Match ${C.m.filter((q) => q.w != null).length + 1} av ${C.m.length}`).toLowerCase()}</p>
-      <div class="cvs"><div class="f${f}"><b data-fit>${P(x.a)}</b>${now ? `<small>${standing(now, st, 0)}</small>` : ""}</div><div class="f${g}"><b data-fit>${P(x.b)}</b>${now ? `<small>${standing(now, st, 1)}</small>` : ""}</div></div>
+      <div class="cvs"><div class="yta f${f}"><b data-fit>${P(x.a)}</b>${now ? `<small>${standing(now, st, 0)}</small>` : ""}</div><div class="yta f${g}"><b data-fit>${P(x.b)}</b>${now ? `<small>${standing(now, st, 1)}</small>` : ""}</div></div>
       <div class="acts">${live ? '<button class="go" data-act="play">Spela matchen</button>' : `<button class="go" data-act="cam">${now ? "Fortsätt" : "Starta"} med kamera<small>Mobilen läser pilarna</small></button><button data-act="play">${manual(C.game)}</button>`}</div>`;
   }
   const line = (x, q, i) =>

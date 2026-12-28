@@ -52,10 +52,13 @@ const wideOf = (el) => rolls.get(el)?.wide;
 // ---------- Vattnet i spelarnas rutor ----------
 // Full ruta vid start, tom när man går ut. Ytan gungar till när nivån ändras.
 const VAG = `<svg viewBox="0 0 800 20" preserveAspectRatio="none"><path d="M0 10${"q50-12 100 0t100 0".repeat(4)}V20H0Z"/></svg>`;
+const level = (part) => `translateY(${((1 - (part > 0 ? 0.06 + 0.86 * Math.min(1, part) : 0)) * 100).toFixed(1)}%)`;
+// Samma vatten på de andra sidorna. Ligger underst i ett fält med klassen pool. Utan nivå börjar det tomt.
+const pool = (part = 0) =>
+  `<div class="vatten" aria-hidden="true"><div class="niva" style="transform:${level(part)}">${VAG}${VAG}</div></div>`;
 function water(e, part) {
   const box = e.querySelector(".niva"),
-    lv = part > 0 ? 0.06 + 0.86 * Math.min(1, part) : 0,
-    to = `translateY(${((1 - lv) * 100).toFixed(1)}%)`;
+    to = level(part);
   if (box.dataset.to === to) return;
   box.dataset.to = to;
   box.style.transform = to;

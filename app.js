@@ -164,7 +164,11 @@ function botDart() {
 function boom() {
   const b = $("boom");
   b.hidden = false;
-  b.className = "f" + fl(calc(S.match).p);
+  b.className = "pool f" + fl(calc(S.match).p);
+  if (!b.querySelector(".vatten")) b.insertAdjacentHTML("beforeend", pool());
+  b.querySelector(".niva").style.transform = b.querySelector(".niva").dataset.to = level(0);
+  void b.offsetWidth;
+  water(b, 1.1);
   fit(b.querySelector("b"), innerWidth * 0.94, innerHeight * 0.5);
   clearTimeout(boom.t);
   boom.t = setTimeout(() => (b.hidden = true), 2300);
@@ -249,7 +253,10 @@ function winner(c) {
     solo = mode && M.names.length === 1,
     cup = M.cup != null && o.match;
   stopAuto();
-  $("winner").className = "f" + fl(w);
+  $("winner").className = "pool f" + fl(w);
+  $("winner").querySelector(".vatten")?.remove();
+  $("winner").insertAdjacentHTML("beforeend", pool());
+  setTimeout(() => $("winner").open && water($("winner"), 1), 60);
   const p = c.P[w],
     res = solo && (mode.result?.(p) || [p.pts, `poäng i ${mode.n}`]),
     old =
@@ -1219,7 +1226,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-28 r",
+const VERSION = "2026-12-28 s",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1598,6 +1605,7 @@ function say(h, t) {
     li("Siffrorna", pts ? !(how === "guess" || ask20) : null) +
     li("Ljuset", pts ? !!fine : null) +
     li("Avståndet", g ? g.s >= 1 && g.tilt <= 76 : null);
+  $("calib").style.setProperty("--klart", $("checks").querySelectorAll(".ok").length / 4);
   $("caldone").disabled = !pts;
   $("caldone").textContent = !pts ? "Väntar på tavlan" : g.s < 1 ? "Spela ändå" : "Spela";
 }

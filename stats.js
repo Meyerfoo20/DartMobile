@@ -80,8 +80,10 @@ const Stats = {
       ...(a.rounds ? [["Cricket", nr(a.marks / a.rounds, 2), "märken per runda"]] : []),
     ];
     const played = L.filter((r) => isX01(r.game)).length;
+    // glasen och staplarna har spelarens färg
+    B.className = "f" + Math.max(0, fl(S.names.findIndex((n) => key(n) === key(this.who))));
     B.innerHTML = `<div class="chips">${chips}</div><div class="seg">${spans}</div>
-      ${a.darts ? `<div class="hero f${Math.max(0, fl(S.names.findIndex((n) => key(n) === key(this.who))))}"><b>${nr(A)}</b><span>i snitt på tre pilar<br><small>${a.darts} pilar i ${played} ${played === 1 ? "match" : "matcher"}</small></span></div>` : ""}
+      ${a.darts ? `<div class="hero pool"><b>${nr(A)}</b><span>i snitt på tre pilar<br><small>${a.darts} pilar i ${played} ${played === 1 ? "match" : "matcher"}</small></span>${pool(A / 100)}</div>` : ""}
       <div class="cards">${cards.map(([t, v, s]) => `<div><small>${t}</small><b>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`).join("")}</div>
       ${this.trend(L)}${this.modes(L)}${this.rounds(a)}${this.doubles(a)}${this.heat(a)}${this.list(L)}${this.camera()}`;
   },
@@ -127,10 +129,9 @@ const Stats = {
   rounds(a) {
     const n = a.b.reduce((x, y) => x + y, 0);
     return n
-      ? `<h3>Poäng per runda</h3>${this.bars(
-          BUCKETS.map(([t], i) => [t, a.b[i]]),
-          Math.max(...a.b),
-        )}`
+      ? `<h3>Poäng per runda</h3><div class="tankar">${BUCKETS.map(
+          ([t], i) => `<div><b>${a.b[i]}</b><div class="pool">${pool(a.b[i] / Math.max(...a.b))}</div><span>${t}</span></div>`,
+        ).join("")}</div>`
       : "";
   },
   doubles(a) {

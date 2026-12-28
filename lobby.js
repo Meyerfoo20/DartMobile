@@ -135,6 +135,8 @@ function drawHome() {
     bots = S.team === "bot" ? S.bots : S.teams?.bot?.bots,
     set = known.length > 1 && known.length === team.names.length && known.length >= (MODES[S.game]?.min || 1),
     lv = bots?.find((b) => b) || botLevel();
+  // hur mycket som är kvar för den som ligger bäst till
+  const left = !M ? 0 : c.X ? Math.min(...c.P.map((q) => q.rem)) / +M.game : 0.6;
   const tile = (id, cls, title, sub, art) =>
     `<button class="tile ${cls}" data-id="${id}"><b data-w="${id === "play" ? 0.5 : id === "on" ? 0.54 : 0.8}">${title}</b><small>${sub}</small>${art}</button>`;
   $("tiles").className = M ? "on" : set ? "kvick" : "";
@@ -142,10 +144,10 @@ function drawHome() {
     (M
       ? tile(
           "on",
-          "f5",
+          "f5 pool",
           "Fortsätt",
           `${gname(M.game)}: ${esc(listed(M.names.map((n, i) => `${n} ${c.X ? c.P[i].rem : (MODES[M.game]?.live?.(c.P[i]) ?? c.P[i].pts)}`)))}`,
-          `<div class="art">${gamePic(M.game)}</div>`,
+          `<div class="art">${gamePic(M.game)}</div>` + pool(left),
         )
       : "") +
     tile(
@@ -343,7 +345,7 @@ function drawTeam(M) {
           : [first && "Kastar först", bot ? (first ? "" : BOT_NAMES[bot] + ", ") + "snitt " + bot : a != null && `snitt ${nr(a)}`];
       const t = cap(info.filter(Boolean).join(", ") || "Ändra namn och flight"),
         big = M && (c.X ? c.P[i].rem : mode ? c.P[i].big : c.P[i].pts);
-      return `<button class="pc f${f}" data-i="${k}" aria-label="${esc(n)}. ${M ? standing(M, c, i) + ". " : ""}${t}"><b>${esc(n)}</b><small>${M ? "" : '<svg><use href="#i-pe"/></svg>'}${t}</small>${M ? `<i>${big}</i>` : flight(f)}</button>`;
+      return `<button class="pc f${f}${M ? " pool" : ""}" data-i="${k}" aria-label="${esc(n)}. ${M ? standing(M, c, i) + ". " : ""}${t}"><b>${esc(n)}</b><small>${M ? "" : '<svg><use href="#i-pe"/></svg>'}${t}</small>${M ? `<i>${big}</i>` + pool(c.X ? c.P[i].rem / +M.game : mode?.lives ? c.P[i].lives / mode.lives : 1) : flight(f)}</button>`;
     })
     .join("");
   $("addrow").hidden = !!M || train || S.names.length >= 4;

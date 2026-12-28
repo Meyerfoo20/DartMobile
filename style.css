@@ -5622,3 +5622,358 @@ dialog .go {
 #netbar[hidden] {
   display: none;
 }
+
+/* =====================================================================
+   All färg är vatten: varje färgfält har en vågig yta, och där det finns
+   något att mäta visar nivån det
+   ===================================================================== */
+:root {
+  --vag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M0 10q50-12 100 0t100 0V20H0z'/%3E%3C/svg%3E");
+}
+.ph,
+#gblock,
+.tile:not(.pool),
+.pc:not(.pool),
+#codebox,
+.yta {
+  position: relative;
+  overflow: visible;
+  clip-path: inset(-20px 0 0 0);
+}
+.ph::before,
+.ph::after,
+#gblock::before,
+#gblock::after,
+.tile:not(.pool)::before,
+.tile:not(.pool)::after,
+.pc:not(.pool)::before,
+.pc:not(.pool)::after,
+#codebox::before,
+#codebox::after,
+.yta::before,
+.yta::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: auto;
+  top: auto;
+  bottom: calc(100% - 1px);
+  width: calc(100% + 240px);
+  height: 12px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--c);
+  pointer-events: none;
+  -webkit-mask: var(--vag) repeat-x 0 0 / 240px 100%;
+  mask: var(--vag) repeat-x 0 0 / 240px 100%;
+  animation: driv 9s linear infinite;
+}
+.ph::before,
+#gblock::before,
+.tile:not(.pool)::before,
+.pc:not(.pool)::before,
+#codebox::before,
+.yta::before {
+  height: 18px;
+  background: color-mix(in srgb, var(--c) 58%, #000);
+  animation: driv 14s linear infinite reverse;
+}
+@keyframes driv {
+  to {
+    transform: translateX(-240px);
+  }
+}
+/* grannar ska inte gunga i takt */
+.tile:nth-of-type(2n)::after,
+.pc:nth-child(2n)::after {
+  animation-delay: -4s;
+}
+.tile:nth-of-type(3n)::after,
+.pc:nth-child(3n)::after {
+  animation-delay: -6.5s;
+}
+.tile:nth-of-type(2n)::before,
+.pc:nth-child(2n)::before {
+  animation-delay: -5s;
+}
+/* svart luft ovanför den första ytan, så att vågen syns */
+.page > .ph,
+.page > #gblock {
+  margin-top: 18px;
+}
+#v-home {
+  padding-top: 18px;
+}
+
+/* fält med nivå */
+.pool {
+  --tom: color-mix(in srgb, var(--c) 50%, #000);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--tom) !important;
+}
+.pool:is(.f2, .f4, .f5) {
+  --tom: color-mix(in srgb, var(--c) 66%, #000);
+}
+.pool > .vatten {
+  z-index: -1;
+}
+.pool .niva svg {
+  animation: vag 9s linear infinite;
+}
+.pool .niva svg:first-child {
+  animation: vag 14s linear infinite reverse;
+}
+
+/* poäng per runda: sex glas */
+.tankar {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  text-align: center;
+}
+.tankar > div {
+  display: grid;
+  gap: 7px;
+}
+.tankar b {
+  font: 900 18px/1 var(--num);
+  font-stretch: 84%;
+}
+.tankar .pool {
+  --tom: #242424;
+  height: 120px;
+  border-radius: 4px;
+}
+.tankar span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #b8b8b8;
+  white-space: nowrap;
+}
+
+/* vinsten: vattnet stiger tills det fyller skärmen */
+#winner .vatten {
+  position: fixed;
+}
+#winner .niva {
+  transition-duration: 1.8s;
+}
+#boom {
+  background: var(--tom) !important;
+  color: var(--i);
+}
+#boom .niva {
+  transition: transform 0.9s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+
+/* rubriken när tavlan letas upp fylls i takt med att de fyra sakerna stämmer */
+#calib .bar h2 {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #a9a9a9;
+}
+#calib .bar h2::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -14px 0 0;
+  background: #f2f2f2;
+  transform: translateY(calc((0.8 - 0.8 * var(--klart, 0)) * 100%));
+  transition: transform 1.2s cubic-bezier(0.34, 1.35, 0.5, 1);
+  -webkit-mask:
+    var(--vag) repeat-x 0 0 / 240px 14px,
+    linear-gradient(#000 0 0) 0 13px / 100% 100% no-repeat;
+  mask:
+    var(--vag) repeat-x 0 0 / 240px 14px,
+    linear-gradient(#000 0 0) 0 13px / 100% 100% no-repeat;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ph::before,
+  .ph::after,
+  #gblock::before,
+  #gblock::after,
+  .tile::before,
+  .tile::after,
+  .pc::before,
+  .pc::after,
+  .yta::before,
+  .yta::after,
+  #codebox::before,
+  #codebox::after {
+    animation: none !important;
+  }
+}
+
+/* luft så att texten inte når vågen från fältet under */
+.tile.half:nth-last-child(n + 3) {
+  padding-bottom: calc(var(--k) + 8px);
+}
+.tile:not(.half) {
+  padding-bottom: calc(var(--k) + 6px);
+}
+.kvick .tile:not(.half) {
+  padding-bottom: var(--k);
+}
+.snabb {
+  padding-bottom: 24px !important;
+}
+.pc:not(.pool):not(:last-child) {
+  padding-bottom: 12px;
+}
+#v-lobby #whoh {
+  margin-bottom: 20px;
+}
+.cwin {
+  margin-top: 0;
+}
+.cnow {
+  margin-bottom: 20px !important;
+}
+.cvs .yta:first-child {
+  padding-bottom: 10px;
+}
+#winner #wbox {
+  padding-top: 18px;
+}
+.bars u {
+  background: var(--c, #fff);
+}
+.pool[class="pool"] {
+  --tom: #242424;
+}
+/* dialogerna: rubriken har samma yta */
+dialog:not(#winner, #guide) {
+  padding-top: 0;
+  -webkit-mask:
+    var(--vag) repeat-x 0 0 / 240px 14px,
+    linear-gradient(#000 0 0) 0 13px / 100% 100% no-repeat;
+  mask:
+    var(--vag) repeat-x 0 0 / 240px 14px,
+    linear-gradient(#000 0 0) 0 13px / 100% 100% no-repeat;
+}
+dialog:not(#winner, #guide) > header {
+  min-height: 74px;
+  padding-top: 10px;
+}
+.gu h2 {
+  --c: #f2f2f2;
+  position: relative;
+  overflow: visible;
+  clip-path: inset(-20px 0 0 0);
+}
+.gu h2::before,
+.gu h2::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: calc(100% - 1px);
+  width: calc(100% + 240px);
+  height: 12px;
+  background: var(--c);
+  -webkit-mask: var(--vag) repeat-x 0 0 / 240px 100%;
+  mask: var(--vag) repeat-x 0 0 / 240px 100%;
+  animation: driv 9s linear infinite;
+}
+.gu h2::before {
+  height: 18px;
+  background: #8c8c8c;
+  animation: driv 14s linear infinite reverse;
+}
+.gu:not([hidden]) {
+  padding-top: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gu h2::before,
+  .gu h2::after {
+    animation: none !important;
+  }
+}
+.cvs .yta {
+  min-height: 66px;
+}
+#v-lobby #whoh {
+  margin-bottom: 16px;
+}
+#tiles.on .tile.half .art,
+#tiles.kvick .tile.half .art {
+  transform: scale(0.84);
+  transform-origin: 100% 0;
+}
+@media (max-height: 640px) and (orientation: portrait) {
+  .tile.half .art {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .step small,
+  .steg small {
+    font-size: 13px;
+  }
+}
+.cvs .yta:first-child {
+  padding-bottom: 20px;
+}
+.cvs .yta {
+  padding-top: 6px;
+}
+#v-home:has(#tiles.on) {
+  padding-top: 4px;
+}
+@media (max-width: 350px) {
+  .pill button {
+    width: 40px !important;
+    min-width: 0 !important;
+    flex-basis: 40px !important;
+  }
+  .pill b {
+    font-size: 24px;
+  }
+  .pill span {
+    gap: 3px;
+  }
+}
+@media (max-width: 350px) {
+  .pill {
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
+  }
+}
+.cvs .yta:last-child {
+  padding-top: 12px;
+}
+.snabb {
+  position: relative;
+  margin-top: -1px;
+  padding-top: 1px;
+}
+/* vågen är bredare än fältet, men får inte göra sidan bredare */
+.ph,
+#gblock,
+.tile:not(.pool),
+.pc:not(.pool),
+#codebox,
+.yta,
+.gu h2 {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+.page,
+.gu {
+  overflow-x: hidden;
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  #winner #wbox {
+    padding-top: 26px;
+  }
+}
+#winner #wt {
+  margin-top: 14px;
+}
+@media (min-width: 900px) {
+  .gu:not([hidden]) {
+    padding-top: 12px;
+  }
+}
