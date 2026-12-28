@@ -1,5 +1,5 @@
 // ===== Ljud: speaker, publik och musik =====
-// speaker.mp3 är alla rop i en fil. speaker.json säger var varje rop börjar och hur långt det är (i byte).
+// speaker.mp3 är alla rop i en fil, inlästa med en och samma röst. Höj ?2 när filerna byts ut. speaker.json säger var varje rop börjar och hur långt det är (i byte).
 // Vill du byta musiken permanent: ersätt sound/leg.mp3, sound/set.mp3 och sound/match.mp3.
 const Sound = {
   ctx: null,
@@ -42,7 +42,7 @@ const Sound = {
       const echo = c.createConvolver(),
         wet = c.createGain();
       echo.buffer = ir;
-      wet.gain.value = 0.34;
+      wet.gain.value = 0.15; // mer än så gör siffrorna otydliga
       this.voice.connect(echo).connect(wet).connect(out);
       this.voice.gain.value = 1.15;
       this.crowd.gain.value = 0.5;
@@ -54,7 +54,7 @@ const Sound = {
   load() {
     return (this.pack ||= (async () => {
       try {
-        const [i, b] = await Promise.all([fetch("sound/speaker.json"), fetch("sound/speaker.mp3")]);
+        const [i, b] = await Promise.all([fetch("sound/speaker.json?2"), fetch("sound/speaker.mp3?2")]);
         if (!i.ok || !b.ok) throw 0;
         const [idx, bytes] = await Promise.all([i.json(), b.arrayBuffer()]);
         for (const f of ["crowd-small", "crowd-big", "crowd-aww", "leg", "set", "match"]) this.file(f);
@@ -73,6 +73,9 @@ const Sound = {
       p?.catch?.(() => ok(null));
     });
   },
+  // "You require" och siffran är inlästa som en hel mening: req + n121 blir r121
+  join: (keys) =>
+    keys.filter(Boolean).reduce((L, k) => (L.at(-1) === "req" && /^n\d+$/.test(k) ? [...L.slice(0, -1), "r" + k.slice(1)] : [...L, k]), []),
   async clip(k) {
     if (this.buf.has(k)) return this.buf.get(k);
     const p = await this.load(),
@@ -111,7 +114,7 @@ const Sound = {
     const id = this.turn;
     return (this.chain = this.chain.then(async () => {
       if (id !== this.turn) return;
-      const got = (await Promise.all(keys.filter(Boolean).map((k) => this.clip(k)))).filter(Boolean);
+      const got = (await Promise.all(this.join(keys).map((k) => this.clip(k)))).filter(Boolean);
       if (id !== this.turn) return;
       if (!got.length) return this.robot(text);
       const now = this.ctx.currentTime;
@@ -219,7 +222,7 @@ const Caller = {
   score(sum, bust) {
     if (bust) return ["bust"];
     if (!sum) return ["noscore"];
-    return [sum === 180 ? "c180" + "abc"[Math.floor(Math.random() * 3)] : "c" + sum];
+    return ["c" + sum];
   },
   // "Second set. First leg. Neo, to throw first. Game on!"
   leg(M) {

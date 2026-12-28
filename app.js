@@ -1009,7 +1009,7 @@ const test = () => {
   soundUI();
   const n = nameKey(names()[trainee()]);
   Sound.cheer("big");
-  Sound.say(["c180a", n, "req", "n121"], "One hundred and eighty!");
+  Sound.say(["c180", n, "req", "n121"], "One hundred and eighty!");
 };
 $("listen2").onclick = test;
 $("snd").onclick = $("more").onclick = () => {
@@ -1197,7 +1197,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-28 a",
+const VERSION = "2026-12-28 b",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
