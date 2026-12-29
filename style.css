@@ -5638,7 +5638,6 @@ dialog .go {
 .yta {
   position: relative;
   overflow: visible;
-  clip-path: inset(-20px 0 0 0);
 }
 .ph::before,
 .ph::after,
@@ -5658,7 +5657,7 @@ dialog .go {
   right: auto;
   top: auto;
   bottom: calc(100% - 1px);
-  width: calc(100% + 240px);
+  width: 100%;
   height: 12px;
   margin: 0;
   border: 0;
@@ -5679,9 +5678,11 @@ dialog .go {
   background: color-mix(in srgb, var(--c) 58%, #000);
   animation: driv 14s linear infinite reverse;
 }
+/* Bara mönstret flyttas, inte rutan. Flyttas rutan klipper Safari bort hela vågen. */
 @keyframes driv {
   to {
-    transform: translateX(-240px);
+    -webkit-mask-position: -240px 0;
+    mask-position: -240px 0;
   }
 }
 /* grannar ska inte gunga i takt */
@@ -5863,7 +5864,6 @@ dialog:not(#winner, #guide) > header {
   --c: #f2f2f2;
   position: relative;
   overflow: visible;
-  clip-path: inset(-20px 0 0 0);
 }
 .gu h2::before,
 .gu h2::after {
@@ -5871,7 +5871,7 @@ dialog:not(#winner, #guide) > header {
   position: absolute;
   left: 0;
   bottom: calc(100% - 1px);
-  width: calc(100% + 240px);
+  width: 100%;
   height: 12px;
   background: var(--c);
   -webkit-mask: var(--vag) repeat-x 0 0 / 240px 100%;
@@ -5949,7 +5949,6 @@ dialog:not(#winner, #guide) > header {
   margin-top: -1px;
   padding-top: 1px;
 }
-/* vågen är bredare än fältet, men får inte göra sidan bredare */
 .ph,
 #gblock,
 .tile:not(.pool),
@@ -6111,7 +6110,7 @@ dialog:not(#winner, #guide) > header {
   position: absolute;
   left: 0;
   bottom: calc(100% - 1px);
-  width: calc(100% + 240px);
+  width: 100%;
   height: 22px;
   background: var(--c);
   -webkit-mask: var(--vag) repeat-x 0 0 / 240px 100%;
