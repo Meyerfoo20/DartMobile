@@ -6888,3 +6888,253 @@ dialog .fld {
 #kinne .list {
   margin: 0;
 }
+
+/* Hälsningen överst på startsidan */
+#v-home,
+#v-home:has(#tiles.on) {
+  padding-top: 0;
+}
+#tiles {
+  margin-top: 18px;
+}
+#tiles.on {
+  margin-top: 0;
+}
+#hej {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 4px var(--k) 12px;
+}
+#hej h2 {
+  margin: 0;
+  font: 900 34px/1.1 var(--num);
+  font-stretch: var(--bred);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#hejk {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border-radius: 12px;
+}
+#hejk .gp.br {
+  width: 50px;
+  height: 50px;
+}
+#hejk i {
+  position: absolute;
+  right: -5px;
+  top: -3px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 11px;
+  box-sizing: border-box;
+  box-shadow: 0 0 0 3px var(--natt);
+  background: #e4002b;
+  color: #fff;
+  font: 800 14px/22px var(--num);
+  text-align: center;
+}
+.siff {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  color: #fff;
+  text-align: left;
+}
+.siff .pool.pool {
+  --tom: #18256b;
+  --c: #3a4bb0;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  height: 68px;
+  padding: 0 12px;
+  border-radius: 10px;
+}
+.siff b {
+  font: 900 25px/1 var(--num);
+  font-stretch: 84%;
+  white-space: nowrap;
+}
+.siff small {
+  font:
+    600 14px/1.1 "Familjen Grotesk",
+    sans-serif;
+  color: #fff;
+  white-space: nowrap;
+}
+#ksiff {
+  padding: 14px var(--k) 0;
+}
+.kh {
+  font: 800 20px/1.1 var(--num);
+  font-stretch: var(--bred);
+  margin: 0;
+  padding: 22px var(--k) 10px;
+}
+@media (max-width: 380px) {
+  .siff {
+    gap: 6px;
+  }
+  .siff .pool.pool {
+    padding: 0 9px;
+  }
+  .siff small {
+    font-size: 12.5px;
+  }
+}
+/* Rutorna har mindre plats under hälsningen: bilderna följer rutans höjd så att de aldrig når texten */
+.tile {
+  container-type: size;
+}
+#tiles#tiles .tile.half .art {
+  top: 10px;
+  width: clamp(30px, 76cqh - 32px, 92px);
+}
+#tiles#tiles .tile[data-id="play"] .art {
+  width: min(38%, 150px, 100cqh + 14px);
+}
+#tiles#tiles .tile[data-id="on"] .art {
+  width: min(27%, 116px, 100cqh + 10px);
+}
+@media (orientation: portrait) and (max-width: 899px) {
+  #tiles#tiles {
+    grid-template-rows: minmax(136px, 1.3fr) minmax(112px, 1fr) minmax(112px, 1fr);
+  }
+  #tiles#tiles.kvick {
+    grid-template-rows: minmax(96px, 1.1fr) auto minmax(110px, 1fr) minmax(110px, 1fr);
+  }
+  #tiles#tiles.on {
+    grid-template-rows: minmax(90px, 0.85fr) minmax(98px, 1.05fr) minmax(110px, 1fr) minmax(110px, 1fr);
+  }
+}
+@media (max-height: 740px) and (orientation: portrait) {
+  #hej {
+    padding: 0 var(--k) 8px;
+    gap: 8px 12px;
+  }
+  #hejk,
+  #hejk .gp.br {
+    width: 44px;
+    height: 44px;
+  }
+  .siff .pool.pool {
+    height: 58px;
+  }
+  .siff b {
+    font-size: 22px;
+  }
+  .snabb button {
+    min-height: 48px;
+  }
+  .snabb {
+    padding-bottom: 18px !important;
+  }
+  #tiles#tiles.kvick {
+    grid-template-rows: minmax(88px, 1.1fr) auto minmax(106px, 1fr) minmax(106px, 1fr);
+  }
+  #tiles#tiles.on {
+    grid-template-rows: minmax(84px, 0.85fr) minmax(90px, 1.05fr) minmax(106px, 1fr) minmax(106px, 1fr);
+  }
+  .tile.half {
+    padding-bottom: 12px;
+    gap: 5px;
+  }
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  #hej {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) auto;
+    padding: 0 var(--k) 4px;
+  }
+  #hej h2 {
+    font-size: 26px;
+  }
+  #hej .siff {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #hejk,
+  #hejk .gp.br {
+    width: 42px;
+    height: 42px;
+  }
+  #hejk {
+    grid-column: 3;
+  }
+  #tiles#tiles {
+    margin-top: 18px;
+  }
+  #tiles#tiles.kvick {
+    grid-template-rows: minmax(120px, 1fr) auto;
+  }
+  #tiles#tiles .tile .art {
+    top: 12px;
+    width: clamp(30px, 100cqh - 108px, 84px);
+  }
+  #tiles#tiles .tile[data-id="play"] .art {
+    width: clamp(30px, 100cqh - 136px, 78px);
+  }
+  #hej .siff .pool.pool {
+    height: 46px;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 10px;
+  }
+  #hej .siff b {
+    font-size: 20px;
+  }
+}
+@media (min-width: 900px) and (min-height: 621px) {
+  #hej {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+    padding-bottom: 16px;
+  }
+  #hej .siff {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #hejk {
+    grid-column: 3;
+  }
+}
+@media (max-height: 740px) and (orientation: portrait) {
+  .tile[data-id="on"] {
+    padding-block: 14px 4px;
+    gap: 4px;
+  }
+  .tile[data-id="on"] small {
+    max-width: 72%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+/* riktigt låga skärmar: de små rutorna har ingen bild och kan vara lägre */
+@media (max-height: 640px) and (orientation: portrait) {
+  #tiles#tiles {
+    grid-template-rows: minmax(122px, 1.3fr) minmax(76px, 1fr) minmax(76px, 1fr);
+  }
+  #tiles#tiles.kvick {
+    grid-template-rows: minmax(84px, 1.1fr) auto minmax(74px, 1fr) minmax(74px, 1fr);
+  }
+  #tiles#tiles.on {
+    grid-template-rows: minmax(92px, 0.85fr) minmax(94px, 1.05fr) minmax(74px, 1fr) minmax(74px, 1fr);
+  }
+}

@@ -53,6 +53,12 @@ function goMoln(v) {
 }
 
 // ---------- Konto ----------
+let kontoFran = "more"; // dit bakåtknappen går
+function openKonto(from) {
+  kontoFran = from;
+  Moln.next = null;
+  go("konto");
+}
 let nyttKonto = false;
 function drawKonto() {
   const st = Moln.state,
@@ -91,13 +97,11 @@ function drawKonto() {
   if (st !== "inne") return;
   const B = Object.entries(Moln.blocks);
   $("kme").className = "pc f" + cleanInt(me.f, 0, 5);
-  $("kme").innerHTML = `<b>${esc(me.name)}</b><small>${[
-    snitt(me),
-    me.n ? `${me.n} ${me.n === 1 ? "match sparad" : "matcher sparade"}` : "inga matcher sparade än",
-  ]
-    .filter(Boolean)
-    .join(", ")
-    .replace(/^./, (x) => x.toUpperCase())}</small>${flight(cleanInt(me.f, 0, 5))}`;
+  $("kme").innerHTML = `<b>${esc(me.name)}</b><small>${
+    me.n ? `${me.n} ${me.n === 1 ? "match sparad" : "matcher sparade"}` : "Inga matcher sparade än"
+  }</small>${flight(cleanInt(me.f, 0, 5))}`;
+  $("ksiff").innerHTML = siffror(me.name);
+  drawVbox("kvanner");
   $("kblock").innerHTML = B.length
     ? `<h3>Blockerade</h3>${B.map(([id, n]) => `<div class="rad2"><b>${esc(n)}</b><button data-un="${id}">Ta bort</button></div>`).join("")}`
     : "";
@@ -163,6 +167,11 @@ const friendInfo = (f) =>
   "Kontot finns inte längre";
 function drawVanner() {
   if (Moln.state !== "inne") return goMoln("vanner");
+  drawVbox("v-vanner");
+}
+// Vännerna visas på två ställen: under Online och på kontot. Rutan flyttas dit man är.
+function drawVbox(id) {
+  if ($("vbox").parentElement.id !== id) $(id).append($("vbox"));
   const rank = (f) => (f.on ? 0 : f.play ? 1 : 2),
     F = [...Moln.friends].filter(([, f]) => f.name).sort((a, b) => rank(a[1]) - rank(b[1]) || a[1].name.localeCompare(b[1].name, "sv")),
     A = [...Moln.asks];
@@ -189,8 +198,8 @@ $("vadd").onsubmit = (e) => {
       ? `Klart. Du och ${n.trim()} är vänner.`
       : `Förfrågan är skickad. ${n.trim()} hamnar i listan så fort du får ett ja.`;
     $("vok").hidden = false;
-    clearTimeout(drawVanner.t);
-    drawVanner.t = setTimeout(() => ($("vok").hidden = true), 7000);
+    clearTimeout(drawVbox.t);
+    drawVbox.t = setTimeout(() => ($("vok").hidden = true), 7000);
   });
 };
 $("vask").onclick = (e) => {
@@ -397,7 +406,8 @@ function drawMolnRader() {
 }
 $("onvan").onclick = () => goMoln("vanner");
 $("onopp").onclick = () => goMoln("oppna");
-$("morekonto").onclick = () => go("konto");
+$("morekonto").onclick = () => openKonto("more");
+$("ksiff").onclick = () => Stats.open(jag());
 // Något ändrades i molnet: rita om det som syns
 function molnDraw() {
   if ($("setup").hidden) return;
@@ -410,6 +420,7 @@ function molnDraw() {
   else if (view === "more") drawMore();
   else if (view === "room") setup();
   else if (view === "home") {
+    drawHej();
     const s = $("tiles").querySelector('[data-id="net"] small');
     if (s) s.textContent = molnSub() || "Eller i samma rum";
   }

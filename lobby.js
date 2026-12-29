@@ -56,7 +56,7 @@ function go(v) {
 function back() {
   if (view === "home") return history.state && history.back();
   if (view === "vanner" || view === "oppna") return go("online");
-  if (view === "konto") return go(Moln.next ? "online" : "more");
+  if (view === "konto") return go(Moln.next ? "online" : kontoFran);
   if (view === "room" || (view === "lobby" && Net.hosting())) {
     Net.leave();
     return go("online");
@@ -132,8 +132,39 @@ $("setup").addEventListener("click", (e) => e.target.closest(".back") && back())
 const STAT_PIC = '<svg class="gp cp" viewBox="-8.5 0 100 100" aria-hidden="true"><path d="M14 90V62M38 90V36M62 90V52M86 90V12"/></svg>',
   MORE_PIC =
     '<svg class="gp cp" viewBox="1.5 0 100 100" aria-hidden="true"><path d="M4 24H50M82 24H96M4 74H18M50 74H96"/><circle cx="66" cy="24" r="13"/><circle cx="34" cy="74" r="13"/></svg>';
+// Tre siffror om en spelare, i glas som fylls. Samma på startsidan och på kontot.
+function siffror(n) {
+  const L = past.filter((r) => seat(r, n) >= 0),
+    a = Stats.total(L, n),
+    A = avg(a),
+    del = a.m ? a.mw / a.m : 0;
+  return `<button class="siff" aria-label="Öppna statistiken">${[
+    ["Snitt", a.darts ? nr(A) : "–", (A || 0) / 100],
+    ["Högsta runda", a.hi || "–", (a.hi || 0) / 180],
+    ["Vinster", a.m ? Math.round(del * 100) + " %" : "–", del],
+  ]
+    .map(([t, v, h]) => `<span class="pool"><b>${v}</b><small>${t}</small>${pool(Math.min(h, 1) * 0.86)}</span>`)
+    .join("")}</button>`;
+}
+const jag = () => Moln.me?.name || names()[trainee()];
+function drawHej() {
+  const n = jag(),
+    q = Moln.asks.size,
+    html = `<h2>${unnamed(n) ? "Hej!" : `Hej, ${esc(n)}`}</h2>${
+      Moln.on
+        ? `<button id="hejk" aria-label="Konto och vänner${q ? `, ${q} vill bli vän` : ""}">${gamePic("konto")}${q ? `<i>${q}</i>` : ""}</button>`
+        : ""
+    }${siffror(n)}`;
+  // rita bara om när något har ändrats, annars hoppar vattnet
+  if (drawHej.sist !== html) $("hej").innerHTML = drawHej.sist = html;
+}
+$("hej").onclick = (e) => {
+  if (e.target.closest("#hejk")) openKonto("home");
+  else if (e.target.closest(".siff")) Stats.open(jag());
+};
 const listed = (L) => (L.length > 1 ? L.slice(0, -1).join(", ") + " och " + L.at(-1) : L[0]);
 function drawHome() {
+  drawHej();
   const M = S.match,
     c = M && calc(M),
     team = S.team === "bot" ? S.teams?.match || { names: [] } : S,
@@ -382,6 +413,9 @@ function fitNames() {
   for (const e of $("setup").querySelectorAll("[data-big]")) if (e.offsetParent) head(e, W - 32 - 96, 38);
   if (view === "games" || view === "train") for (const b of $("gl").querySelectorAll("b")) fit(b, b.parentElement.clientWidth, 21, 92, 66);
   if (view === "home") {
+    const h = $("hej").firstElementChild;
+    head(h, h.clientWidth, 34);
+    if (h.scrollWidth > h.clientWidth) h.style.fontSize = ((parseFloat(h.style.fontSize) * h.clientWidth) / h.scrollWidth) * 0.99 + "px"; // långa namn
     const T = [...$("tiles").querySelectorAll(".tile")],
       half = T.filter((b) => b.classList.contains("half")).map((b) => b.firstElementChild);
     for (const b of T) {
