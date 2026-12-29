@@ -5811,8 +5811,10 @@ dialog .go {
 }
 
 /* luft så att texten inte når vågen från fältet under */
-.tile.half:nth-last-child(n + 3) {
-  padding-bottom: calc(var(--k) + 8px);
+/* de två nedersta rutorna på startsidan har rak kant, om de inte ligger på samma rad som de andra. Klassen sätts av sjo() */
+.tile.half.rak::before,
+.tile.half.rak::after {
+  content: none;
 }
 .tile:not(.half) {
   padding-bottom: calc(var(--k) + 6px);

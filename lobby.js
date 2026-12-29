@@ -177,11 +177,14 @@ function drawHome() {
 function sjo() {
   const L = $("tiles").getBoundingClientRect().left;
   let rad = -1,
-    topp;
+    topp,
+    bot;
   for (const e of $("tiles").querySelectorAll(".tile")) {
     const r = e.getBoundingClientRect();
     if (topp === undefined || Math.abs(r.top - topp) > 4) rad++;
     topp = r.top;
+    if (e.dataset.id === "bot") bot = rad;
+    e.classList.toggle("rak", rad > bot);
     e.style.setProperty("--x0", `${(L - r.left - rad * 97).toFixed(2)}px`);
   }
 }
