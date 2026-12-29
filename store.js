@@ -1,4 +1,4 @@
-// ===== Lagring på mobilen (IndexedDB) och export av felbilder =====
+// ===== Lagring på mobilen (IndexedDB) och filer att dela =====
 
 // Safari vägrar ibland (t.ex. i privat läge) att spara bild- och ljudfiler i databasen, men tar emot rena data
 async function toData(v) {
@@ -12,16 +12,22 @@ function fromData(v) {
 }
 
 const Store = {
-  mem: { matches: new Map(), fails: new Map(), songs: new Map() },
+  mem: { matches: new Map(), fails: new Map(), songs: new Map(), darts: new Map() },
   open() {
     return (this.db ||= new Promise((ok) => {
       try {
-        const q = indexedDB.open("pilraknaren", 1);
+        const q = indexedDB.open("pilraknaren", 2);
         q.onupgradeneeded = () => {
-          for (const s of ["matches", "fails", "songs"]) q.result.createObjectStore(s, { keyPath: "id" });
+          for (const s of ["matches", "fails", "songs", "darts"])
+            if (!q.result.objectStoreNames.contains(s)) q.result.createObjectStore(s, { keyPath: "id" });
         };
-        q.onsuccess = () => ok(q.result);
-        q.onerror = q.onblocked = () => ok(null);
+        q.onsuccess = () => {
+          // en nyare version i en annan flik ska kunna uppdatera databasen
+          q.result.onversionchange = () => q.result.close();
+          ok(q.result);
+        };
+        q.onerror = () => ok(null);
+        setTimeout(() => ok(null), 5000); // en gammal flik håller databasen låst
       } catch {
         ok(null);
       }
@@ -42,8 +48,10 @@ const Store = {
     });
   },
   async put(s, v) {
-    this.mem[s].set(v.id, v);
     const p = await toData(v);
+    // pilarna är många och tunga: de får inte ligga kvar i minnet
+    if (s === "darts") return this.run(s, "readwrite", (o) => o.put(p));
+    this.mem[s].set(v.id, v);
     if (this.mem[s].get(v.id) === v) await this.run(s, "readwrite", (o) => o.put(p));
   },
   async del(s, id) {
@@ -57,6 +65,20 @@ const Store = {
   },
   async get(s, id) {
     return this.mem[s].get(id) || fromData(await this.run(s, "readonly", (o) => o.get(id)));
+  },
+  // Gå igenom ett lager post för post utan att läsa in allt. f svarar false när det räcker.
+  async walk(s, range, f) {
+    const db = await this.open();
+    if (!db) return;
+    return new Promise((ok) => {
+      let i = 0;
+      const t = db.transaction(s, "readwrite");
+      t.objectStore(s).openCursor(range).onsuccess = (e) => {
+        const c = e.target.result;
+        if (c && f(c, i++) !== false) c.continue();
+      };
+      t.oncomplete = t.onerror = t.onabort = () => ok();
+    });
   },
   async clear(s) {
     this.mem[s].clear();
@@ -108,7 +130,7 @@ async function makeZip(files) {
   return new Blob([...parts, ...dir, new Uint8Array(e.buffer)], { type: "application/zip" });
 }
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-// Spara en fil: dela i mobilen om det går, annars ladda ner
+// Spara en fil: dela i mobilen om det går, annars ladda ner. Svarar false om man ångrar sig.
 async function saveFile(name, blob) {
   const file = new File([blob], name, { type: blob.type });
   const inClaude = await Promise.race([window.claude?.use?.("downloads") ?? null, new Promise((ok) => setTimeout(ok, 1500, null))]).catch(
@@ -117,9 +139,10 @@ async function saveFile(name, blob) {
   if (inClaude) return inClaude.save({ filename: name, data: blob });
   if (matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [file] })) {
     try {
-      return await navigator.share({ files: [file] });
+      await navigator.share({ files: [file] });
+      return true;
     } catch (e) {
-      if (e.name === "AbortError") return;
+      if (e.name === "AbortError") return false;
     }
   }
   const a = document.createElement("a");

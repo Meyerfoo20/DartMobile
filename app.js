@@ -734,6 +734,7 @@ function aimAt(x, y) {
 // Alla lästa pilar sparas med vad de till slut räknades som, även de som var rätt. Av många pilar syns det om spetsarna
 // mäts lite för kort eller för långt, och då flyttas de lika mycket längs pilen.
 function remember(t) {
+  Samla.round(t);
   const L = (S.tips ||= []);
   for (const d of t.d) {
     if (!d.raw || !d.r) continue;
@@ -817,25 +818,8 @@ $("twyes").onclick = async () => {
   render();
   status("Siffrorna är rättade", "on");
 };
-// Spara felet med bilder. Rättas pilen tillbaka tas det bort igen.
-async function logFail(d, right, at) {
-  const p = photos.get(d.k);
-  if (!d.r || !p) return;
-  if (right && right.n === d.r[0] && right.m === d.r[1]) return Store.del("fails", d.k);
-  const [cur, ref] = await p.jpg;
-  await Store.put("fails", {
-    id: d.k,
-    date: Date.now(),
-    read: lab({ n: d.r[0], m: d.r[1] }),
-    right: right ? lab(right) : "ingen pil",
-    tip: at || null,
-    ...p.meta,
-    cur,
-    ref,
-  });
-  const all = await Store.all("fails");
-  if (all.length > 200) Store.del("fails", Math.min(...all.map((f) => f.id)));
-}
+// Pilen rättades, eller var ingen pil: spara det med bilden
+const logFail = (d, right, at) => Samla.keep(d, right, at);
 function setDart(nw, ti = et, i = ei) {
   const M = S.match,
     t = M.turns[ti];
@@ -1079,17 +1063,24 @@ $("stats").onclick = async (e) => {
       Stats.open(Stats.who);
     }
   }
-  if (d.act === "zip") {
+  // två tryck: först packas bilderna, sedan delas de. Mobilen släpper bara fram delningen direkt efter ett tryck.
+  if (d.act === "pack") {
     b.disabled = true;
-    await Stats.zip().catch(() => {});
-    b.disabled = false;
+    b.textContent = "Packar bilderna …";
+    await Samla.build(!Samla.fresh).catch((e) => Vision.fault(e));
+    Stats.draw();
+  }
+  if (d.act === "send") {
+    b.disabled = true;
+    if (await Samla.send().catch(() => false)) await Samla.tally();
+    Stats.draw();
   }
   if (d.act === "wipe") {
     if (b.textContent === "Rensa") {
       b.textContent = "Säker?";
       setTimeout(() => (b.textContent = "Rensa"), 3000);
     } else {
-      await Store.clear("fails");
+      await Samla.wipe();
       Stats.open(Stats.who);
     }
   }
@@ -1226,7 +1217,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-29 b",
+const VERSION = "2026-12-29 c",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1458,6 +1449,7 @@ function fail(t, short = "Kameran startade inte") {
   setup();
 }
 function stopCam() {
+  if (stream && S.match && !Net.remote) for (const d of turn().d) if (d.r) Samla.keep(d, d, d.at);
   run++;
   HD.reset();
   clearTimeout(timer);

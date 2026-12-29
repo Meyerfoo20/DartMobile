@@ -20,7 +20,7 @@ const Stats = {
   span: 0,
   async open(who) {
     this.all = (await Store.all("matches")).sort((a, b) => b.date - a.date);
-    this.fails = await Store.all("fails");
+    await Samla.tally();
     const count = new Map();
     for (const r of this.all) r.names.forEach((n, i) => r.bots?.[i] || count.set(key(n), [n, (count.get(key(n))?.[1] || 0) + 1]));
     this.people = [...count.values()].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
@@ -166,11 +166,9 @@ const Stats = {
   },
   camera() {
     const cam = this.all.reduce((s, r) => s + (r.cam || 0), 0),
-      fix = this.all.reduce((s, r) => s + (r.fix || 0), 0),
-      n = this.fails.length;
-    if (!cam && !n) return "";
-    return `<h3>Kamerans träffsäkerhet</h3><p class="cam">${cam ? `<b>${pct(cam - fix, cam)}</b> ${cam - fix} av ${cam} pilar lästes rätt. ` : ""}Varje pil du rättar sparas med bild på mobilen, så att avläsningen kan trimmas.</p>
-      ${n ? `<div class="two"><button class="go" data-act="zip">Dela ${n} ${n === 1 ? "felbild" : "felbilder"}</button><button data-act="wipe">Rensa</button></div>${IOS ? '<p class="cam">Välj Mail eller Spara i Filer när du delar. Kopiera skickar bara filens adress.</p>' : ""}` : ""}`;
+      fix = this.all.reduce((s, r) => s + (r.fix || 0), 0);
+    if (!cam && !Samla.all) return "";
+    return `<h3>Kamerans träffsäkerhet</h3>${cam ? `<p class="cam"><b>${pct(cam - fix, cam)}</b> ${cam - fix} av ${cam} pilar lästes rätt.</p>` : ""}${Samla.html()}`;
   },
   // Jämförelse mellan spelarna i en match
   table(R) {
@@ -196,30 +194,5 @@ const Stats = {
           ]
         : [["Märken per runda", (a) => nr(a.rounds ? a.marks / a.rounds : null, 2)]];
     return `<table class="cmp"><tr><th></th>${R.names.map((n) => `<th>${esc(n)}</th>`).join("")}</tr>${R.needS > 1 ? `<tr><th>Set</th>${R.sets.map((s) => `<td>${s}</td>`).join("")}</tr>` : ""}${mode && R.needL < 2 ? "" : `<tr><th>Vunna leg</th>${P.map((a) => `<td>${a.won}</td>`).join("")}</tr>`}${rows.map(([t, f]) => `<tr><th>${t}</th>${P.map((a, i) => `<td>${f(a, i)}</td>`).join("")}</tr>`).join("")}</table>`;
-  },
-  async zip() {
-    const F = [],
-      info = [];
-    for (const [i, f] of this.fails.entries()) {
-      const n = `fel-${String(i + 1).padStart(3, "0")}`;
-      if (f.cur) F.push([`${n}-efter.jpg`, f.cur]);
-      if (f.ref) F.push([`${n}-fore.jpg`, f.ref]);
-      const { cur, ref, ...rest } = f;
-      info.push({ bild: n, ...rest });
-    }
-    F.push(["fel.json", JSON.stringify(info, null, 1)]);
-    // alla lästa pilar, även de som var rätt: utan dem går det inte att se hur ofta det blir fel
-    F.push([
-      "kast.json",
-      JSON.stringify({
-        version: VERSION,
-        justering: S.adj,
-        vinkel: S.adjT,
-        mobil: navigator.userAgent,
-        kamera: S.camlog || [],
-        pilar: S.tips || [],
-      }),
-    ]);
-    await saveFile("treble-fel.zip", await makeZip(F));
   },
 };
