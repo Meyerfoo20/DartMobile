@@ -6654,3 +6654,237 @@ dialog:not(#winner, #guide) > header {
     transition: none;
   }
 }
+
+/* konto, vänner och öppna matcher */
+.form {
+  display: grid;
+  gap: 12px;
+  padding: 20px var(--k) 24px;
+}
+.form p {
+  margin: 0;
+  line-height: 1.35;
+}
+.form h3,
+.form > label:first-child,
+#vask h3,
+#vlist h3,
+#olist h3,
+#kblock h3 {
+  font: 800 20px/1.1 var(--num);
+  font-stretch: var(--bred);
+  color: #fff;
+  margin: 0;
+}
+#vask h3,
+#vlist h3,
+#olist h3,
+#kblock h3 {
+  padding: 22px var(--k) 10px;
+}
+.form form {
+  display: grid;
+  gap: 12px;
+}
+.form .fld,
+dialog .fld {
+  margin: 0;
+}
+.form input,
+#radera input {
+  width: 100%;
+  min-height: 58px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--gray);
+  color: #fff;
+  padding: 4px 16px;
+  font:
+    600 19px/1.2 "Familjen Grotesk",
+    sans-serif;
+}
+.form input::placeholder {
+  color: #a9b5f2;
+}
+.form .go,
+.form > button {
+  min-height: 58px;
+  width: 100%;
+}
+.form .go {
+  background: #fff;
+  color: var(--natt);
+}
+.form .par {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.form .par .go {
+  width: auto;
+  padding-inline: 20px;
+}
+#kny {
+  margin-top: 10px;
+}
+.form .lank,
+.lank {
+  width: auto;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  justify-self: start;
+  text-align: left;
+  font-weight: 600;
+}
+.fin {
+  font-size: 15px;
+  color: var(--dim);
+}
+.fin .lank {
+  display: inline;
+  min-height: 0;
+  font-size: inherit;
+}
+#vok {
+  color: #7dffb8;
+  font-weight: 600;
+}
+#kme {
+  min-height: 92px;
+}
+#v-konto #kinne .list button {
+  padding-inline: var(--k) !important;
+}
+#v-vanner .none,
+#v-oppna .none,
+#v-konto .none {
+  padding: 18px var(--k) !important;
+  margin: 0;
+}
+.fb {
+  position: relative;
+  flex: none;
+  width: 62px !important;
+  height: 62px;
+  border-radius: 15px;
+  background: var(--c);
+}
+.fb .flight {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: translate(1%, 9%) rotate(-32deg) scale(0.7) translate(17%, 0);
+}
+.games span.fb,
+.rad2 span.fb {
+  flex: none;
+}
+.fb.on1::after,
+.fb.on2::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 4px solid var(--natt);
+  background: #18d47b;
+}
+.fb.on2::after {
+  background: #ffcb00;
+}
+#vlist .games i {
+  font: 800 17px/1 var(--num);
+  font-stretch: var(--bred);
+  background: #fff;
+  color: var(--natt);
+  border-radius: 10px;
+  padding: 14px 14px;
+}
+#vlist .games button:not(.pa) b {
+  color: #cfd7ff;
+}
+.rad2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 86px;
+  padding: 12px var(--k);
+  border-bottom: 1px solid var(--linje);
+}
+.rad2 > span:not(.fb),
+.rad2 > b {
+  flex: 1;
+  min-width: 0;
+}
+.rad2 b {
+  display: block;
+  font: 900 21px/1.1 var(--num);
+  font-stretch: var(--bred);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rad2 small {
+  display: block;
+  margin-top: 5px;
+  font:
+    500 16px/1.25 "Familjen Grotesk",
+    sans-serif;
+  color: var(--dim);
+}
+.rad2 button {
+  flex: none;
+  min-height: 50px;
+  min-width: 60px;
+  padding: 0 16px;
+  background: var(--gray);
+}
+.rad2 .ja {
+  background: #fff;
+  color: var(--natt);
+}
+#onvan.ny small {
+  color: #ffcb00;
+  font-weight: 700;
+}
+#fr > button,
+#anm > button,
+#inv > button,
+#radera > button {
+  width: 100%;
+  min-height: 58px;
+  margin-top: 10px;
+}
+#frgo:disabled {
+  background: #38458f;
+  color: #e2e2e2;
+  opacity: 1;
+}
+#privb h3 {
+  font: 800 19px/1.15 var(--num);
+  font-stretch: var(--bred);
+  margin: 18px 0 6px;
+}
+#privb p {
+  margin: 0;
+  line-height: 1.4;
+}
+[hidden] {
+  display: none !important;
+}
+.ml [data-sure] {
+  width: auto !important;
+  padding: 0 12px;
+  background: #e4002b;
+  color: #fff;
+  font-weight: 700;
+}
+#kinne .list {
+  margin: 0;
+}

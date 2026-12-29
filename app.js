@@ -46,6 +46,7 @@ const save = () => {
 const show = (id) => {
   ["setup", "calib", "play"].forEach((s) => ($(s).hidden = s !== id));
   Net.tell();
+  if (Moln.on) Moln.mode();
 };
 const fl = (i) => S.match?.fl?.[i] ?? S.fl[S.match?.lu?.[i] ?? i] ?? i % FLIGHTS.length;
 const segs = (opts, now) =>
@@ -254,6 +255,7 @@ function winner(c) {
     cup = M.cup != null && o.match;
   stopAuto();
   $("winner").className = "pool f" + fl(w);
+  molnWin(o.match);
   $("winner").querySelector(".vatten")?.remove();
   $("winner").insertAdjacentHTML("beforeend", pool());
   setTimeout(() => $("winner").open && water($("winner"), 1), 60);
@@ -1053,11 +1055,18 @@ $("stats").onclick = async (e) => {
     $("onematch").showModal();
   }
   if (d.del) {
-    if (b.textContent === "Radera") {
-      b.textContent = "Säker?";
-      setTimeout(() => (b.textContent = "Radera"), 3000);
+    // två tryck, så att en match inte försvinner av misstag
+    if (!b.dataset.sure) {
+      const x = b.innerHTML;
+      b.dataset.sure = 1;
+      b.textContent = "Radera?";
+      setTimeout(() => {
+        delete b.dataset.sure;
+        b.innerHTML = x;
+      }, 3000);
     } else {
       await Store.del("matches", +d.del);
+      Moln.forget(d.del);
       if (S.match?.id === +d.del) S.match = null;
       save();
       Stats.open(Stats.who);
@@ -1169,6 +1178,7 @@ function openMenu() {
     ? "Matchen fortsätter på den andra mobilen"
     : "Matchen sparas, så att du kan fortsätta senare";
   $("recal").textContent = stream ? "Rikta in kameran igen" : "Starta kameran";
+  molnMenu();
   $("full").hidden = !document.fullscreenEnabled;
   $("full").textContent = document.fullscreenElement ? "Lämna helskärm" : "Helskärm";
   $("menu").showModal();
@@ -1217,7 +1227,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-29 i",
+const VERSION = "2026-12-29 j",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {

@@ -34,6 +34,9 @@ const PAGES = {
   room: ["v-lobby", () => drawRoom()],
   stats: ["stats", () => Stats.all && Stats.draw()],
   more: ["v-more", () => drawMore()],
+  konto: ["v-konto", () => drawKonto()],
+  vanner: ["v-vanner", () => drawVanner()],
+  oppna: ["v-oppna", () => drawOppna()],
 };
 const NAV = ["home", "train", "cup", "stats", "more"];
 function go(v) {
@@ -52,6 +55,8 @@ function go(v) {
 }
 function back() {
   if (view === "home") return history.state && history.back();
+  if (view === "vanner" || view === "oppna") return go("online");
+  if (view === "konto") return go(Moln.next ? "online" : "more");
   if (view === "room" || (view === "lobby" && Net.hosting())) {
     Net.leave();
     return go("online");
@@ -69,12 +74,21 @@ function back() {
 // Varje del har en färg, samma som sin ruta på startsidan: spela röd, datorn blå, träna gul, turnering grön, online rosa. Resten är vitt.
 function hue() {
   if (view === "lobby" || view === "games") return Net.on ? 4 : S.tab === "train" ? 2 : S.team === "bot" ? 1 : 0;
-  return { train: 2, cup: 3, online: 4, room: 4 }[view] ?? 5;
+  return { train: 2, cup: 3, online: 4, room: 4, vanner: 4, oppna: 4 }[view] ?? 5;
 }
 // Rubriken på en sida: färgen, titeln och bilden från rutan på startsidan
 function dress(e) {
   const f = hue(),
-    pic = f < 5 ? (f ? gamePic(["", "bot", "train", "cup", "net"][f], 1) : flight(0)) : view === "stats" ? STAT_PIC : MORE_PIC;
+    pic =
+      f < 5
+        ? f
+          ? gamePic({ vanner: "vanner", oppna: "oppna" }[view] || ["", "bot", "train", "cup", "net"][f], 1)
+          : flight(0)
+        : view === "stats"
+          ? STAT_PIC
+          : view === "konto"
+            ? gamePic("konto", 1)
+            : MORE_PIC;
   e.className = "ph f" + f;
   e.querySelector(".art")?.remove();
   e.insertAdjacentHTML("beforeend", `<div class="art a${f}" aria-hidden="true">${pic}</div>`);
@@ -156,7 +170,7 @@ function drawHome() {
       ? `<div class="snabb f0"><button class="go" data-now="cam">Starta med kamera</button><button data-now="nocam">Räkna själv</button></div>`
       : "") +
     tile("bot", "f1 half", "Mot datorn", `Snitt ${lv}`, `<div class="art">${gamePic("bot", 1)}</div>`) +
-    tile("net", "f4 half", "Online", "Eller i samma rum", `<div class="art">${gamePic("net", 1)}</div>`) +
+    tile("net", "f4 half", "Online", esc(molnSub() || "Eller i samma rum"), `<div class="art">${gamePic("net", 1)}</div>`) +
     tile("train", "f2 half", "Träna", "Fem övningar", `<div class="art">${gamePic("train", 1)}</div>`) +
     tile(
       "cup",
@@ -550,6 +564,7 @@ $("addbot").onclick = () => {
     } catch {}
   }
 }
+molnStart();
 // Mät om texten när typsnittet är på plats
 document.fonts?.ready.then(() => {
   widths.clear();
@@ -560,6 +575,10 @@ document.fonts?.ready.then(() => {
 function drawMore() {
   $("mask2").querySelector("small").textContent = S.askDbl === false ? "Av" : "På";
   $("full2").hidden = !document.fullscreenEnabled;
+  $("morekonto").hidden = !Moln.on;
+  $("morekonto").querySelector("small").textContent = Moln.me
+    ? `Inloggad som ${Moln.me.name}`
+    : "Vänner, öppna matcher och sparad statistik";
 }
 $("mask2").onclick = () => {
   $("mask").onclick();

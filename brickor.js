@@ -84,6 +84,19 @@ const BRICKA = {
       brDot(19, 23, 6, BR.r) +
       brDot(45, 41, 6, BR.y),
   ],
+  // konto, vänner och öppna matcher
+  konto: [
+    BR.y,
+    brDot(32, 23, 10.5, BR.n) +
+      `<path d="M12 52a20 17 0 0 1 40 0Z" fill="${BR.n}" stroke="${BR.n}" stroke-width="3" stroke-linejoin="round"/>`,
+  ],
+  vanner: [
+    BR.y,
+    `<g fill="${BR.r}">${brDot(42, 22, 8, BR.r)}<path d="M30 49a15 14 0 0 1 26-2v5H32Z"/></g>` +
+      brDot(24, 26, 9.5, BR.n) +
+      `<path d="M8 53a16 15 0 0 1 32 0Z" fill="${BR.n}" stroke="${BR.y}" stroke-width="3" paint-order="stroke"/>`,
+  ],
+  oppna: [BR.r, brDart(14, 51, 45, 1.02, BR.w, BR.y) + brDart(50, 51, -45, 1.02, BR.w, BR.y)],
 };
 // I listor: en slät bricka. På ett färgfält (stack): vit kant och en mörk bricka snett bakom, som guppar i vattnet.
 function gamePic(g, stack) {

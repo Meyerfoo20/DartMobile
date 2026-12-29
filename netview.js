@@ -1,5 +1,6 @@
 // ===== Sidorna för att spela online =====
 function drawOnline() {
+  drawMolnRader();
   const i = trainee(),
     n = names()[i],
     f = S.fl[i];
@@ -67,9 +68,12 @@ function drawRoom() {
     : far
       ? `${R?.names[1] || far.name} är med. Kod ${Net.code}`
       : "Ge den här koden till den du ska möta";
-  $("codeb").hidden = !!far || !host;
+  const wt = waitText();
+  if (wt) $("codet").textContent = wt;
+  $("codeb").hidden = !!far || !host || !!wt;
   $("codeb").textContent = Net.code;
-  $("codes").hidden = !!far || !host;
+  $("codes").hidden = !!far || !host || Moln.wait?.kind === "open";
+  Moln.post();
   $("gpic").innerHTML = gamePic(g, 1);
   $("gamet").textContent = gname(g);
   $("gsub").textContent = gameOf(g).about;

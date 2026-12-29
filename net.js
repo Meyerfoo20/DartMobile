@@ -240,7 +240,7 @@ const Net = {
       this.host(N.code).catch(() => {
         if (this.run === run) setTimeout(() => this.run === run && ((this.on = false), this.resume()), 5000);
       });
-    this.far = { name: S.match.names[1 - N.me], uid: N.uid, ready: true };
+    this.far = { name: S.match.names[1 - N.me], uid: N.uid, acc: N.acc, ready: true };
     this.change();
   },
   // Tillbaka från en annan app, till exempel efter att ha skickat koden: se till att den andra hittar hit
@@ -296,7 +296,8 @@ const Net = {
   // ---------- Det som skickas ----------
   mine() {
     const i = trainee();
-    return { name: names()[i], f: S.fl[i] };
+    // med konto spelar man under sitt användarnamn, och den andra kan bli vän med mig efteråt
+    return { name: Moln.me?.name || names()[i], f: S.fl[i], ...(Moln.me ? { acc: Moln.uid } : {}) };
   },
   // Vem jag är, och för den som skapade rummet: vad som ska spelas
   hello(force) {
@@ -329,7 +330,7 @@ const Net = {
   },
   build() {
     const R = this.set,
-      M = newMatch({ ...R, net: { code: this.code, me: this.me, uid: this.far?.uid, g: 0 } });
+      M = newMatch({ ...R, net: { code: this.code, me: this.me, uid: this.far?.uid, acc: this.far?.acc, g: 0 } });
     M.id = M.date = R.id;
     return M;
   },
@@ -400,6 +401,7 @@ const Net = {
         f: cleanInt(m.f, 0, 5),
         uid: String(m.uid || "").slice(0, 12),
         ready: !!m.ready,
+        acc: /^[\w-]{6,128}$/.test(m.acc) ? m.acc : "",
         relay: this.conn?.relay,
       };
       if (this.me === 1 && m.local && !this.remote) this.borrow();
@@ -512,6 +514,7 @@ const Net = {
     showFar(this.url);
   },
   change() {
+    Moln.net();
     if (this.local || this.remote) return this.face();
     if (!$("play").hidden && this.match()) {
       render();
