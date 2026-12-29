@@ -275,7 +275,7 @@ function drawOppna() {
   if (Moln.state !== "inne") return goMoln("oppna");
   Moln.look(true);
   $("olist").innerHTML = Moln.lobby.length
-    ? `<h3>Väntar på en motståndare</h3><div class="games">${Moln.lobby.map((q) => `<button data-id="${q.id}">${gamePic(q.g)}<span><b>${esc(q.name)}</b><small>${[gname(q.g), lenText(q), snitt(q)].filter(Boolean).join(", ")}</small></span></button>`).join("")}</div>`
+    ? `<h3>Väntar på spelare</h3><div class="games">${Moln.lobby.map((q) => `<button data-id="${q.id}">${gamePic(q.g)}<span><b>${esc(q.name)}</b><small>${[gname(q.g), lenText(q), q.n > 1 ? `${q.n} av ${SEATS} är med` : snitt(q)].filter(Boolean).join(", ")}</small></span></button>`).join("")}</div>`
     : `<p class="none">${Moln.seen ? "Ingen väntar just nu. Skapa en match, så syns den här för alla som letar." : "Letar …"}</p>`;
 }
 $("onyo").onclick = () => spela(() => Moln.host({ kind: "open" }), $("onyo"));
@@ -335,23 +335,27 @@ $("inv").addEventListener("close", () => {
 // ---------- Rummet och menyn i matchen ----------
 // Vad som står över uppställningen medan man väntar på en vän eller en öppen match
 function waitText() {
-  const w = Moln.wait;
-  if (!w || Net.far || Net.me) return "";
-  return w.kind === "open"
-    ? "Matchen är öppen. Ha appen framme, så går någon med så fort de hittar den."
-    : `Väntar på att ${w.name} svarar.`;
+  const W = Moln.waits,
+    V = W.filter((w) => w.id);
+  if (Net.me || !W.length) return "";
+  if (V.length) return `Väntar på att ${listed(V.map((w) => w.name))} svarar.`;
+  return Net.far
+    ? "Matchen är öppen tills du startar eller den är full."
+    : "Matchen är öppen. Ha appen framme, så går någon med så fort de hittar den.";
 }
-const farAcc = () => {
-  const id = S.match?.net?.acc;
-  return Moln.on && Moln.state === "inne" && id && id !== Moln.uid ? id : "";
+// De jag möter som har konto: [{id, n}]
+const farAccs = () => {
+  const N = S.match?.net;
+  if (!Moln.on || Moln.state !== "inne" || !N) return [];
+  return S.match.names.map((n, p) => ({ id: N.acc?.[p], n, st: N.st[p] })).filter((q) => q.id && q.id !== Moln.uid && q.st !== N.me);
 };
+const canAsk = ({ id }) => !Moln.friends.has(id) && !Moln.blocks[id];
 function molnMenu() {
-  const id = farAcc(),
-    n = id && S.match.names[1 - S.match.net.me];
-  $("mvan").hidden = !id || Moln.friends.has(id) || !!Moln.blocks[id];
-  $("mvan").textContent = `Bli vän med ${n}`;
-  $("manm").hidden = !id;
-  $("manm").textContent = `Rapportera ${n}`;
+  const F = farAccs();
+  $("mmoln").innerHTML =
+    F.filter(canAsk)
+      .map((q) => `<button data-van="${q.id}">Bli vän med ${esc(q.n)}</button>`)
+      .join("") + F.map((q) => `<button data-anm="${q.id}">Rapportera ${esc(q.n)}</button>`).join("");
 }
 // Under matchen är Firebase nedkopplat. Slå på det en kort stund för att skicka.
 const medan = async (f) => {
@@ -363,32 +367,33 @@ const medan = async (f) => {
     Moln.mode();
   }
 };
-$("mvan").onclick = () => {
-  const id = farAcc();
-  $("mvan").textContent = "Förfrågan skickad";
+const askFar = (b) => {
+  const id = b.dataset.van;
+  b.disabled = true;
+  b.textContent = "Förfrågan skickad";
   medan(() => (Moln.asks.has(id) ? Moln.accept(id) : Moln.askId(id)));
 };
-$("manm").onclick = () => {
-  const id = farAcc(),
-    n = S.match.names[1 - S.match.net.me];
+$("mmoln").onclick = (e) => {
+  const b = e.target.closest("button"),
+    { van, anm } = b?.dataset || {};
+  if (van) askFar(b);
+  if (!anm) return;
+  const q = farAccs().find((x) => x.id === anm);
   $("menu").close();
   medan(async () => {});
-  openReport(id, n);
+  if (q) openReport(q.id, q.n);
 };
 
 // Efter en vunnen eller förlorad match: bli vän med den man mötte
 function molnWin(over) {
-  const id = farAcc();
-  $("wvan").hidden = !over || !id || Moln.friends.has(id) || !!Moln.blocks[id];
-  $("wvan").disabled = false;
-  $("wvan").textContent = id ? `Bli vän med ${S.match.names[1 - S.match.net.me]}` : "";
+  $("wvan").innerHTML = over
+    ? farAccs()
+        .filter(canAsk)
+        .map((q) => `<button data-van="${q.id}">Bli vän med ${esc(q.n)}</button>`)
+        .join("")
+    : "";
 }
-$("wvan").onclick = () => {
-  const id = farAcc();
-  $("wvan").disabled = true;
-  $("wvan").textContent = "Förfrågan skickad";
-  medan(() => (Moln.asks.has(id) ? Moln.accept(id) : Moln.askId(id)));
-};
+$("wvan").onclick = (e) => e.target.closest("button") && askFar(e.target.closest("button"));
 
 // ---------- Startsidan, Online och Mer ----------
 const molnSub = () => {

@@ -43,7 +43,7 @@ function newMatch({ game, out, names, needL, needS, start = 0, bots, focus, fl, 
     ...(fl ? { fl: [...fl] } : {}),
     ...(lu ? { lu: [...lu] } : {}), // spelarnas platser på startsidan
     ...(team ? { team } : {}), // uppställningen matchen startades från
-    ...(net ? { net: { ...net } } : {}), // onlinematch: {code, me, uid, g}
+    ...(net ? { net: { ...net } } : {}), // onlinematch: {code, me: min mobil, st: spelarnas mobiler, acc: deras konton, S: mobilerna, g}
     ...(cup != null ? { cup } : {}), // vilken match i turneringen
   };
 }

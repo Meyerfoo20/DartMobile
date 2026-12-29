@@ -111,6 +111,9 @@ function setup() {
   $("startbar").hidden = !["lobby", "paused", "room"].includes(view);
   $("codebox").hidden = view !== "room" && !code;
   if (code) drawCode();
+  $("addbot").hidden = view === "room" && !Net.remote;
+  $("addp").textContent = $("addbot").hidden ? "Spelare vid din tavla" : "Spelare";
+  $("rbjud").hidden = true; // drawRoom visar den
   $("back").hidden = view === "home" || NAV.includes(view);
   document.body.dataset.f = hue();
   tint(null);
@@ -167,7 +170,7 @@ function drawHome() {
   drawHej();
   const M = S.match,
     c = M && calc(M),
-    team = S.team === "bot" ? S.teams?.match || { names: [] } : S,
+    team = (S.team || "match") !== "match" ? S.teams?.match || { names: [] } : S,
     known = team.names.filter((n) => n.trim() && !unnamed(n)),
     C = S.cup && cupWinner(S.cup) == null ? S.cup : null,
     x = C && C.m[cupNext(C)],
@@ -252,15 +255,23 @@ function openTile(id) {
 }
 // Uppställningen med kompisar och den mot datorn ligger kvar var för sig
 function useTeam(t) {
-  if ((S.team || "match") === t) return;
+  const old = S.team || "match";
+  if (old === t) return;
   const me = trainee(),
     fresh = { names: [S.names[me]], bots: [0], fl: [S.fl[me], ...S.fl.filter((_, i) => i !== me)] };
-  S.teams = { ...S.teams, [S.team || "match"]: { names: S.names, bots: S.bots, fl: S.fl } };
+  S.teams = { ...S.teams, [old]: { names: S.names, bots: S.bots, fl: S.fl } };
   if (t === "bot") {
     fresh.names.push("Datorn");
     fresh.bots.push(botLevel());
   }
-  Object.assign(S, S.teams[t] || fresh, { team: t, me: null });
+  // online börjar man alltid ensam vid sin tavla. Bytte man namn där följer det med tillbaka.
+  const T = t !== "net" && S.teams[t];
+  if (T && old === "net") {
+    const i = T.names.findIndex((n, j) => !T.bots[j] && n === S.netMe);
+    if (i >= 0 && !T.names.includes(S.names[0])) T.names[i] = S.names[0];
+  }
+  if (t === "net") S.netMe = S.names[me];
+  Object.assign(S, T || fresh, { team: t, me: null });
   save();
 }
 
@@ -482,7 +493,7 @@ function botLevel() {
 const botName = (taken) => ["Datorn", ...[2, 3, 4, 5, 6, 7, 8].map((n) => "Datorn " + n)].find((n) => !taken.includes(n));
 function drawPlayer() {
   const bot = S.bots[who],
-    fixed = !!S.match || S.tab === "train"; // ordningen går bara att ändra inför en match
+    fixed = (!!S.match && view !== "room") || S.tab === "train"; // ordningen går bara att ändra inför en match
   $("player").className = "f" + S.fl[who];
   $("plt").textContent = bot ? S.names[who] : "Spelare";
   $("pnamef").hidden = $("known").hidden = !!bot;
@@ -498,7 +509,7 @@ function drawPlayer() {
     .slice(0, 8)
     .map(([n]) => `<button data-n="${esc(n)}">${esc(n)}</button>`)
     .join("");
-  $("pfirst").hidden = fixed || who === 0;
+  $("pfirst").hidden = fixed || who === 0 || view === "room"; // där väljer den som skapade matchen
   $("pdrop").hidden = fixed || S.names.length < 2 || (!bot && S.bots.filter((b) => !b).length < 2);
 }
 // Ändringar följer med in i en pausad match
@@ -528,7 +539,11 @@ $("lvl").onclick = (e) => {
 };
 $("pname").oninput = (e) => rename(e.target.value);
 $("pname").onfocus = (e) => /^Spelare \d$/.test(e.target.value) && e.target.select();
-$("pname").onkeydown = (e) => e.key === "Enter" && $("player").close();
+$("pname").onkeydown = (e) => {
+  if (e.key !== "Enter") return;
+  e.preventDefault(); // annars trycker samma Enter på knappen under, som lade till en spelare till
+  $("player").close();
+};
 $("known").onclick = (e) => {
   const n = e.target.dataset.n;
   if (!n) return;
@@ -598,6 +613,7 @@ $("addbot").onclick = () => {
     } catch {}
   }
 }
+if (S.team === "net") useTeam("match"); // sidan laddades om i ett rum
 molnStart();
 // Mät om texten när typsnittet är på plats
 document.fonts?.ready.then(() => {

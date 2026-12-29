@@ -31,6 +31,15 @@ try {
 if (S.v !== 2) Object.assign(S, { v: 2, voice: S.voice !== false, say: { dart: false, left: true, route: false } });
 if (S.pins !== 1) Object.assign(S, { pins: 1, input: "dart" }); // siffrorna pil för pil är nytt förval
 if (S.match?.v !== 2) S.match = null;
+// en pausad onlinematch från när man bara kunde vara två
+if (S.match?.net && !S.match.net.st) {
+  const N = S.match.net;
+  Object.assign(N, {
+    st: [0, 1],
+    acc: N.me ? [N.acc || "", ""] : ["", N.acc || ""],
+    S: N.me ? [{ uid: N.uid }, {}] : [{}, { uid: N.uid }],
+  });
+}
 if (!Array.isArray(S.fl) || new Set(S.fl).size < 4) S.fl = [0, 1, 2, 3];
 S.bots = S.names.map((_, i) => (BOT_NAMES[S.bots?.[i]] ? S.bots[i] : 0));
 if (isTraining(S.game)) Object.assign(S, { train: S.game, tab: "train", game: "501" });
@@ -310,6 +319,8 @@ function winner(c) {
     cup || (M.inCup && o.match) ? "Till turneringen" : solo ? "En gång till" : o.match ? "Returmatch" : o.set ? "Nästa set" : "Nästa leg";
   $("wstat").hidden = !o.match || cup || Net.remote;
   $("wend").textContent = Net.remote ? "Koppla från" : "Avsluta";
+  // utan alla på plats blir det en ny match i stället
+  $("again").hidden = !!M.net && o.match && (Net.links.some((l) => l.gone) || Net.st.some((q) => q.gone));
   $("wfix").textContent = `Fel poäng? Ändra ${isBot(M, w) || isFar(M, w) ? "ett kast" : M.turns[c.ti].d[0]?.v ? "rundan" : "sista pilen"}`;
   $("winner").showModal();
   $("winner").scrollTop = 0;
@@ -569,6 +580,7 @@ function render() {
   }
   if ($("hist").open) drawHist();
   drive();
+  if (M.net) Net.pass();
 }
 // Dra ut siffrorna så att de fyller spelarens yta
 function sizes() {
@@ -1102,6 +1114,8 @@ function begin() {
   if (view === "lobby" || view === "room") {
     keepScore();
     S.match = view === "room" ? Net.build() : null;
+    // alla andra hann gå medan kameran riktades in
+    if (S.match && !Net.me && !Net.links.length) return Net.toRoom();
   }
   view = "play";
   const fresh = !started();
@@ -1227,7 +1241,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-29 l",
+const VERSION = "2026-12-29 m",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {

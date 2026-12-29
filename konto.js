@@ -23,7 +23,7 @@ const Moln = {
   invites: new Map(), // de som utmanar mig just nu
   blocks: {},
   lobby: [],
-  wait: null, // det jag väntar på: {kind: "open"} eller {kind: "vän", id, name}
+  waits: [], // det jag väntar på: {kind: "open"} och {kind: "vän", id, name}
   subs: [],
   per: new Map(),
   skew: 0,
@@ -210,7 +210,8 @@ const Moln = {
     this.invites.clear();
     this.blocks = {};
     this.lobby = [];
-    this.lobOff = this.wait = null;
+    this.lobOff = null;
+    this.waits = [];
     this.up = false;
   },
 
@@ -246,7 +247,7 @@ const Moln = {
       await FB.set(r, FB.serverTimestamp());
       await this.del(`status/${u}/play`);
     } catch {}
-    this.posted = "";
+    for (const w of this.waits) w.posted = "";
     this.post();
     this.sync();
   },
@@ -408,7 +409,7 @@ const Moln = {
       "lobby",
       (v) => {
         this.lobby = Object.entries(v || {})
-          .map(([id, q]) => ({ ...q, id }))
+          .map(([id, q]) => ({ ...q, id, n: Math.max(1, Math.floor(q.S / 10)), S: q.S % 10 || 1 })) // S: antal set, och tiotalet är hur många som är med
           .filter((q) => q.id !== this.uid && !this.blocks[q.id] && (CLASSIC[q.g] || MODES[q.g]) && this.now() - q.t < 2 * 36e5)
           .sort((a, b) => b.t - a.t);
         this.seen = true;
@@ -420,59 +421,79 @@ const Moln = {
   async host(w) {
     await Net.host();
     if (!Net.on) return;
-    this.wait = w;
-    this.posted = "";
+    this.waits = [w];
     this.post();
   },
-  // Lägg ut matchen, eller uppdatera den när reglerna ändras i rummet
-  async post() {
-    const w = this.wait,
-      u = this.uid;
-    if (!w || !this.up || !this.me) return;
+  // Bjud in en vän till rummet jag redan är i
+  invite(id) {
+    const f = this.friends.get(id);
+    if (!f || !Net.on || Net.me || this.waits.some((w) => w.id === id)) return;
+    Net.note = "";
+    this.waits.push({ kind: "vän", id, name: f.name });
+    setup();
+  },
+  pathOf(w) {
+    return w.kind === "open" ? "lobby/" + this.uid : `invites/${w.id}/${this.uid}`;
+  },
+  // Lägg ut det jag väntar på, eller uppdatera det när något ändras i rummet
+  post() {
+    if (!this.up || !this.me) return;
+    for (const w of [...this.waits]) this.postOne(w);
+  },
+  async postOne(w) {
     const g = S.game,
+      open = w.kind === "open",
       [L, T] = MODES[g] ? [S.modeL, 1] : [S.needL, S.needS],
-      R = { g, out: S.out, L, S: T },
+      R = { g, out: S.out, L, S: T + (open ? 10 * (SEATS - Net.free()) : 0) },
       s = JSON.stringify(R);
-    if (s === this.posted) return;
-    const fresh = !this.posted;
-    this.posted = s;
-    const p = w.kind === "open" ? "lobby/" + u : `invites/${w.id}/${u}`,
-      v =
-        w.kind === "open"
-          ? { ...R, name: this.me.name, f: Net.mine().f, ...(this.me.avg ? { avg: this.me.avg } : {}), t: FB.serverTimestamp() }
-          : { ...R, code: Net.code, t: FB.serverTimestamp() };
+    if (s === w.posted) return;
+    const fresh = !w.posted,
+      p = this.pathOf(w);
+    w.posted = s;
+    const v = open
+      ? { ...R, name: this.me.name, f: Net.mine().f, ...(this.me.avg ? { avg: this.me.avg } : {}), t: FB.serverTimestamp() }
+      : { ...R, code: Net.code, t: FB.serverTimestamp() };
     try {
       if (fresh) {
         await FB.onDisconnect(this.at(p)).remove();
-        if (w.kind === "open") await FB.onDisconnect(this.at("joins/" + u)).remove();
+        if (open) await FB.onDisconnect(this.at("joins/" + this.uid)).remove();
       }
       await this.put(p, v);
     } catch {
-      if (this.wait === w) this.fail(w);
+      if (this.waits.includes(w)) this.fail(w);
       return;
     }
-    if (this.wait !== w) return this.del(p);
-    if (!fresh) return;
-    this.waitOff?.();
-    this.waitOff =
-      w.kind === "open"
-        ? this.watch("joins/" + u, (J) => this.pick(J || {}))
-        : this.watch(p + "/ok", (ok) => ok === false && this.wait === w && this.fail(w, `${w.name} tackade nej.`));
+    if (!this.waits.includes(w)) return this.del(p);
+    if (!fresh || w.off) return;
+    w.off = open
+      ? this.watch("joins/" + this.uid, (J) => this.pick(J || {}))
+      : this.watch(p + "/ok", (ok) => ok === false && this.waits.includes(w) && this.fail(w, `${w.name} tackade nej.`));
   },
-  fail(w, why) {
+  // Det blev inget. Är jag ensam i rummet stängs det, annars fortsätter vi.
+  fail(w, why = "Matchen gick inte att lägga ut. Kolla att du har internet och försök igen.") {
+    this.unwait(w);
+    if (this.waits.length || Net.far) {
+      Net.note = why;
+      setTimeout(() => {
+        if (Net.note !== why) return;
+        Net.note = "";
+        if (view === "room") setup();
+      }, 5000);
+      return this.draw();
+    }
     const here = view === "room";
-    this.unwait();
     Net.leave();
-    Net.why = why || "Matchen gick inte att lägga ut. Kolla att du har internet och försök igen.";
+    Net.why = why;
     if (here) go("online");
   },
-  // Den som knackade på först får koden. Dyker den inte upp får nästa chansen.
+  // De som knackar på får koden, en i taget. Dyker någon inte upp får nästa chansen.
   pick(J) {
-    if (!this.wait || Net.far) return;
-    const L = Object.entries(J).sort((a, b) => a[1].t - b[1].t),
-      now = Date.now();
     clearTimeout(this.again);
     this.knocks = J;
+    if (!this.waits.some((w) => w.kind === "open") || Net.free() < 1) return;
+    const L = Object.entries(J).sort((a, b) => a[1].t - b[1].t),
+      now = Date.now();
+    if (this.given && Net.links.some((l) => l.P?.some((p) => p.acc === this.given.id))) this.given = null;
     if (this.given && now - this.given.t < 14000)
       return (this.again = setTimeout(() => this.pick(this.knocks), 14100 - now + this.given.t));
     const next = L.find(([id, q]) => !q.code && !this.blocks[id]);
@@ -481,22 +502,22 @@ const Moln = {
     this.put(`joins/${this.uid}/${next[0]}/code`, Net.code).catch(() => {});
     this.again = setTimeout(() => this.pick(this.knocks), 14100);
   },
-  // Någon är med, eller så slutade jag vänta
-  unwait() {
-    const w = this.wait,
-      u = this.uid;
-    if (!w) return;
-    this.wait = this.given = null;
-    this.posted = "";
-    clearTimeout(this.again);
-    this.waitOff?.();
-    this.waitOff = null;
-    const P = w.kind === "open" ? ["lobby/" + u, "joins/" + u] : [`invites/${w.id}/${u}`];
-    for (const p of P) {
-      this.del(p).catch(() => {});
-      FB.onDisconnect(this.at(p))
-        .cancel()
-        .catch(() => {});
+  // Någon kom, eller så slutade jag vänta. Utan w: på allt.
+  unwait(w) {
+    for (const q of w ? [w] : [...this.waits]) {
+      const open = q.kind === "open";
+      this.waits = this.waits.filter((x) => x !== q);
+      if (open) {
+        this.given = null;
+        clearTimeout(this.again);
+      }
+      q.off?.();
+      for (const p of open ? ["lobby/" + this.uid, "joins/" + this.uid] : [this.pathOf(q)]) {
+        this.del(p).catch(() => {});
+        FB.onDisconnect(this.at(p))
+          .cancel()
+          .catch(() => {});
+      }
     }
   },
   // Gå med i en öppen match: knacka på och vänta på koden
@@ -536,7 +557,12 @@ const Moln = {
   },
   // Kopplingen ändrades (net.js)
   net() {
-    if (this.wait && (Net.far || !Net.on)) this.unwait();
+    if (!this.waits.length) return;
+    // matchen startar eller är full: ingen mer släpps in
+    if (!Net.on || Net.ready || Net.free() < 1) return this.unwait();
+    for (const w of [...this.waits]) if (w.id && Net.links.some((l) => l.P?.some((p) => p.acc === w.id))) this.unwait(w);
+    this.post();
+    if (this.knocks) this.pick(this.knocks);
   },
 
   // ---------- Matcherna sparas på kontot ----------
