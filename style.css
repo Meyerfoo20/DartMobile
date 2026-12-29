@@ -15,10 +15,10 @@
 :root {
   color-scheme: dark;
   --num: Anybody, Impact, sans-serif;
-  --gray: #242424;
-  --dim: #b4b4b4;
+  --gray: #27357f;
+  --dim: #cfd7ff;
   --safe: env(safe-area-inset-bottom, 0px);
-  --c: #000;
+  --c: var(--natt);
   --i: #fff;
 }
 /* Spelarnas flights. c: färgen, i: text på den, a och p: flighten och dess mönster, g: fältet att sikta på */
@@ -38,7 +38,7 @@
 }
 .f2 {
   --c: #ffcb00;
-  --i: #000;
+  --i: var(--natt);
   --a: #000;
   --p: #fff;
   --g: #fff;
@@ -52,14 +52,14 @@
 }
 .f4 {
   --c: #ff86bf;
-  --i: #000;
+  --i: var(--natt);
   --a: #a80038;
   --p: #fff;
   --g: #fff;
 }
 .f5 {
   --c: #f2f2f2;
-  --i: #000;
+  --i: var(--natt);
   --a: #000;
   --p: #e4002b;
   --g: #ffcb00;
@@ -74,7 +74,7 @@ body {
 }
 body {
   margin: 0;
-  background: #000;
+  background: var(--natt);
   color: #fff;
   font:
     500 16px/1.4 "Familjen Grotesk",
@@ -131,7 +131,7 @@ button:disabled {
 }
 button.go {
   background: #fff;
-  color: #000;
+  color: var(--natt);
   font-size: 19px;
   font-weight: 700;
   min-height: 60px;
@@ -177,7 +177,7 @@ button.go {
 }
 .seg button[aria-pressed="true"] {
   background: #fff;
-  color: #000;
+  color: var(--natt);
 }
 .row {
   display: grid;
@@ -238,7 +238,7 @@ button.go {
 }
 .err {
   background: #ffcb00;
-  color: #000;
+  color: var(--natt);
   padding: 14px 16px;
   font-weight: 600;
 }
@@ -246,8 +246,8 @@ button.go {
 #nav {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  background: #000;
-  border-top: 1px solid #2c2c2c;
+  background: var(--natt);
+  border-top: 1px solid #3b4a9e;
   padding-bottom: var(--safe);
 }
 #nav button {
@@ -256,7 +256,7 @@ button.go {
   min-height: 70px;
   padding: 6px 2px;
   font-size: 14px;
-  color: #a8a8a8;
+  color: #a9b5f2;
   display: grid;
   justify-items: center;
   align-content: center;
@@ -464,11 +464,11 @@ button.go {
   border-radius: 0;
   background: none;
   text-align: left;
-  border-bottom: 1px solid #2c2c2c;
+  border-bottom: 1px solid #3b4a9e;
 }
 .games button[aria-pressed="true"] {
   background: #fff;
-  color: #000;
+  color: var(--natt);
 }
 .games .gp {
   width: 78px;
@@ -510,7 +510,7 @@ button.go {
   width: 100%;
   border-radius: 0;
   background: #fff;
-  color: #000;
+  color: var(--natt);
   text-align: left;
   padding: 24px var(--k);
 }
@@ -596,7 +596,7 @@ button.go {
 #codes {
   width: 100%;
   min-height: 60px;
-  background: #000;
+  background: var(--natt);
   color: #fff;
   font-size: 19px;
 }
@@ -610,8 +610,8 @@ button.go {
   min-height: 14px;
 }
 .pc.empty {
-  background: #1a1a1a;
-  color: #b4b4b4;
+  background: #18256b;
+  color: #cfd7ff;
 }
 .pc:disabled {
   opacity: 1;
@@ -642,7 +642,7 @@ button.go {
   line-height: 1.3;
 }
 #game {
-  background: #000;
+  background: var(--natt);
   color: #fff;
   font-size: 18px;
   padding-inline: 22px;
@@ -830,7 +830,7 @@ button.go {
 /* Start ligger alltid kvar längst ner, kant i kant */
 #startbar {
   padding-bottom: var(--safe);
-  background: #000;
+  background: var(--natt);
 }
 .acts {
   display: grid;
@@ -862,7 +862,7 @@ button.go {
 }
 #startbar .acts :disabled {
   opacity: 1;
-  background: #333;
+  background: #3b4a9e;
   color: #9a9a9a;
 }
 #fresh {
@@ -877,7 +877,7 @@ button.go {
   position: fixed;
   inset: 0;
   height: 100dvh;
-  background: #000;
+  background: var(--natt);
 }
 #calib {
   display: flex;
@@ -1064,7 +1064,7 @@ button.go {
   background: currentColor;
 }
 #stat.warn {
-  background: #000;
+  background: var(--natt);
   color: #fff;
 }
 #stat.call {
@@ -1217,7 +1217,7 @@ button.go {
   }
 }
 .dt.q {
-  background: #000;
+  background: var(--natt);
   color: #fff;
 }
 #sum {
@@ -1351,7 +1351,7 @@ button.go {
   gap: 6px;
   padding: 6px;
   border-radius: 14px;
-  background: #000;
+  background: var(--natt);
   color: #fff;
   font-weight: 600;
 }
@@ -1368,7 +1368,7 @@ button.go {
   min-height: 50px;
   padding: 4px 14px;
   background: #fff;
-  color: #000;
+  color: var(--natt);
   font: 800 19px/1 var(--num);
   font-stretch: 80%;
 }
@@ -1413,7 +1413,7 @@ button.go {
   position: absolute;
   z-index: 3;
   inset: calc(54px + env(safe-area-inset-top, 0px)) 0 auto;
-  background: #000;
+  background: var(--natt);
   color: #fff;
   padding: 10px 16px;
   font-weight: 600;
@@ -1507,7 +1507,7 @@ button.go {
 }
 #cricket th {
   width: 64px;
-  background: #000;
+  background: var(--natt);
   color: #fff;
 }
 #cricket .out th {
@@ -1786,7 +1786,7 @@ dialog > .row {
 #lvl button[aria-pressed="true"],
 #foc button[aria-pressed="true"] {
   background: #fff;
-  color: #000;
+  color: var(--natt);
 }
 
 /* Turnering */
@@ -1797,7 +1797,7 @@ dialog > .row {
   max-height: none;
   margin: auto;
   border-radius: 0;
-  background: #000;
+  background: var(--natt);
 }
 #cuptab {
   padding: 0 var(--k) var(--k);
@@ -1811,12 +1811,12 @@ dialog > .row {
 #cupb > .go {
   position: sticky;
   bottom: 12px;
-  box-shadow: 0 0 0 14px #000;
+  box-shadow: 0 0 0 14px var(--natt);
 }
 #cupb > .go:disabled {
   opacity: 1;
   background: #3d3d3d;
-  color: #d0d0d0;
+  color: #cfd7ff;
 }
 .cps {
   display: grid;
@@ -1979,7 +1979,7 @@ dialog > .row {
   font-weight: 600;
 }
 .cm span + span {
-  border-top: 1px solid #000;
+  border-top: 1px solid var(--natt);
 }
 .cm b {
   flex: 1;
@@ -2065,7 +2065,7 @@ dialog > .row {
   min-height: 68px;
   padding: 4px 2px;
   background: #fff;
-  color: #000;
+  color: var(--natt);
   font: 900 25px/1 var(--num);
   font-stretch: 75%;
 }
@@ -2093,7 +2093,7 @@ dialog > .row {
 }
 #phc {
   width: min(100%, 100dvh - 456px);
-  background: #000;
+  background: var(--natt);
   border-radius: 14px;
   touch-action: none;
 }
@@ -2125,7 +2125,7 @@ dialog > .row {
 #camr td {
   text-align: left;
   padding: 9px 0;
-  border-bottom: 1px solid #333;
+  border-bottom: 1px solid #3b4a9e;
   font-weight: 500;
 }
 #camr td {
@@ -2181,7 +2181,7 @@ dialog > .row {
   min-height: 56px;
   font-size: 17px;
   font-weight: 600;
-  border-bottom: 1px solid #2c2c2c;
+  border-bottom: 1px solid #3b4a9e;
   cursor: pointer;
 }
 .sw input {
@@ -2403,7 +2403,7 @@ dialog > .row {
 }
 .chips button[aria-pressed="true"] {
   background: #fff;
-  color: #000;
+  color: var(--natt);
 }
 .hero {
   display: flex;
@@ -2433,7 +2433,7 @@ dialog > .row {
   gap: 0 16px;
 }
 .cards div {
-  border-bottom: 1px solid #333;
+  border-bottom: 1px solid #3b4a9e;
   padding: 14px 0 12px;
 }
 .cards b {
@@ -2618,19 +2618,19 @@ dialog > .row {
 :root {
   --topp: env(safe-area-inset-top, 0px);
   --go: #fff;
-  --black: #000;
+  --black: var(--natt);
   --mjuk: var(--dim);
   --ink: #fff;
-  --kant: #333;
+  --kant: #3b4a9e;
   --yta: var(--gray);
   --fylld: var(--gray);
-  --bg-main: #000;
-  --bg-alt: #1a1a1a;
+  --bg-main: var(--natt);
+  --bg-alt: #18256b;
   --bg-card: var(--gray);
   --text-main: #fff;
-  --border-color: #3a3a3a;
+  --border-color: #4a59b3;
   --accent-main: #fff;
-  --btn-text: #000;
+  --btn-text: var(--natt);
 }
 #suval.out {
   color: var(--go);
@@ -3393,7 +3393,7 @@ dialog > .row {
   min-height: 92px;
   padding: 12px var(--k);
   border: 0;
-  border-bottom: 1px solid #2c2c2c;
+  border-bottom: 1px solid #3b4a9e;
   border-radius: 0;
   background: none;
   text-align: left;
@@ -3518,7 +3518,7 @@ dialog > .row {
 #pins button.lit,
 #pins.m2 #nums button.lit,
 #pins.m3 #nums button.lit {
-  background: #000;
+  background: var(--natt);
   color: #ffcb00;
 }
 #pins .shut {
@@ -3658,7 +3658,7 @@ dialog > .row {
   height: calc(var(--key) + 8px);
   padding: 4px;
   border-radius: 10px;
-  background: #000;
+  background: var(--natt);
   color: #fff;
 }
 #bar .ic {
@@ -3688,7 +3688,7 @@ dialog > .row {
   border-radius: 7px;
 }
 #ok.bust {
-  background: #333;
+  background: #3b4a9e;
   color: #fff;
 }
 #keys {
@@ -3751,12 +3751,12 @@ dialog > .row {
 }
 #askb .row [aria-pressed="true"] {
   background: #fff;
-  color: #000;
+  color: var(--natt);
 }
 #suval {
   border: 0;
   border-radius: 10px;
-  background: #000;
+  background: var(--natt);
   font: 900 44px/1.1 var(--num);
   letter-spacing: 0;
 }
@@ -3772,7 +3772,7 @@ dialog > .row {
   letter-spacing: 0;
 }
 #sukeys .fn {
-  background: #333;
+  background: #3b4a9e;
   font:
     700 17px/1 "Familjen Grotesk",
     sans-serif;
@@ -3795,14 +3795,14 @@ dialog > .row {
 
 /* Guiden */
 #guide {
-  background: #000;
+  background: var(--natt);
 }
 .gua,
 .gucam,
 #gux {
   border: 0;
   border-radius: 14px;
-  background: #1a1a1a;
+  background: #18256b;
 }
 .gu h2 {
   font: 900 30px/1.05 var(--num);
@@ -3815,7 +3815,7 @@ dialog > .row {
 #gup i {
   height: 5px;
   border-radius: 3px;
-  background: #333;
+  background: #3b4a9e;
 }
 #gup .on {
   background: #fff;
@@ -3841,7 +3841,7 @@ dialog > .row {
 }
 #gur.mid {
   background: #ffcb00;
-  color: #000;
+  color: var(--natt);
 }
 #gur.ok {
   background: #00824a;
@@ -4128,9 +4128,9 @@ dialog > .row {
    ===================================================================== */
 :root {
   --bred: 92%;
-  --linje: #2c2c2c;
+  --linje: #3b4a9e;
   --sc: #f2f2f2;
-  --si: #000;
+  --si: var(--natt);
 }
 body[data-f="0"] {
   --sc: #e4002b;
@@ -4142,7 +4142,7 @@ body[data-f="1"] {
 }
 body[data-f="2"] {
   --sc: #ffcb00;
-  --si: #000;
+  --si: var(--natt);
 }
 body[data-f="3"] {
   --sc: #00824a;
@@ -4150,7 +4150,7 @@ body[data-f="3"] {
 }
 body[data-f="4"] {
   --sc: #ff86bf;
-  --si: #000;
+  --si: var(--natt);
 }
 h1,
 h2,
@@ -4168,7 +4168,7 @@ h4,
   flex: none;
   min-height: 56px;
   padding: env(safe-area-inset-top, 0px) 4px 0 14px;
-  background: #000;
+  background: var(--natt);
 }
 #head h1 {
   font-size: 22px;
@@ -4511,7 +4511,7 @@ h4,
 
 /* Rutorna som öppnas: samma färgade fält överst */
 dialog:not(#winner) {
-  background: #000;
+  background: var(--natt);
   border-radius: 0;
   padding: 0 16px calc(16px + var(--safe));
 }
@@ -4584,7 +4584,7 @@ dialog header h2 {
   margin: 0 calc(-1 * var(--k)) 16px;
   padding: var(--k) var(--k);
   background: #f2f2f2;
-  color: #000;
+  color: var(--natt);
   font: 900 28px/1 var(--num);
   font-stretch: var(--bred);
   letter-spacing: -0.01em;
@@ -4706,7 +4706,7 @@ dialog header h2 {
   margin: -16px -16px 4px;
   padding: 16px var(--k);
   background: #f2f2f2;
-  color: #000;
+  color: var(--natt);
 }
 #stats .chips {
   margin-top: 14px;
@@ -5628,6 +5628,8 @@ dialog .go {
    något att mäta visar nivån det
    ===================================================================== */
 :root {
+  /* grundfärgen. Allt som förut var svart använder den, utom tavlor och flights */
+  --natt: #0f1b57;
   --vag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M0 10q50-12 100 0t100 0V20H0z'/%3E%3C/svg%3E");
 }
 .ph,
@@ -5745,14 +5747,14 @@ dialog .go {
   font-stretch: 84%;
 }
 .tankar .pool {
-  --tom: #242424;
+  --tom: var(--gray);
   height: 120px;
   border-radius: 4px;
 }
 .tankar span {
   font-size: 13px;
   font-weight: 600;
-  color: #b8b8b8;
+  color: #cfd7ff;
   white-space: nowrap;
 }
 
@@ -5847,7 +5849,7 @@ dialog .go {
   background: var(--c, #fff);
 }
 .pool[class="pool"] {
-  --tom: #242424;
+  --tom: var(--gray);
 }
 /* dialogerna: rubriken har samma yta */
 dialog:not(#winner, #guide) {
@@ -6099,7 +6101,7 @@ dialog:not(#winner, #guide) > header {
 }
 #intro .natt {
   inset: 0;
-  background: #000;
+  background: var(--natt);
 }
 #intro .flod {
   inset: 0;
@@ -6126,7 +6128,7 @@ dialog:not(#winner, #guide) > header {
   animation: driv 3.8s linear infinite reverse;
 }
 #intro .svart {
-  --c: #000;
+  --c: var(--natt);
 }
 #intro .flod b {
   position: absolute;
@@ -6200,32 +6202,32 @@ dialog:not(#winner, #guide) > header {
    Aldrig en mörkare ton av samma färg, den syns för dåligt.
    ===================================================================== */
 :root {
-  --gray: #383838;
-  --dim: #dcdcdc;
-  --kant: #6a6a6a;
-  --linje: #555;
-  --border-color: #6a6a6a;
-  --shade: #000;
+  --gray: #27357f;
+  --dim: #d6ddff;
+  --kant: #6a79d0;
+  --linje: #4353ab;
+  --border-color: #6a79d0;
+  --shade: var(--natt);
 }
 #play {
-  --shade: #000;
+  --shade: var(--natt);
 }
 #nav {
-  border-top-color: #555;
+  border-top-color: #4353ab;
 }
 #nav button:not([aria-current]) {
-  color: #d0d0d0;
+  color: #cfd7ff;
 }
 #ver,
 #v-more #ver,
 .tankar span {
-  color: #dcdcdc;
+  color: #d6ddff;
 }
 #oncode::placeholder {
-  color: #a0a0a0;
+  color: #a9b5f2;
 }
 #cupadd input::placeholder {
-  color: #c8c8c8;
+  color: #cfd7ff;
 }
 .games button,
 #v-more .rad button,
@@ -6233,7 +6235,7 @@ dialog:not(#winner, #guide) > header {
 .cards div,
 #camr th,
 #camr td {
-  border-bottom-color: #555;
+  border-bottom-color: #4353ab;
 }
 .sw input {
   background: #757575;
@@ -6249,11 +6251,11 @@ dialog:not(#winner, #guide) > header {
   stroke: #5a5a5a;
 }
 #cricket .out th {
-  color: #a8a8a8;
+  color: #a9b5f2;
 }
 #startbar .acts :disabled,
 #cupb > .go:disabled {
-  background: #4d4d4d;
+  background: #38458f;
   color: #e2e2e2;
   opacity: 1;
 }
@@ -6267,7 +6269,7 @@ dialog:not(#winner, #guide) > header {
 #pins.m3 #nums button,
 .f5 #pins.m2 #nums button,
 .f5 #pins.m3 #nums button {
-  background: #000;
+  background: var(--natt);
   color: #fff;
 }
 #mul button[aria-pressed="true"],
@@ -6276,19 +6278,19 @@ dialog:not(#winner, #guide) > header {
 #pins button:active,
 #keys button:active {
   background: #fff;
-  color: #000;
+  color: var(--natt);
 }
 #pins button.lit,
 #pins.m2 #nums button.lit,
 #pins.m3 #nums button.lit {
   background: #ffcb00;
-  color: #000;
+  color: var(--natt);
 }
 .f2 #pins button.lit,
 .f2 #pins.m2 #nums button.lit,
 .f2 #pins.m3 #nums button.lit {
   background: #fff;
-  color: #000;
+  color: var(--natt);
 }
 #mul .hint::after {
   background: #ffcb00;
@@ -6298,13 +6300,13 @@ dialog:not(#winner, #guide) > header {
 }
 #play .go {
   background: #fff;
-  color: #000;
+  color: var(--natt);
 }
 .f5 #mul button[aria-pressed="true"],
 .f5 #pins button.lit,
 .f5 #keys .qk.ut,
 #play.f5 .go {
-  box-shadow: inset 0 0 0 3px #000;
+  box-shadow: inset 0 0 0 3px var(--natt);
 }
 .dt.e,
 .dt.goal {
@@ -6336,7 +6338,7 @@ dialog:not(#winner, #guide) > header {
 }
 .tankar .pool,
 .pool[class="pool"] {
-  --tom: #383838;
+  --tom: #27357f;
 }
 
 /* andraknapparna på färg */
@@ -6344,15 +6346,15 @@ dialog:not(#winner, #guide) > header {
 .f5 #game,
 #winner .acts button:not(.go),
 .snabb button:not(.go) {
-  background: #000;
+  background: var(--natt);
   color: #fff;
 }
 #winner .go {
   background: #fff;
-  color: #000;
+  color: var(--natt);
 }
 #winner.f5 .go {
-  box-shadow: inset 0 0 0 3px #000;
+  box-shadow: inset 0 0 0 3px var(--natt);
 }
 .cmp th,
 .cmp td {
@@ -6367,36 +6369,36 @@ dialog:not(#winner, #guide) > header {
 #btm #camb,
 #btm #next.hot {
   background: #fff;
-  color: #000;
+  color: var(--natt);
 }
 #play.f5 #btm #camb,
 #play.f5 #btm #next.hot {
-  box-shadow: inset 0 0 0 3px #000;
+  box-shadow: inset 0 0 0 3px var(--natt);
 }
 #winner .acts #again {
   background: #fff;
-  color: #000;
+  color: var(--natt);
 }
 .pins #btm #camb,
 .pins #btm #next.hot,
 .pins #btm:has(#next.hot) #next.hot {
   background: #fff;
-  color: #000;
+  color: var(--natt);
 }
 .pins #btm:has(#next.hot) #camb {
-  background: #000;
+  background: var(--natt);
   color: #fff;
 }
 .f5.pins #btm #camb,
 .f5.pins #btm #next.hot {
-  box-shadow: inset 0 0 0 3px #000;
+  box-shadow: inset 0 0 0 3px var(--natt);
 }
 #winner#winner .acts #again {
   background: #fff;
-  color: #000;
+  color: var(--natt);
 }
 #nav button[aria-current="false"] {
-  color: #d0d0d0;
+  color: #cfd7ff;
 }
 .say small {
   opacity: 1;
@@ -6474,7 +6476,40 @@ dialog:not(#winner, #guide) > header {
   }
 }
 #caldone:disabled {
-  background: #4d4d4d;
+  background: #38458f;
   color: #fff;
   opacity: 1;
+}
+
+/* marinblått i stället för svart i ikonerna på de ljusa fälten. Tavlor och flights är svarta på riktigt */
+.np path,
+.np rect,
+.f5 .cp path,
+.f5 .cp circle {
+  stroke: var(--natt);
+}
+.ch .pt {
+  stroke: var(--natt);
+}
+.ch .gr {
+  stroke: #4353ab;
+}
+.sw input:not(:checked) {
+  background: #5f6ebf;
+}
+.seg button[aria-pressed="true"] {
+  color: var(--natt);
+}
+#v-online .gp circle:first-child,
+#onroom .gp circle:nth-child(3) {
+  fill: #18256b;
+}
+/* iPhone ritar annars rullistan i sin egen gråa färg */
+.cbot select {
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--gray)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6l4.5-4.5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E")
+    no-repeat right 14px center / 12px 8px;
+  padding-right: 36px;
 }
