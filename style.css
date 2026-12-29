@@ -5680,21 +5680,22 @@ dialog .go {
 }
 /* Bara mönstret flyttas, inte rutan. Flyttas rutan klipper Safari bort hela vågen. */
 @keyframes driv {
+  from {
+    -webkit-mask-position: var(--x0, 0px) 0;
+    mask-position: var(--x0, 0px) 0;
+  }
   to {
-    -webkit-mask-position: -240px 0;
-    mask-position: -240px 0;
+    -webkit-mask-position: calc(var(--x0, 0px) - 240px) 0;
+    mask-position: calc(var(--x0, 0px) - 240px) 0;
   }
 }
-/* grannar ska inte gunga i takt */
-.tile:nth-of-type(2n)::after,
+/* spelarna under varandra ska inte gunga i takt. Startsidans rutor får sitt läge (--x0) av sjo() i lobby.js */
 .pc:nth-child(2n)::after {
   animation-delay: -4s;
 }
-.tile:nth-of-type(3n)::after,
 .pc:nth-child(3n)::after {
   animation-delay: -6.5s;
 }
-.tile:nth-of-type(2n)::before,
 .pc:nth-child(2n)::before {
   animation-delay: -5s;
 }
