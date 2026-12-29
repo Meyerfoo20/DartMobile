@@ -6513,3 +6513,144 @@ dialog:not(#winner, #guide) > header {
     no-repeat right 14px center / 12px 8px;
   padding-right: 36px;
 }
+
+/* brickorna: spelens märken (brickor.js) */
+.gp.br {
+  display: block;
+  overflow: visible;
+}
+.gp.br.br text {
+  fill: #fff !important;
+}
+.gp.br.br .m {
+  fill: var(--natt) !important;
+}
+.games .gp.br {
+  width: 62px;
+  height: 62px;
+}
+.tile.half .art {
+  width: 92px;
+  top: 12px;
+  right: 12px;
+}
+.tile.half[data-id] .art .stapel,
+.tile[data-id="on"] .art .stapel {
+  transform: none;
+}
+#tiles.on .tile.half .art,
+#tiles.kvick .tile.half .art {
+  transform: none;
+}
+#tiles.kvick .tile.half .art {
+  width: 76px;
+}
+#tiles.on .tile.half .art {
+  width: 68px;
+}
+.tile[data-id="on"] .art {
+  width: min(27%, 116px);
+}
+.ph .art:not(.a0) .stapel {
+  transform: scale(1.04) translateX(4%);
+}
+#gpic .stapel {
+  transform: scale(1.06);
+}
+/* de guppar i vattnet, var och en i sin takt */
+.stapel .fram,
+.stapel .bak {
+  transform-box: view-box;
+  transform-origin: 42px 42px;
+}
+.tile .stapel .fram {
+  animation: gupp 5.2s ease-in-out infinite alternate;
+}
+.tile .stapel .bak {
+  animation: gupp2 6.4s ease-in-out infinite alternate;
+}
+.tile[data-id="net"] .stapel .fram,
+.tile[data-id="cup"] .stapel .bak {
+  animation-delay: -2.1s;
+}
+.tile[data-id="train"] .stapel .fram,
+.tile[data-id="net"] .stapel .bak {
+  animation-delay: -3.7s;
+}
+.tile[data-id="cup"] .stapel .fram {
+  animation-delay: -4.6s;
+}
+@keyframes gupp {
+  from {
+    transform: translateY(1.5px) rotate(-3deg);
+  }
+  to {
+    transform: translateY(-2px) rotate(4deg);
+  }
+}
+@keyframes gupp2 {
+  from {
+    transform: rotate(4deg);
+  }
+  to {
+    transform: translateY(1.5px) rotate(-5deg);
+  }
+}
+.tile .blink {
+  transform-box: view-box;
+  transform-origin: 32px 33px;
+  animation: blunda 5.2s linear infinite;
+}
+/* trycker man på rutan sprids brickorna */
+.stapel {
+  transition: transform 0.18s ease-out;
+}
+.tile[data-id]:active .art .stapel.stapel {
+  transform: scale(1.1) rotate(5deg);
+}
+@media (max-height: 765px) and (orientation: portrait) {
+  .tile.half .art {
+    width: 74px;
+    top: 10px;
+  }
+  #tiles.kvick .tile.half .art {
+    width: 58px;
+  }
+  #tiles.on .tile.half .art {
+    width: 54px;
+  }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .tile.half .art {
+    width: 68px;
+    top: 8px;
+  }
+  #tiles.kvick .tile.half .art {
+    width: 48px;
+  }
+  #tiles.on .tile.half .art {
+    width: 46px;
+  }
+}
+@media (max-width: 350px) {
+  .games .gp.br {
+    width: 54px;
+    height: 54px;
+  }
+  .tile.half .art {
+    width: 62px;
+  }
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  .tile.half .art,
+  #tiles:is(.on, .kvick) .tile.half .art {
+    width: 64px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stapel *,
+  .stapel {
+    animation: none !important;
+    transition: none;
+  }
+}

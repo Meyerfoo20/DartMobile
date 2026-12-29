@@ -74,7 +74,7 @@ function hue() {
 // Rubriken på en sida: färgen, titeln och bilden från rutan på startsidan
 function dress(e) {
   const f = hue(),
-    pic = f < 5 ? [flight(0), BOT_PIC, gamePic("bob"), CUP_PIC, NET_PIC][f] : view === "stats" ? STAT_PIC : MORE_PIC;
+    pic = f < 5 ? (f ? gamePic(["", "bot", "train", "cup", "net"][f], 1) : flight(0)) : view === "stats" ? STAT_PIC : MORE_PIC;
   e.className = "ph f" + f;
   e.querySelector(".art")?.remove();
   e.insertAdjacentHTML("beforeend", `<div class="art a${f}" aria-hidden="true">${pic}</div>`);
@@ -115,13 +115,7 @@ $("nav").onclick = (e) => {
 $("setup").addEventListener("click", (e) => e.target.closest(".back") && back());
 
 // ---------- Hem ----------
-// Bilden på rutan Mot datorn: tre pilar tätt på trippel 20
-const BOT_PIC = `<svg class="gp" viewBox="-102 -102 204 204" aria-hidden="true"><circle r="100"/><path class="gr" d="${ORDER.map((_, i) => wedge(41, 61, i) + wedge(81, 100, i)).join("")}"/><path class="gl" d="${wedge(41, 61, 0)}"/><g class="hd"><circle cx="-7" cy="-56" r="8"/><circle cx="8" cy="-48" r="8"/><circle cx="30" cy="-62" r="8"/></g></svg>`,
-  NET_PIC =
-    '<svg class="gp np" viewBox="-2.5 0 100 100" aria-hidden="true"><rect x="6" y="30" width="30" height="54" rx="6"/><rect x="64" y="30" width="30" height="54" rx="6"/><path d="M21 18Q50-4 79 18"/><circle cx="21" cy="57" r="8"/><circle cx="79" cy="57" r="8"/></svg>',
-  CUP_PIC =
-    '<svg class="gp cp" viewBox="5.5 0 100 100" aria-hidden="true"><path d="M4 10H36V38H4M4 62H36V90H4M36 24H68V76H36M68 50H100"/></svg>',
-  STAT_PIC = '<svg class="gp cp" viewBox="-8.5 0 100 100" aria-hidden="true"><path d="M14 90V62M38 90V36M62 90V52M86 90V12"/></svg>',
+const STAT_PIC = '<svg class="gp cp" viewBox="-8.5 0 100 100" aria-hidden="true"><path d="M14 90V62M38 90V36M62 90V52M86 90V12"/></svg>',
   MORE_PIC =
     '<svg class="gp cp" viewBox="1.5 0 100 100" aria-hidden="true"><path d="M4 24H50M82 24H96M4 74H18M50 74H96"/><circle cx="66" cy="24" r="13"/><circle cx="34" cy="74" r="13"/></svg>';
 const listed = (L) => (L.length > 1 ? L.slice(0, -1).join(", ") + " och " + L.at(-1) : L[0]);
@@ -147,7 +141,7 @@ function drawHome() {
           "f5 pool",
           "Fortsätt",
           `${gname(M.game)}: ${esc(listed(M.names.map((n, i) => `${n} ${c.X ? c.P[i].rem : (MODES[M.game]?.live?.(c.P[i]) ?? c.P[i].pts)}`)))}`,
-          `<div class="art">${gamePic(M.game)}</div>` + pool(left),
+          `<div class="art">${gamePic(M.game, 1)}</div>` + pool(left),
         )
       : "") +
     tile(
@@ -161,15 +155,15 @@ function drawHome() {
     (set && !M
       ? `<div class="snabb f0"><button class="go" data-now="cam">Starta med kamera</button><button data-now="nocam">Räkna själv</button></div>`
       : "") +
-    tile("bot", "f1 half", "Mot datorn", `Snitt ${lv}`, `<div class="art">${BOT_PIC}</div>`) +
-    tile("net", "f4 half", "Online", "Eller i samma rum", `<div class="art">${NET_PIC}</div>`) +
-    tile("train", "f2 half", "Träna", "Fem övningar", `<div class="art">${gamePic("bob")}</div>`) +
+    tile("bot", "f1 half", "Mot datorn", `Snitt ${lv}`, `<div class="art">${gamePic("bot", 1)}</div>`) +
+    tile("net", "f4 half", "Online", "Eller i samma rum", `<div class="art">${gamePic("net", 1)}</div>`) +
+    tile("train", "f2 half", "Träna", "Fem övningar", `<div class="art">${gamePic("train", 1)}</div>`) +
     tile(
       "cup",
       "f3 half",
       "Turnering",
       x ? `${C.now ? "Pausad" : "Nästa"}: ${esc(C.P[x.a].n)} mot ${esc(C.P[x.b].n)}` : "3 till 8 spelare",
-      `<div class="art">${CUP_PIC}</div>`,
+      `<div class="art">${gamePic("cup", 1)}</div>`,
     );
   sjo();
 }
@@ -256,7 +250,7 @@ function drawLobby(M) {
     g = M ? M.game : curGame(),
     best = train && results(past, names()[trainee()], g, g === "focus" ? S.focus : 0),
     few = !M && lineup().length < (MODES[g]?.min || 1);
-  $("gpic").innerHTML = gamePic(g);
+  $("gpic").innerHTML = gamePic(g, 1);
   $("gamet").textContent = gname(g);
   $("gsub").textContent = M
     ? [

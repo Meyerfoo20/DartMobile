@@ -70,7 +70,7 @@ function drawRoom() {
   $("codeb").hidden = !!far || !host;
   $("codeb").textContent = Net.code;
   $("codes").hidden = !!far || !host;
-  $("gpic").innerHTML = gamePic(g);
+  $("gpic").innerHTML = gamePic(g, 1);
   $("gamet").textContent = gname(g);
   $("gsub").textContent = gameOf(g).about;
   $("game").textContent = "Byt spel";

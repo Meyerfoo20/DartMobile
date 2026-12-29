@@ -367,32 +367,6 @@ const GROUPS = {
 const gameOf = (g) => MODES[g] || CLASSIC[g] || CLASSIC[501],
   isX01 = (g) => !MODES[g] && g !== "cricket",
   isTraining = (g) => MODES[g]?.kind === "train";
-// Fälten som tänds på den lilla tavlan i listan: hel tårtbit, trippel eller dubbel
-const PICS = {
-  301: ["t20", "d20"],
-  501: ["t20", "d20"],
-  701: ["t20", "d20"],
-  cricket: ["w20", "w19", "w18", "w17", "w16", "w15", "b"],
-  clock: ["w1", "w2", "w3", "w4", "w5"],
-  shanghai: ["w7"],
-  killer: ["d11", "d4", "d19"],
-  halve: ["w20", "w1", "w18", "w4", "w13", "w6", "w10", "w15", "w2", "w17"],
-  high: ["t20", "t19", "t18"],
-  bob: ORDER.map((n) => "d" + n),
-  outs: ["d20", "d16", "d8"],
-  focus: ["b"],
-};
-const gamePic = (g) =>
-  `<svg class="gp" viewBox="-102 -102 204 204" aria-hidden="true"><circle r="100"/><path d="${ORDER.map((_, i) => wedge(41, 61, i) + wedge(81, 100, i)).join("")}" class="gr"/>${PICS[
-    g
-  ]
-    .map((q) => {
-      const i = ORDER.indexOf(+q.slice(1));
-      return q === "b"
-        ? '<circle r="23" class="gl"/>'
-        : `<path class="gl" d="${q[0] === "w" ? wedge(23, 100, i) : q[0] === "t" ? wedge(41, 61, i) : wedge(81, 100, i)}"/>`;
-    })
-    .join("")}</svg>`;
 // Vad ett mål heter på en pilruta
 const goalName = (g) => (g.n ? (g.m ? lab(g) : g.n === 25 ? "Bull" : String(g.n)) : g.m === 2 ? "Dubbel" : "Trippel");
 // Killer: varsitt nummer, samma varje gång matchen räknas om
