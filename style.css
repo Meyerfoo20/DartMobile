@@ -1491,46 +1491,46 @@ button.go {
 #play.ck {
   --field: min(100vw - 20px, 100dvh - 500px, 260px);
 }
-#cricket td,
-#cricket th {
+:is(#cricket, #tvc) td,
+:is(#cricket, #tvc) th {
   padding: 2px 8px;
   text-align: center;
   border-bottom: 1px solid rgba(0, 0, 0, 0.35);
 }
-#cricket td {
+:is(#cricket, #tvc) td {
   background: color-mix(in srgb, var(--c) 45%, #000);
   color: #fff;
 }
-#cricket td.cur {
+:is(#cricket, #tvc) td.cur {
   background: var(--c);
   color: var(--i);
 }
-#cricket th {
+:is(#cricket, #tvc) th {
   width: 64px;
   background: var(--natt);
   color: #fff;
 }
-#cricket .out th {
+:is(#cricket, #tvc) .out th {
   color: #777;
 }
-#cricket .h td {
+:is(#cricket, #tvc) .h td {
   padding: 8px;
   overflow-wrap: anywhere;
 }
-#cricket .h .mk {
+:is(#cricket, #tvc) .h .mk {
   display: block;
   margin-top: 5px;
   font:
     600 14px/1 "Familjen Grotesk",
     sans-serif;
 }
-#cricket .t td {
+:is(#cricket, #tvc) .t td {
   font-size: 34px;
 }
-#cricket .t th {
+:is(#cricket, #tvc) .t th {
   font-size: 14px;
 }
-#cricket svg {
+:is(#cricket, #tvc) svg {
   width: 22px;
   height: 22px;
   display: block;
@@ -1601,25 +1601,25 @@ button.go {
   #cricket {
     font-size: 13px;
   }
-  #cricket td,
-  #cricket th {
+  :is(#cricket, #tvc) td,
+  :is(#cricket, #tvc) th {
     padding: 0 6px;
   }
-  #cricket svg {
+  :is(#cricket, #tvc) svg {
     width: 13px;
     height: 13px;
   }
-  #cricket .h td {
+  :is(#cricket, #tvc) .h td {
     padding: 2px 6px;
   }
-  #cricket .h .mk {
+  :is(#cricket, #tvc) .h .mk {
     display: inline-block;
     margin: 0 0 0 8px;
   }
-  #cricket .t td {
+  :is(#cricket, #tvc) .t td {
     font-size: 18px;
   }
-  #cricket .t th {
+  :is(#cricket, #tvc) .t th {
     font-size: 11px;
   }
   #calib {
@@ -4034,25 +4034,25 @@ dialog > .row {
   #cricket {
     font-size: 14px;
   }
-  #cricket td,
-  #cricket th {
+  :is(#cricket, #tvc) td,
+  :is(#cricket, #tvc) th {
     padding: 0 6px;
   }
-  #cricket svg {
+  :is(#cricket, #tvc) svg {
     width: 14px;
     height: 14px;
   }
-  #cricket .h td {
+  :is(#cricket, #tvc) .h td {
     padding: 3px 6px;
   }
-  #cricket .h .mk {
+  :is(#cricket, #tvc) .h .mk {
     display: inline-block;
     margin: 0 0 0 8px;
   }
-  #cricket .t td {
+  :is(#cricket, #tvc) .t td {
     font-size: 19px;
   }
-  #cricket .t th {
+  :is(#cricket, #tvc) .t th {
     font-size: 12px;
   }
 }
@@ -6250,7 +6250,7 @@ dialog:not(#winner, #guide) > header {
 .ch .gr {
   stroke: #5a5a5a;
 }
-#cricket .out th {
+:is(#cricket, #tvc) .out th {
   color: #a9b5f2;
 }
 #startbar .acts :disabled,
@@ -6360,7 +6360,7 @@ dialog:not(#winner, #guide) > header {
 .cmp td {
   border-bottom-color: color-mix(in srgb, currentColor 55%, transparent);
 }
-#cricket td {
+:is(#cricket, #tvc) td {
   background: color-mix(in srgb, var(--c) 34%, #000);
 }
 #btm button {
@@ -6408,14 +6408,14 @@ dialog:not(#winner, #guide) > header {
   table-layout: fixed;
   width: 100%;
 }
-#cricket .h td {
+:is(#cricket, #tvc) .h td {
   overflow-wrap: normal;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   padding: 8px 5px;
 }
-#cricket tr:first-child :nth-last-child(n + 4) ~ td {
+:is(#cricket, #tvc) tr:first-child :nth-last-child(n + 4) ~ td {
   font-size: 14px;
 }
 @media (min-height: 641px) and (orientation: portrait) {
@@ -6425,7 +6425,7 @@ dialog:not(#winner, #guide) > header {
   }
 }
 @media (max-height: 700px) {
-  #cricket tr:first-child :nth-last-child(n + 4) ~ td .mk {
+  :is(#cricket, #tvc) tr:first-child :nth-last-child(n + 4) ~ td .mk {
     display: none;
   }
 }
@@ -7410,7 +7410,7 @@ dialog .fld {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#tvp section b {
+#tvp section > b {
   font: 900 72px/0.95 var(--num);
   font-stretch: 80%;
   letter-spacing: -0.02em;
@@ -7418,9 +7418,7 @@ dialog .fld {
 #tvp.n3 section {
   padding-inline: 12px;
 }
-#tvp.n3 section b {
-  font-size: 48px;
-}
+
 #tvp small {
   font-size: 16px;
   font-weight: 700;
@@ -7883,4 +7881,191 @@ body:has(#play:not([hidden])) #nytt span {
 }
 #play:has(#chb:not([hidden])):not(:has(#netbar button)) #netbar {
   margin-right: calc(var(--k) + 160px);
+}
+
+/* kolla på en match: tavlan är störst och syns hela tiden */
+#v-titta .ph {
+  min-height: 0;
+  padding-block: 12px 14px;
+}
+#v-titta .ph h2 {
+  font-size: 26px;
+  font-stretch: var(--bred);
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#v-titta .ph .art {
+  display: none;
+}
+#v-titta #tvs {
+  padding-top: 12px;
+  font-size: 18px;
+}
+#v-titta #tvg {
+  padding-bottom: 10px;
+  font-size: 15px;
+}
+#tvp#tvp section {
+  min-height: 0;
+  gap: 2px 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-block: 10px 12px;
+}
+#tvp section > b {
+  grid-column: 1 / -1;
+}
+#tvp#tvp section > b {
+  font-size: 46px;
+}
+#tvp section small {
+  grid-column: 1 / -1;
+  font-size: 15px;
+}
+#tvp .mk {
+  align-self: center;
+}
+#tvk,
+#v-titta #tvt {
+  width: min(100% - 2 * var(--k), max(204px, 100dvh - 470px), 520px);
+  margin: 12px auto 0;
+}
+#tvk {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #18256b;
+}
+#tvk[hidden] {
+  display: none;
+}
+#tvkc {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#tvk figcaption {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 7px 13px 8px 11px;
+  border-radius: 0 0 12px 0;
+  background: var(--natt);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+#tvk figcaption b {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#tvk figcaption span {
+  flex: none;
+  color: #cfd7ff;
+}
+#tvk.pa figcaption::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff3b57;
+  animation: tvpuls 1.6s ease-in-out infinite;
+}
+#tvk.byt {
+  animation: tvbyt 0.35s ease-out;
+}
+@keyframes tvbyt {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+#v-titta #tvd {
+  padding-top: 12px;
+}
+#v-titta #tvd span {
+  min-height: 52px;
+  font-size: 25px;
+}
+@media (min-width: 900px) {
+  #v-titta #tvk,
+  #v-titta #tvt {
+    grid-column: 2;
+    grid-row: 2 / span 5;
+    align-self: start;
+    width: min(100% - 32px, 520px);
+    margin-top: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 620px) and (max-width: 899px) {
+  #tvb:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start;
+  }
+  #tvg {
+    grid-column: 1 / -1;
+  }
+  #tvp,
+  #tvc,
+  #tvd,
+  #tvut,
+  #tvr {
+    grid-column: 1;
+  }
+  #v-titta #tvk,
+  #v-titta #tvt {
+    grid-column: 2;
+    grid-row: 2 / span 5;
+    align-self: start;
+    width: min(100% - 32px, 100dvh - 150px);
+    margin-top: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tvk.byt,
+  #tvk.pa figcaption::before {
+    animation: none;
+  }
+}
+#v-titta #tvc {
+  width: calc(100% - 2 * var(--k));
+  margin: 14px var(--k) 0;
+  border-collapse: collapse;
+}
+#v-titta #tvc td,
+#v-titta #tvc th {
+  height: 38px;
+  text-align: center;
+}
+#tvp .mk {
+  white-space: nowrap;
+  font-weight: 700;
+}
+#tvp.n3 h3,
+#tvp.n3 .mk,
+#tvp.n4 h3,
+#tvp.n4 .mk {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+@media (max-width: 480px) {
+  #tvp h3 {
+    font-size: 18px;
+  }
+}
+#tvp#tvp h3 {
+  max-width: 100%;
+  box-sizing: border-box;
 }

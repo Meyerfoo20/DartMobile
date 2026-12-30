@@ -584,26 +584,10 @@ const Net = {
   // Bild på tavlan efter varje pil. Allt utanför tavlans kant klipps bort innan bilden skickas.
   async photo(d) {
     const to = this.links.filter((l) => l.live && !l.conn.relay); // bilderna går bara direkt mellan mobilerna
-    if (!to.length || !crop) return;
-    const P = [...Array(72)].map((_, i) => crop.G.toImage(1.4 * Math.sin(i / 11.459), -1.4 * Math.cos(i / 11.459))),
-      lim = (v, hi) => Math.max(0, Math.min(hi, v)),
-      x0 = lim(Math.min(...P.map((p) => p[0])), crop.w),
-      x1 = lim(Math.max(...P.map((p) => p[0])), crop.w),
-      y0 = lim(Math.min(...P.map((p) => p[1])), crop.h),
-      y1 = lim(Math.max(...P.map((p) => p[1])), crop.h),
-      k = 460 / Math.max(x1 - x0, y1 - y0),
-      q = crop.cw / crop.w, // från utsnittets bildpunkter till kamerans
-      cv = Object.assign(document.createElement("canvas"), { width: 460, height: 460 }),
-      x = cv.getContext("2d");
-    x.fillRect(0, 0, 460, 460);
-    x.translate((460 - (x1 - x0) * k) / 2 - x0 * k, (460 - (y1 - y0) * k) / 2 - y0 * k);
-    x.beginPath();
-    for (const p of P) x.lineTo(p[0] * k, p[1] * k);
-    x.clip();
-    film(x, crop.x0 + x0 * q, crop.y0 + y0 * q, (x1 - x0) * q, (y1 - y0) * q, x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k);
-    const b = await new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.74));
+    const cv = to.length && tavelbild(460),
+      b = cv && (await jpeg(cv, 0.74));
     if (!b) return;
-    const m = { t: "bild", k: d.k, b: await b.arrayBuffer() };
+    const m = { t: "bild", k: d.k, b: await b.arrayBuffer(), ...(S.dold ? { dold: 1 } : {}) };
     for (const l of to) this.send(m, l);
   },
 
@@ -642,8 +626,11 @@ const Net = {
     else if (m.t === "lage") this.take(L, m);
     else if (m.t === "bild" && m.b?.byteLength < 3e5) {
       this.picture(m);
-      if (!this.me) for (const l of this.links) if (l !== L && l.live && !l.conn.relay) this.send({ t: "bild", k: m.k, b: m.b }, l);
+      if (!this.me)
+        for (const l of this.links)
+          if (l !== L && l.live && !l.conn.relay) this.send({ t: "bild", k: m.k, b: m.b, ...(m.dold ? { dold: 1 } : {}) }, l);
     } else if (m.t === "chatt") Chatt.hear(L, m.m);
+    else if (m.t === "tv") Tv.hear(L, m);
     else if (m.t === "adjo") {
       if (this.remote) return this.part(`${L.name} har avslutat.`);
       if (this.me && !started()) return this.out(`${L.name || "Den som skapade matchen"} stängde matchen.`);
@@ -728,6 +715,8 @@ const Net = {
     }
   },
   picture(m) {
+    if (S.match && !m.dold) Tv.far = { b: new Blob([m.b], { type: "image/jpeg" }), n: S.match.turns.length };
+    Tv.nudge();
     if (this.url) URL.revokeObjectURL(this.url);
     this.url = URL.createObjectURL(new Blob([m.b], { type: "image/jpeg" }));
     showFar(this.url);

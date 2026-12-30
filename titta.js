@@ -1,6 +1,6 @@
 // ===== Kolla live på en väns match =====
 // Mobilen som spelar är nedkopplad från databasen (se Moln.mode), så läget skickas som ett kort anrop efter varje pil.
-// Bara vänner får läsa det, och det tas bort när matchen lämnas. Bilder från kameran skickas aldrig.
+// Bara vänner får läsa det, och det tas bort när matchen lämnas. Tavlan genom kameran sköter tv.js.
 const LIVE = 20 * 60000; // har inget hänt på så länge räknas matchen inte som igång
 const Titta = {
   id: "", // vännen jag kollar på
@@ -35,11 +35,15 @@ const Titta = {
     const M = S.match;
     if (this.busy || !M || $("play").hidden || !this.may(M)) return;
     const b = this.pack(M);
-    if (b.m === this.sent) return;
+    if (b.m === this.sent && !Tv.fresh) return;
     this.busy = true;
     this.lit = true;
+    Tv.fresh = false;
     try {
-      const r = await fetch(await this.url(), { method: "PUT", body: JSON.stringify({ ...b, t: { ".sv": "timestamp" } }) });
+      // en liten bild på tavlan, om den får plats
+      const pic = await Tv.still(M, 19500 - b.m.length).catch(() => null),
+        m = pic ? `${b.m.slice(0, -1)},"b":${JSON.stringify(pic)}}` : b.m;
+      const r = await fetch(await this.url(), { method: "PUT", body: JSON.stringify({ ...b, m, t: { ".sv": "timestamp" } }) });
       if (r.status === 401 || r.status === 403) this.no = true;
       else if (r.ok) this.sent = b.m;
     } catch {}
@@ -49,10 +53,12 @@ const Titta = {
   },
   pack(M) {
     const c = calc(M),
-      { turns, done, lu, team, cup, net, duell, ...rest } = M;
+      { turns, done, lu, team, cup, net, duell, ...rest } = M,
+      // vems tur det är, om rundan nyss har börjat, vid vilken mobil var och en står och var tavlorna går att se live
+      now = { nu: turns.at(-1).p, ny: +!turns.at(-1).d.length, st: net?.st, tv: Array.from(Tv.ids, (x) => x || "") };
     return {
       h: JSON.stringify({ g: M.game, n: M.names.map((n) => n.slice(0, 16)), s: c.P.map((q, i) => short(M, c, i)) }).slice(0, 400),
-      m: JSON.stringify({ ...rest, fl: M.names.map((_, i) => fl(i)), T: pack(turns) }),
+      m: JSON.stringify({ ...rest, fl: M.names.map((_, i) => fl(i)), T: pack(turns), ...now }),
     };
   },
   // Matchen lämnades: sluta visa den
@@ -81,6 +87,7 @@ const Titta = {
   close() {
     Chatt.part();
     if (!this.off) return;
+    Tv.leave();
     this.off();
     Moln.subs = Moln.subs.filter((f) => f !== this.off);
     this.off = null;
@@ -88,23 +95,29 @@ const Titta = {
     this.id = "";
   },
   take(v) {
-    let M = null;
+    let M = null,
+      R = null;
     try {
-      const R = v && JSON.parse(v.m),
-        T = R && roomTurns(unpack(R.T || []), R.names.length);
+      R = v && JSON.parse(v.m);
+      const T = R && roomTurns(unpack(R.T || []), R.names.length);
       M = R && cleanRoom(R);
       // en runda som just börjat har inga pilar och följer inte med
       if (M) M.turns = T?.length ? T : [{ p: starter(M), d: [] }];
     } catch {}
     if (M) {
       const c = calc(M);
-      if (c.lock && c.win < 0) {
+      // rundan är slut och pilarna hämtade: nästa spelares tavla
+      if (R.ny && c.win < 0 && M.turns.at(-1).d.length) M.turns.push({ p: cleanInt(R.nu, 0, M.names.length - 1), d: [] });
+      else if (c.lock && c.win < 0) {
         M.turns.push({ p: nextUp(M, c), d: [] });
         M.wait = true;
       }
       this.M = M;
       this.t0 = v.t;
       this.end = "";
+      this.st = M.names.map((_, i) => cleanInt(R.st?.[i], 0, SEATS - 1));
+      Tv.watch((Array.isArray(R.tv) ? R.tv : []).slice(0, SEATS).map(cleanTv));
+      Tv.take(R.b, cleanInt(R.b?.i, 0, SEATS - 1));
     } else this.end = this.M ? "slut" : "inget";
     if (view === "titta") drawTitta();
   },
@@ -180,7 +193,7 @@ function drawTitta() {
       e.querySelector("h3").textContent = n;
       e.querySelector(".mk").innerHTML = mode?.lives ? dots(q.lives, mode.lives, "liv") : marks(M, i);
       e.querySelector("small").textContent = mode ? q.sub : q.dn ? `Snitt ${nr((q.sc / q.dn) * 3)}` : "Inga pilar än";
-      roll(e.querySelector("b"), mode ? q.big : q.rem, () => {});
+      roll(e.querySelector(":scope > b"), mode ? q.big : q.rem, () => {});
       water(e, c.X ? q.rem / +M.game : mode?.lives ? q.lives / mode.lives : 1);
     });
   } else $("tvc").innerHTML = crickets(M, c, (i) => cleanInt(M.fl[i], 0, 5), now);
@@ -193,7 +206,8 @@ function drawTitta() {
     ? `<span class="hel">${lab(last.d[0])}</span>`
     : [0, 1, 2].map((i) => `<span class="${last.d[i] ? "" : "e"}">${last.d[i] ? lab(last.d[i]) : ""}</span>`).join("");
   $("tvut").textContent = go && !Titta.end ? `${M.names[now]} kan gå ut med ${go.map(lab).join(", ")}` : "";
-  $("tvt").toggleAttribute("hidden", !k && !!last.d.length);
+  Tv.paint();
+  if (!k && last.d.length) $("tvt").toggleAttribute("hidden", true); // inskrivna rundor har inga pilar att visa
   paintBoard($("tvt"), { darts: last.d[0]?.v ? [] : last.d, aim: go ? [go[0]] : [] });
   // rundorna före
   const R = c.rows.filter((r) => M.turns[r.ti].d.length && M.turns[r.ti] !== last).slice(-6);
