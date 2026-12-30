@@ -14,8 +14,8 @@ const Samla = {
   round(t) {
     if (!t) return;
     for (const d of t.d) if (d.r) this.keep(d, d, d.at);
-    // pilar som skrevs in för hand medan kameran var igång har den missat
-    if (stream && crop) S.missade = (S.missade || 0) + t.d.filter((d) => !d.r && !d.v).length;
+    // pilar som skrevs in för hand medan kameran var igång har den missat. Datorns och andra mobilers räknas inte
+    if (stream && crop && !isBot(S.match, t.p) && !S.match?.net) S.missade = (S.missade || 0) + t.d.filter((d) => !d.r && !d.v).length;
   },
   // right: vad pilen var, eller null om det inte var någon pil
   keep(d, right, at) {
