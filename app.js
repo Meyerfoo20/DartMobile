@@ -806,6 +806,7 @@ function askTwist(d, nw, ti) {
     to = ORDER.indexOf(nw.n),
     diff = (from - to + 20) % 20;
   if (diff % 2 || diff === 0 || nw.m !== d.r[1]) return false;
+  if (d.q || checks.get(d.k)?.conf < 0.65) return false; // kameran var redan osäker på pilen: den lästes bara fel
   if (gap(d.c, nw) < 15) return false; // grannfält eller nära bullen: ingen vridning
   twist = { k: diff / 2, skip: d.k };
   $("tw1").textContent =
@@ -1258,7 +1259,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-30 g",
+const VERSION = "2026-12-30 h",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
