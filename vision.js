@@ -3519,7 +3519,14 @@ class Tracker {
       }
       if (!r || r.p < 0.2) return void (q.conf = Math.min(q.conf, 0.4));
       // fråga när nätet tvekar, och lite tidigare om mätningen hamnade i ett annat fält
-      Object.assign(q, { x: r.x, y: r.y, conf: r.p, ai: true, ask: r.p < (agree ? 0.65 : 0.8), alt: [r.alt, agree ? null : old].filter(Boolean) });
+      Object.assign(q, {
+        x: r.x,
+        y: r.y,
+        conf: r.p,
+        ai: true,
+        ask: r.p < (agree ? 0.65 : 0.8),
+        alt: [r.alt, agree ? null : old].filter(Boolean),
+      });
     } catch (e) {
       Spets.ok = false; // hellre den vanliga mätningen än ingen alls
       console.warn(e);

@@ -183,48 +183,34 @@ for (let n = 20; n; n--) DARTS.push({ n, m: 3 });
 DARTS.push({ n: 25, m: 2 });
 for (let n = 20; n; n--) DARTS.push({ n, m: 1 });
 DARTS.push({ n: 25, m: 1 });
-const DOUBLES = [20, 16, 18, 12, 10, 8, 14, 6, 4, 2, 19, 17, 15, 13, 11, 9, 7, 5, 3, 1].map((n) => ({ n, m: 2 }));
-DARTS.push(...DOUBLES);
-const SINGLE_FIRST = [...DARTS.filter((d) => d.m === 1), ...DARTS.filter((d) => d.m > 1)],
-  LAST = [...DOUBLES, { n: 25, m: 2 }],
-  memo = {};
+for (let n = 20; n; n--) DARTS.push({ n, m: 2 });
+// Vad ska man sikta på härnäst med 1, 2 eller 3 pilar kvar? Ett tecken per tal från 1 till 180, blankt när det inte går.
+// Tabellen är uträknad: för varje mål vad som händer när en van motionär missar lite, och vilken väg som i snitt tar slut
+// snabbast. Störst först, och bull bara när inget annat går lika bra. Fälten ligger i ordning 1, D1, T1, 2, D2 ... 25, bull.
+const WAYS = {
+  true: [
+    " 1 4 7 : = @ C F I L O R U X [ ^ a d g j         m",
+    " 104076:0=6@<CBF0I6L<OBRHUfXT[Z^0a6d<gBjHKNQTWZ]`cfi`Wf]`cfilMV_hYbkhehkhYhkhehkhYbkheh_hehkhkhkhk kb  e  h  k",
+    " 104076:0=6@<CBF0I6L<OBRHUNXT[Z^0a6d<gBjHKNQTWZ]`cfi`Wf]`cfi~MV_hYfifeiihYhkheikhYbkheb_hehkhkhkhkhkkkhkhkhhkkkkkkkkkkkkkkkkkkhkkkkkkkkkkkkkkkkkkhkkkkkkkkkkkk kk  k  k  k",
+  ],
+  false: [
+    "0369<?BEHKNQTWZ]`cfiDO RlUJX M ^Pa d gVj Y  ~  _ mb  e  h  k",
+    "0369<?BEHKNQTWZ]`cfiiNfQ]?JWHMW]]`icifiiPYJY~MJ_~YbYPe~_heYkhk~hkehkehkehkhhkkkkhkhkhkhkhkhkhkhkhkhkbk ek hk kk  h  k  k",
+    "0369<?BEHKNQTWZ]`cfi0??Q?TWWHZ]]i`icffiiSYY]MPfPiPPVYYiihhik_Y~_YJ_bhhYhhkhhkkhkkhhhhhhhhkhhkkhhkkkkhkkhkkkkkkkkkkkkkkkkhkkhkkhkkhkkhkkkkkkkkkkkkkkkkkkkkkkkkkkkkk kk kk kh  k  k  k",
+  ],
+};
 function checkout(r, k, dbl) {
-  const id = r + "/" + k + dbl;
-  if (id in memo) return memo[id];
-  let res = null;
-  const L = dbl ? LAST : SINGLE_FIRST;
-  for (let n = 1; n <= k && !res; n++) {
-    if (n === 1) {
-      const d = L.find((d) => val(d) === r);
-      if (d) res = [d];
-    } else
-      for (const e of L) {
-        const q = r - val(e);
-        if (q <= 0) continue;
-        if (n === 2) {
-          const a = SINGLE_FIRST.find((d) => val(d) === q);
-          if (a) {
-            res = [a, e];
-            break;
-          }
-        } else {
-          let f = null;
-          for (const a of DARTS) {
-            const b = q - val(a),
-              c = b > 0 && DARTS.find((d) => val(d) === b);
-            if (c) {
-              f = [a, c, e];
-              break;
-            }
-          }
-          if (f) {
-            res = f;
-            break;
-          }
-        }
-      }
+  if (!(r > 0)) return null;
+  const W = WAYS[!!dbl],
+    way = [];
+  for (; r > 0; k--) {
+    const c = (W[k - 1]?.[r - 1] || " ").replace("~", "\\").charCodeAt(0) - 48;
+    if (c < 0) return null;
+    const d = c > 59 ? { n: 25, m: c - 59 } : { n: ((c / 3) | 0) + 1, m: (c % 3) + 1 };
+    way.push(d);
+    r -= val(d);
   }
-  return (memo[id] = res);
+  return way;
 }
 
 // ---------- Räkna per runda ----------
