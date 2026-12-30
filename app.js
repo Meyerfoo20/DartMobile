@@ -279,6 +279,7 @@ function winner(c) {
         M.game,
         M.focus,
       ),
+    dl = solo && M.duell && Moln.friends.get(M.duell.id)?.name,
     top = solo && p.score > 0 && (!old || (mode.low ? p.score < old.best : p.score > old.best));
   $("wt").textContent = solo ? res[0] : n;
   $("wh").textContent = solo
@@ -293,8 +294,10 @@ function winner(c) {
   $("rain").innerHTML = [...Array(12)]
     .map((_, i) => `<i style="left:${(i * 37) % 96}%;animation-delay:${((i * 5) % 12) * 0.13}s">${flight(fl(w))}</i>`)
     .join("");
+  if (solo) Duell.finish(M, p.score);
   $("ws").textContent = solo
-    ? (mode.note ? mode.note(p, c) + " " : "") +
+    ? (dl ? `Resultatet är med i duellen mot ${dl}. ` : "") +
+      (mode.note ? mode.note(p, c) + " " : "") +
       (Net.remote
         ? ""
         : !old
@@ -385,6 +388,7 @@ $("wfix").onclick = () => {
 };
 function leave() {
   if (Net.remote) return Net.part();
+  Titta.stop();
   const M = S.match;
   if (M && calc(M).win >= 0 && outcome(M, calc(M).win).match) {
     view = toCup(M, calc(M).win) ? "cup" : M.net ? "online" : Net.hosting() ? "lobby" : S.tab === "train" ? "train" : "home";
@@ -421,6 +425,27 @@ const marks = (M, i) =>
   (M.needL > 1 ? (M.needL > 6 ? `<b>${M.legs[i]}</b> leg` : dots(M.legs[i], M.needL, "leg")) : "");
 // Vad som gäller, överst när man skriver själv
 const length = (M) => (M.needS > 1 ? `Först till ${M.needS} set` : M.needL > 1 ? `Först till ${M.needL} leg` : `${gname(M.game)}, ett leg`);
+// Crickettavlan. col: spelarens färg, cur: den som kastar
+function crickets(M, c, col, cur) {
+  const svg = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`,
+    mk = [
+      "",
+      svg('<path d="M5 19L19 5"/>'),
+      svg('<path d="M5 19L19 5M5 5l14 14"/>'),
+      svg('<circle cx="12" cy="12" r="10"/><path d="M7 17L17 7M7 7l10 10"/>'),
+    ],
+    mid = M.names.length === 2 ? 1 : 0; // två spelare: talen i mitten som på en krittavla
+  const row = (h, f, cls = "") => {
+    const x = c.P.map((q, i) => `<td class="f${col(i)}${i === cur ? " cur" : ""}">${f(q, i)}</td>`);
+    x.splice(mid, 0, `<th>${h}</th>`);
+    return `<tr class="${cls}">${x.join("")}</tr>`;
+  };
+  return (
+    row("", (_, i) => `<b>${esc(M.names[i])}</b><span class="mk">${marks(M, i)}</span>`, "h") +
+    CN.map((n) => row(n === 25 ? "Bull" : n, (q) => mk[q.mk[n]], c.P.every((q) => q.mk[n] >= 3) ? "out" : "")).join("") +
+    row("Poäng", (q) => q.pts, "t")
+  );
+}
 let shown = "";
 function render() {
   const M = S.match;
@@ -472,23 +497,7 @@ function render() {
       put(".tell", now ? (c.bust ? "Tjock!" : c.tell || "") : "");
     });
   } else {
-    const svg = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`,
-      mk = [
-        "",
-        svg('<path d="M5 19L19 5"/>'),
-        svg('<path d="M5 19L19 5M5 5l14 14"/>'),
-        svg('<circle cx="12" cy="12" r="10"/><path d="M7 17L17 7M7 7l10 10"/>'),
-      ],
-      mid = many === 2 ? 1 : 0; // två spelare: talen i mitten som på en krittavla
-    const row = (h, f, cls = "") => {
-      const x = c.P.map((q, i) => `<td class="f${fl(i)}${i === c.p ? " cur" : ""}">${f(q, i)}</td>`);
-      x.splice(mid, 0, `<th>${h}</th>`);
-      return `<tr class="${cls}">${x.join("")}</tr>`;
-    };
-    $("cricket").innerHTML =
-      row("", (_, i) => `<b>${esc(M.names[i])}</b><span class="mk">${marks(M, i)}</span>`, "h") +
-      CN.map((n) => row(n === 25 ? "Bull" : n, (q) => mk[q.mk[n]], c.P.every((q) => q.mk[n] >= 3) ? "out" : "")).join("") +
-      row("Poäng", (q) => q.pts, "t");
+    $("cricket").innerHTML = crickets(M, c, fl, c.p);
   }
   // Pilarna: kastade, och vad du ska sikta på med dem som är kvar
   Own.ready(M);
@@ -586,6 +595,7 @@ function render() {
   if ($("hist").open) drawHist();
   drive();
   if (M.net) Net.pass();
+  Titta.send(M);
 }
 // Dra ut siffrorna så att de fyller spelarens yta
 function sizes() {
@@ -1140,6 +1150,7 @@ function begin() {
       lu: L,
       team: S.team,
     });
+    Duell.mark(S.match);
   }
   hist = [];
   // fortsätter matchen efter en omladdning får den andra mobilen komma tillbaka med samma kod
@@ -1247,7 +1258,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-30 d",
+const VERSION = "2026-12-30 e",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {

@@ -192,8 +192,24 @@ const Moln = {
           this.draw();
         },
         () => {},
+      ),
+      // matchen som pågår, veckan och duellen (titta.js och topp.js)
+      more = [
+        ["live/" + id + "/h", "lh"],
+        ["live/" + id + "/t", "lt"],
+        ["week/" + id, "week"],
+        ["duels/" + Duell.pair(id), "duel"],
+      ].map(([p, k]) =>
+        FB.onValue(
+          this.at(p),
+          (s) => {
+            f[k] = s.val();
+            this.draw();
+          },
+          () => {},
+        ),
       );
-    this.per.set(id, () => (a(), b()));
+    this.per.set(id, () => [a, b, ...more].forEach((off) => off()));
   },
   unfollow(id) {
     this.per.get(id)?.();
@@ -213,6 +229,7 @@ const Moln = {
     this.lobOff = null;
     this.waits = [];
     this.up = false;
+    Object.assign(Topp, { mine: null, sent: "" });
   },
 
   // ---------- Vem är online ----------
@@ -246,6 +263,7 @@ const Moln = {
       await FB.onDisconnect(r).remove();
       await FB.set(r, FB.serverTimestamp());
       await this.del(`status/${u}/play`);
+      if ($("play").hidden) await this.del("live/" + u); // en match som inte lämnades på vanligt sätt
     } catch {}
     for (const w of this.waits) w.posted = "";
     this.post();
@@ -319,11 +337,16 @@ const Moln = {
       k = this.me?.key,
       F = [...this.friends.keys()];
     await Promise.allSettled([
-      ...F.flatMap((f) => [this.del(`friends/${f}/${u}`), this.del(`friends/${u}/${f}`), this.del(`invites/${f}/${u}`)]),
+      ...F.flatMap((f) => [
+        this.del(`duels/${Duell.pair(f)}`),
+        this.del(`friends/${f}/${u}`),
+        this.del(`friends/${u}/${f}`),
+        this.del(`invites/${f}/${u}`),
+      ]),
       ...sent.map((f) => this.del(`requests/${f}/${u}`)),
       ...[...this.asks.keys()].map((f) => this.deny(f)),
       ...Object.keys(this.blocks).map((f) => this.del(`sent/${f}/${u}`)),
-      ...["sent", "blocks", "matches", "status", "lobby", "joins"].map((p) => this.del(`${p}/${u}`)),
+      ...["sent", "blocks", "matches", "status", "lobby", "joins", "live", "week"].map((p) => this.del(`${p}/${u}`)),
     ]);
     for (const f of this.subs) f();
     this.subs = [];
@@ -369,6 +392,7 @@ const Moln = {
   },
   async unfriend(id) {
     const u = this.uid;
+    await Duell.drop(id).catch(() => {});
     await FB.update(FB.ref(this.db), { [`friends/${u}/${id}`]: null, [`friends/${id}/${u}`]: null });
     this.unsent(id);
   },
@@ -644,6 +668,8 @@ const Moln = {
       };
     if (a != null && isFinite(a)) p.avg = Math.min(180, Math.round(a * 10) / 10);
     if (Object.entries(p).some(([k, v]) => this.me[k] !== v)) await FB.update(this.at("users/" + u), p);
+    await Topp.post([...here.values()]).catch(() => {});
+    await Duell.flush().catch(() => {});
     if (fresh) loadPast();
     this.draw();
   },

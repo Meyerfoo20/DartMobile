@@ -37,6 +37,8 @@ const PAGES = {
   konto: ["v-konto", () => drawKonto()],
   vanner: ["v-vanner", () => drawVanner()],
   oppna: ["v-oppna", () => drawOppna()],
+  topp: ["v-topp", () => drawTopp()],
+  titta: ["v-titta", () => drawTitta()],
 };
 const NAV = ["home", "train", "cup", "stats", "more"];
 function go(v) {
@@ -55,7 +57,8 @@ function go(v) {
 }
 function back() {
   if (view === "home") return history.state && history.back();
-  if (view === "vanner" || view === "oppna") return go("online");
+  if (["vanner", "oppna", "topp"].includes(view)) return go("online");
+  if (view === "titta") return go("vanner");
   if (view === "konto") return go(Moln.next ? "online" : kontoFran);
   if (view === "room" || (view === "lobby" && Net.hosting())) {
     Net.leave();
@@ -74,7 +77,7 @@ function back() {
 // Varje del har en färg, samma som sin ruta på startsidan: spela röd, datorn blå, träna gul, turnering grön, online rosa. Resten är vitt.
 function hue() {
   if (view === "lobby" || view === "games") return Net.on ? 4 : S.tab === "train" ? 2 : S.team === "bot" ? 1 : 0;
-  return { train: 2, cup: 3, online: 4, room: 4, vanner: 4, oppna: 4 }[view] ?? 5;
+  return { train: 2, cup: 3, online: 4, room: 4, vanner: 4, oppna: 4, topp: 4, titta: 4 }[view] ?? 5;
 }
 // Rubriken på en sida: färgen, titeln och bilden från rutan på startsidan
 function dress(e) {
@@ -82,7 +85,7 @@ function dress(e) {
     pic =
       f < 5
         ? f
-          ? gamePic({ vanner: "vanner", oppna: "oppna" }[view] || ["", "bot", "train", "cup", "net"][f], 1)
+          ? gamePic({ vanner: "vanner", titta: "vanner", oppna: "oppna", topp: "topp" }[view] || ["", "bot", "train", "cup", "net"][f], 1)
           : flight(0)
         : view === "stats"
           ? STAT_PIC
@@ -99,6 +102,8 @@ function setup() {
     if (S.cup && started()) S.cup.now = S.match;
     S.match = null;
   } else if (!started()) S.match = null;
+  if (view !== "titta") Titta.close();
+  if (view !== "lobby") Duell.next = null;
   if (!PAGES[view] || (view === "paused" && !S.match)) view = "home";
   if (view === "room" && !Net.on) view = "online";
   if (Net.remote) view = "room";
@@ -120,6 +125,10 @@ function setup() {
   soundUI();
   PAGES[view][1]();
   $("gblock").className = "f" + hue();
+  if (Duell.next?.g === curGame()) {
+    $("gsub").textContent = `Duell mot ${Moln.friends.get(Duell.next.id)?.name}. Du har ett försök, och det räknas.`;
+    $("game").hidden = true;
+  }
   const ph = $(PAGES[view][0]).querySelector(".ph");
   if (ph) dress(ph);
   fitNames();
@@ -152,10 +161,10 @@ function siffror(n) {
 const jag = () => Moln.me?.name || names()[trainee()];
 function drawHej() {
   const n = jag(),
-    q = Moln.asks.size,
+    q = Moln.asks.size + (Moln.state === "inne" ? Duell.mine().length : 0),
     html = `<h2>${unnamed(n) ? "Hej!" : `Hej, ${esc(n)}`}</h2>${
       Moln.on
-        ? `<button id="hejk" aria-label="Konto och vänner${q ? `, ${q} vill bli vän` : ""}">${gamePic("konto")}${q ? `<i>${q}</i>` : ""}</button>`
+        ? `<button id="hejk" aria-label="Konto och vänner${q ? `, ${q} nya` : ""}">${gamePic("konto")}${q ? `<i>${q}</i>` : ""}</button>`
         : ""
     }${siffror(n)}`;
   // rita bara om när något har ändrats, annars hoppar vattnet

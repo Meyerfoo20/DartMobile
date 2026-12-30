@@ -96,6 +96,10 @@ const BRICKA = {
       brDot(24, 26, 9.5, BR.n) +
       `<path d="M8 53a16 15 0 0 1 32 0Z" fill="${BR.n}" stroke="${BR.y}" stroke-width="3" paint-order="stroke"/>`,
   ],
+  topp: [
+    BR.g,
+    `<path d="M9 53V36a3 3 0 0 1 3-3H23V53Z" fill="${BR.p}"/><path d="M41 53V40H52a3 3 0 0 1 3 3V53Z" fill="${BR.b}"/><path d="M23 53V27a3 3 0 0 1 3-3H38a3 3 0 0 1 3 3V53Z" fill="${BR.w}"/>${brText("1", 46, 20, BR.n, 32, 90)}<path d="M32 7l2.300 4.700 5.200.7-3.800 3.600.9 5.100L32 18.600l-4.600 2.500.9-5.100-3.800-3.600 5.200-.7Z" fill="${BR.y}"/>`,
+  ],
   oppna: [BR.r, brDart(14, 51, 45, 1.02, BR.w, BR.y) + brDart(50, 51, -45, 1.02, BR.w, BR.y)],
 };
 // I listor: en slät bricka. På ett färgfält (stack): vit kant och en mörk bricka snett bakom, som guppar i vattnet.

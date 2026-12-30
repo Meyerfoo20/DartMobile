@@ -142,7 +142,7 @@ function drawAsk(on) {
   $("rbjud").hidden = !L.length;
   $("rbjud").innerHTML = `<h3>Bjud in</h3><div class="games">${L.map(([id, f]) => {
     const w = Moln.waits.some((q) => q.id === id);
-    return `<button data-id="${id}" ${w ? "disabled" : ""}>${flightTile(f, "on1")}<span><b>${esc(f.name)}</b><small>${w ? "Väntar på svar" : friendInfo(f)}</small></span>${w ? "" : "<i>Bjud in</i>"}</button>`;
+    return `<button data-id="${id}" ${w ? "disabled" : ""}>${flightTile(f, "on1")}<span><b>${esc(f.name)}</b><small>${w ? "Väntar på svar" : esc(friendInfo(f))}</small></span>${w ? "" : "<i>Bjud in</i>"}</button>`;
   }).join("")}</div>`;
 }
 $("rbjud").onclick = (e) => {

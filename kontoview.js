@@ -101,6 +101,7 @@ function drawKonto() {
     me.n ? `${me.n} ${me.n === 1 ? "match sparad" : "matcher sparade"}` : "Inga matcher sparade än"
   }</small>${flight(cleanInt(me.f, 0, 5))}`;
   $("ksiff").innerHTML = siffror(me.name);
+  $("kdold").textContent = `Vänner kan kolla på mina matcher: ${S.dold ? "Nej" : "Ja"}`;
   drawVbox("kvanner");
   $("kblock").innerHTML = B.length
     ? `<h3>Blockerade</h3>${B.map(([id, n]) => `<div class="rad2"><b>${esc(n)}</b><button data-un="${id}">Ta bort</button></div>`).join("")}`
@@ -146,6 +147,11 @@ $("kut").onclick = () => {
   nyttKonto = false;
   busy($("kut"), $("kerr"), () => Moln.logout());
 };
+$("kdold").onclick = () => {
+  S.dold = !S.dold;
+  save();
+  drawKonto();
+};
 $("kpriv").onclick = $("kpriv2").onclick = () => $("priv").showModal();
 $("kblock").onclick = (e) => e.target.dataset.un && Moln.unblock(e.target.dataset.un);
 $("krad").onclick = () => {
@@ -163,6 +169,7 @@ $("raja").onclick = () =>
 
 // ---------- Vänner ----------
 const friendInfo = (f) =>
+  (liveOf(f) && liveText(liveOf(f))) ||
   [f.gone ? "" : f.on ? "Online" : f.play ? "Spelar en match" : "Offline", snitt(f)].filter(Boolean).join(", ") ||
   "Kontot finns inte längre";
 function drawVanner() {
@@ -172,14 +179,14 @@ function drawVanner() {
 // Vännerna visas på två ställen: under Online och på kontot. Rutan flyttas dit man är.
 function drawVbox(id) {
   if ($("vbox").parentElement.id !== id) $(id).append($("vbox"));
-  const rank = (f) => (f.on ? 0 : f.play ? 1 : 2),
+  const rank = (f) => (liveOf(f) ? 0 : f.on ? 1 : f.play ? 2 : 3),
     F = [...Moln.friends].filter(([, f]) => f.name).sort((a, b) => rank(a[1]) - rank(b[1]) || a[1].name.localeCompare(b[1].name, "sv")),
     A = [...Moln.asks];
   $("vask").innerHTML = A.length
     ? `<h3>Vill bli din vän</h3>${A.map(([id, p]) => `<div class="rad2">${flightTile(p)}<span><b>${esc(p.name)}</b><small>${snitt(p) || "Inga matcher än"}</small></span><button class="ja" data-ja="${id}">Ja</button><button data-nej="${id}">Nej</button></div>`).join("")}`
     : "";
   $("vlist").innerHTML = F.length
-    ? `<h3>Dina vänner <small>${F.length}</small></h3><div class="games">${F.map(([id, f]) => `<button data-id="${id}" class="${f.on ? "pa" : ""}">${flightTile(f, f.on ? "on1" : f.play ? "on2" : "")}<span><b>${esc(f.name)}</b><small>${friendInfo(f)}</small></span>${f.on ? "<i>Utmana</i>" : ""}</button>`).join("")}</div>`
+    ? `<h3>Dina vänner <small>${F.length}</small></h3><div class="games">${F.map(([id, f]) => `<button data-id="${id}" class="${f.on ? "pa" : ""}">${flightTile(f, f.on ? "on1" : f.play ? "on2" : "")}<span><b>${esc(f.name)}</b><small>${esc(friendInfo(f))}</small></span>${liveOf(f) ? "<i data-titta>Kolla</i>" : f.on ? "<i>Utmana</i>" : ""}</button>`).join("")}</div>`
     : `<p class="none">Inga vänner än. Skriv ett användarnamn, eller dela din länk så hittar de dig direkt.</p>`;
   if (S.van && !$("vname").value) {
     $("vname").value = S.van;
@@ -222,6 +229,7 @@ $("vlist").onclick = (e) => {
   const id = e.target.closest("button")?.dataset.id,
     f = Moln.friends.get(id);
   if (!f) return;
+  if (e.target.closest("[data-titta]")) return Titta.open(id);
   vem = { id, name: f.name };
   $("fr").className = "f" + cleanInt(f.f, 0, 5);
   drawFriend();
@@ -232,13 +240,26 @@ function drawFriend() {
   if (!f) return $("fr").open && $("fr").close();
   $("frn").textContent = f.name;
   $("frt").textContent = friendInfo(f) + (f.n ? `, ${f.n} matcher` : "") + ".";
-  $("frgo").disabled = !f.on;
-  $("frgo").textContent = f.on ? `Utmana ${f.name}` : f.play ? "Spelar just nu" : "Går att utmana när hen är online";
+  const live = liveOf(f);
+  $("frgo").disabled = !f.on && !live;
+  $("frdu").hidden = !Topp.ok || !!f.gone;
+  $("frgo").textContent = live
+    ? "Kolla på matchen"
+    : f.on
+      ? `Utmana ${f.name}`
+      : f.play
+        ? "Spelar just nu"
+        : "Går att utmana när hen är online";
 }
 $("frgo").onclick = () => {
   const w = { kind: "vän", ...vem };
   $("fr").close();
+  if (liveOf(Moln.friends.get(vem.id))) return Titta.open(vem.id);
   spela(() => Moln.host(w));
+};
+$("frdu").onclick = () => {
+  $("fr").close();
+  openDuel(vem.id);
 };
 $("frbort").onclick = () => {
   if ($("frbort").textContent !== "Säker?") {
@@ -399,6 +420,10 @@ $("wvan").onclick = (e) => e.target.closest("button") && askFar(e.target.closest
 const molnSub = () => {
   if (Moln.state !== "inne") return "";
   if (Moln.asks.size) return `${[...Moln.asks.values()][0].name} vill bli vän`;
+  const D = Duell.mine();
+  if (D.length) return `Duell: ${D[0].name} väntar`;
+  const L = [...Moln.friends.values()].filter(liveOf);
+  if (L.length) return L.length > 1 ? `${L.length} vänner spelar nu` : `Kolla live: ${L[0].name}`;
   const on = [...Moln.friends.values()].filter((f) => f.on);
   return on.length > 1 ? `${on.length} vänner är online` : on.length ? `${on[0].name} är online` : "";
 };
@@ -408,9 +433,24 @@ function drawMolnRader() {
   $("onvan").querySelector("small").textContent =
     molnSub() || (Moln.friends.size ? "Ingen är online just nu" : "Se vem som är online och utmana");
   $("onvan").classList.toggle("ny", Moln.asks.size > 0);
+  const D = Moln.state === "inne" ? Duell.mine() : [],
+    L = Moln.state === "inne" ? [...Moln.friends].filter(([, f]) => liveOf(f)) : [];
+  $("ontopp").hidden = Moln.state === "inne" && !Topp.ok; // databasens regler är inte uppdaterade än
+  $("ontopp").classList.toggle("ny", D.length > 0);
+  $("ontopp").querySelector("small").textContent = D.length
+    ? `${D[0].name} väntar på dig i ${gname(D[0].g)}`
+    : Moln.state === "inne" && Topp.mine
+      ? Topp.sub()
+      : "Vem är bäst den här veckan?";
+  $("onlive").innerHTML = L.map(
+    ([id, f]) =>
+      `<button data-id="${id}">${flightTile(f, "on2")}<span><b>${esc(f.name)}</b><small>${esc(liveText(liveOf(f)))}</small></span><i>Kolla</i></button>`,
+  ).join("");
 }
 $("onvan").onclick = () => goMoln("vanner");
 $("onopp").onclick = () => goMoln("oppna");
+$("ontopp").onclick = () => goMoln("topp");
+$("onlive").onclick = (e) => e.target.closest("button") && Titta.open(e.target.closest("button").dataset.id);
 $("morekonto").onclick = () => openKonto("more");
 $("ksiff").onclick = () => Stats.open(jag());
 // Något ändrades i molnet: rita om det som syns
@@ -421,6 +461,8 @@ function molnDraw() {
   if (view === "konto") drawKonto();
   else if (view === "vanner") drawVanner();
   else if (view === "oppna") drawOppna();
+  else if (view === "topp") drawTopp();
+  else if (view === "titta") drawTitta();
   else if (view === "online") drawOnline();
   else if (view === "more") drawMore();
   else if (view === "room") setup();
