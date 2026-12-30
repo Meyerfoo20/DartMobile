@@ -226,7 +226,7 @@ function announce(c) {
   const M = S.match,
     mode = MODES[M.game],
     rem = c.P[c.p].rem,
-    way = c.X && rem <= 170 ? checkout(rem, 3, M.out === "double") : null;
+    way = c.X && rem <= 170 ? Own.way(!isBot() && M.names[c.p], rem, 3, M.out === "double") : null;
   if (S.say.left && mode?.before && !notMe()) Caller.target(M, c, mode);
   else if (S.say.left && way) Caller.require(M, c.p, rem, way);
   else if (M.names.length > 2) Sound.say([Caller.name(M, c.p)], M.names[c.p], true);
@@ -491,7 +491,12 @@ function render() {
       row("Poäng", (q) => q.pts, "t");
   }
   // Pilarna: kastade, och vad du ska sikta på med dem som är kvar
-  const go = mode ? c.goals : c.X && !c.lock && c.win < 0 && p.rem <= 170 ? checkout(p.rem, 3 - t.d.length, M.out === "double") : null,
+  Own.ready(M);
+  const go = mode
+      ? c.goals
+      : c.X && !c.lock && c.win < 0 && p.rem <= 170
+        ? Own.way(!bot && M.names[c.p], p.rem, 3 - t.d.length, M.out === "double")
+        : null,
     k = t.d.length;
   const pad = padOn(),
     hand = pad && !bot && !far; // jag skriver själv: vägen ut i stället för tre pilrutor
@@ -1242,7 +1247,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-30 c",
+const VERSION = "2026-12-30 d",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {

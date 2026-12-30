@@ -142,7 +142,7 @@ const Stats = {
       ? `<h3>Dina dubblar</h3>${this.bars(
           d.map(([n, [t, h]]) => [n === "25" ? "Bull" : "D" + n, h / t, `${h} av ${t}`]),
           1,
-        )}`
+        )}<p class="tipr">${Own.tell(this.all, this.who)}</p>`
       : "";
   },
   // Var pilarna sitter på tavlan (bara pilar som kameran läst)

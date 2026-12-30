@@ -315,7 +315,7 @@ const MODES = {
         big: (q, i, c) => (i === c.p ? (c.lock ? q.was : c.used ? q.rem : q.lv) : q.lv),
         sub: roundOf(12),
         row: (p, T) => (T.hits ? `Ut på ${T.sum}` : `Missade ${p.was ?? p.lv}`),
-        aims: (p, r, k, t) => ({ goals: checkout(t.d.length ? p.rem : p.lv, k, true) || [] }),
+        aims: (p, r, k, t, P, i) => ({ goals: Own.way(!M.bots?.[i] && M.names[i], t.d.length ? p.rem : p.lv, k, true) || [] }),
       }),
     last: (r) => r.sum || "Miss",
     result: (q) => (q.pts ? [q.pts, "är din högsta utgång"] : [0, "utgångar i Utgångstrappan"]),

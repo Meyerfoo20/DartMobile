@@ -317,7 +317,8 @@ function addLeg(a, R, leg, i) {
       }
       let rem = r.from;
       for (const d of s ? [] : t.d.slice(0, r.used)) {
-        if (rem === 50 || (rem <= 40 && rem > 0 && rem % 2 === 0)) {
+        // på 50 siktar de flesta på en singel först: bara en träff runt bull, eller sista pilen, räknas som ett försök på den
+        if (rem === 50 ? d.n === 25 || d === t.d[2] : rem <= 40 && rem > 0 && rem % 2 === 0) {
           const n = rem / 2,
             q = (a.dbl[n] ||= [0, 0]);
           a.at++;
