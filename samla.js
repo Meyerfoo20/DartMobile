@@ -3,7 +3,7 @@
 // Både de som var rätt och de som rättades behövs för att lära appen hitta spetsen. Inget lämnar mobilen förrän man delar det.
 const Samla = {
   most: 3000,
-  batch: 17e6, // så stort får ett paket bli, annars tar inte mejlen emot det
+  batch: 10.5e6, // så stort får ett paket bli, så att det går att både mejla och hämta från mejlen
   line: Promise.resolve(), // en ändring i taget, så att en rättning aldrig skrivs över av en äldre uppgift
   pack: null,
   note: "",
