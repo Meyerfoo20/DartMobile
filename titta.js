@@ -57,6 +57,7 @@ const Titta = {
   },
   // Matchen lämnades: sluta visa den
   stop() {
+    Chatt.end();
     clearTimeout(this.t);
     this.sent = "";
     if (!this.lit || !Moln.user) return;
@@ -74,8 +75,11 @@ const Titta = {
     this.key = "";
     go("titta");
     this.off = Moln.watch("live/" + id, (v) => this.take(v));
+    Chatt.join(id);
+    Sound.prime();
   },
   close() {
+    Chatt.part();
     if (!this.off) return;
     this.off();
     Moln.subs = Moln.subs.filter((f) => f !== this.off);
@@ -125,6 +129,7 @@ function drawTitta() {
     M = Titta.M;
   if (!f) return go("vanner");
   $("tith").textContent = f.name;
+  drawRum();
   $("tvs").className = "";
   if (!M) {
     $("tvs").textContent = Titta.end ? `${f.name} spelar ingen match just nu.` : "Hämtar matchen …";

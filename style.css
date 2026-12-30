@@ -7609,3 +7609,278 @@ dialog .fld {
     max-width: none;
   }
 }
+
+/* chatten: med vänner, i matchen och när man kollar på en match */
+.prat {
+  --rad: #27357f;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 14px var(--k);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.prat > :first-child {
+  margin-top: auto;
+}
+.prat div {
+  align-self: flex-start;
+  max-width: 84%;
+  min-width: 0;
+}
+.prat div.jag {
+  align-self: flex-end;
+}
+.prat b {
+  display: block;
+  margin: 10px 0 4px;
+  font: 800 16px/1.15 var(--num);
+  font-stretch: var(--bred);
+  color: #cfd7ff;
+}
+.prat p {
+  margin: 0;
+  padding: 11px 15px;
+  border-radius: 14px;
+  background: var(--rad);
+  color: #fff;
+  font:
+    500 18px/1.3 "Familjen Grotesk",
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.prat .jag p {
+  background: #fff;
+  color: var(--natt);
+}
+.prat time {
+  align-self: center;
+  margin: 14px 0 6px;
+  font:
+    600 14px/1.2 "Familjen Grotesk",
+    sans-serif;
+  color: #cfd7ff;
+}
+.prat .tom {
+  margin: auto;
+  max-width: 300px;
+  padding: 20px 0;
+  background: none;
+  text-align: center;
+  color: #cfd7ff;
+}
+.skriv {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  margin: 0;
+  padding: 12px var(--k) calc(12px + env(safe-area-inset-bottom));
+  background: var(--natt);
+}
+.skriv[hidden] {
+  display: none;
+}
+.skriv .err {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.skriv input {
+  width: 100%;
+  min-width: 0;
+  min-height: 54px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #27357f;
+  color: #fff;
+  font:
+    600 18px/1.2 "Familjen Grotesk",
+    sans-serif;
+}
+.skriv input::placeholder {
+  color: #cfd7ff;
+  opacity: 1;
+}
+.skriv .go.go {
+  width: auto;
+  min-height: 54px;
+  margin: 0;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-size: 17px;
+}
+#v-chatt:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+#v-chatt .ph {
+  flex: none;
+}
+#v-chatt .prat {
+  flex: 1;
+}
+#tvprat {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background: var(--natt);
+}
+#v-titta:not([hidden]) {
+  padding-bottom: 0;
+}
+#tvl {
+  max-height: 25vh;
+  padding-block: 8px 2px;
+  border-top: 1px solid #3b4a9e;
+}
+#mchat[open] {
+  display: flex;
+  flex-direction: column;
+}
+#mcl {
+  flex: 0 1 auto;
+  height: min(46vh, 420px);
+  margin-inline: calc(-1 * var(--k));
+}
+#mcf {
+  margin-inline: calc(-1 * var(--k));
+  padding-bottom: 0;
+  background: none;
+}
+/* raden som dyker upp när någon skriver */
+#nytt {
+  position: fixed;
+  z-index: 60;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  width: auto;
+  max-width: 520px;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 12px 16px;
+  display: block;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--natt);
+  text-align: left;
+  box-shadow: 0 0 0 3px var(--natt);
+}
+#nytt[hidden] {
+  display: none;
+}
+#nytt b {
+  display: block;
+  font: 800 16px/1.2 var(--num);
+  font-stretch: var(--bred);
+}
+#nytt span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 3px;
+  font:
+    500 17px/1.3 "Familjen Grotesk",
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+#nytt.in {
+  animation: nytt 0.28s ease-out;
+}
+@keyframes nytt {
+  from {
+    transform: translateY(-130%);
+  }
+}
+#vlist i.chi {
+  flex: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  box-sizing: border-box;
+  background: #27357f;
+  color: #fff;
+}
+.chi svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#vlist .chi.ny {
+  background: #ffcb00;
+  color: var(--natt);
+}
+#vlist em {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: normal;
+  font-weight: 700;
+  color: #ffcb00;
+}
+#chb {
+  position: relative;
+}
+#chb.ny::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffcb00;
+  box-shadow: 0 0 0 3px var(--natt);
+}
+#frch {
+  background: var(--gray);
+}
+@media (prefers-reduced-motion: reduce) {
+  #nytt.in {
+    animation: none;
+  }
+}
+/* under en match ryms meddelandet på raden överst, så att det inte täcker poängen */
+body:has(#play:not([hidden])) #nytt {
+  top: calc(4px + env(safe-area-inset-top));
+  left: 6px;
+  right: 6px;
+  padding: 9px 14px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  max-width: none;
+}
+body:has(#play:not([hidden])) #nytt[hidden] {
+  display: none;
+}
+body:has(#play:not([hidden])) #nytt b {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body:has(#play:not([hidden])) #nytt span {
+  margin: 0;
+  line-height: 1.2;
+}
+#play:has(#chb:not([hidden])):not(:has(#netbar button)) #netbar {
+  margin-right: calc(var(--k) + 160px);
+}

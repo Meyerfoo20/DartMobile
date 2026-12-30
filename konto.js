@@ -134,6 +134,7 @@ const Moln = {
   },
   listen() {
     const u = this.uid;
+    Chatt.listen();
     this.watch(".info/serverTimeOffset", (v) => (this.skew = v || 0));
     this.watch(".info/connected", (v) => {
       this.up = !!v;
@@ -217,6 +218,7 @@ const Moln = {
     this.friends.delete(id);
   },
   quiet() {
+    Chatt.reset();
     for (const f of this.subs) f();
     for (const f of this.per.values()) f();
     this.subs = [];
@@ -263,7 +265,11 @@ const Moln = {
       await FB.onDisconnect(r).remove();
       await FB.set(r, FB.serverTimestamp());
       await this.del(`status/${u}/play`);
-      if ($("play").hidden) await this.del("live/" + u); // en match som inte lämnades på vanligt sätt
+      // en match som inte lämnades på vanligt sätt
+      if ($("play").hidden) {
+        await this.del("live/" + u);
+        await this.del("matchchat/" + u);
+      }
     } catch {}
     for (const w of this.waits) w.posted = "";
     this.post();
@@ -339,6 +345,7 @@ const Moln = {
     await Promise.allSettled([
       ...F.flatMap((f) => [
         this.del(`duels/${Duell.pair(f)}`),
+        Chatt.drop(f),
         this.del(`friends/${f}/${u}`),
         this.del(`friends/${u}/${f}`),
         this.del(`invites/${f}/${u}`),
@@ -346,7 +353,7 @@ const Moln = {
       ...sent.map((f) => this.del(`requests/${f}/${u}`)),
       ...[...this.asks.keys()].map((f) => this.deny(f)),
       ...Object.keys(this.blocks).map((f) => this.del(`sent/${f}/${u}`)),
-      ...["sent", "blocks", "matches", "status", "lobby", "joins", "live", "week"].map((p) => this.del(`${p}/${u}`)),
+      ...["sent", "blocks", "matches", "status", "lobby", "joins", "live", "week", "matchchat"].map((p) => this.del(`${p}/${u}`)),
     ]);
     for (const f of this.subs) f();
     this.subs = [];
@@ -393,6 +400,7 @@ const Moln = {
   async unfriend(id) {
     const u = this.uid;
     await Duell.drop(id).catch(() => {});
+    await Chatt.drop(id);
     await FB.update(FB.ref(this.db), { [`friends/${u}/${id}`]: null, [`friends/${id}/${u}`]: null });
     this.unsent(id);
   },

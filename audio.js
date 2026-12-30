@@ -110,6 +110,7 @@ const Sound = {
   say(keys, text, queue) {
     if (Net.remote) return; // mobilen vid tavlan pratar
     if (!S.voice || !this.unlock()) return Promise.resolve();
+    this.cut(); // poängen går före ett meddelande som läses upp
     if (!queue) this.hush();
     const id = this.turn;
     return (this.chain = this.chain.then(async () => {
@@ -139,6 +140,81 @@ const Sound = {
     if (v) u.voice = v;
     y.speak(u);
   },
+  // ---------- Meddelanden från chatten ----------
+  // Inspelade rop räcker inte till det folk skriver, så mobilens egen röst läser. Poängen går alltid före:
+  // blir ett meddelande avbrutet börjar det om när speakern är klar.
+  mail: [],
+  // iPhone läser bara upp om rösten har startats av ett tryck en gång
+  prime() {
+    const y = window.speechSynthesis;
+    if (!y || this.primed || navigator.userActivation?.isActive === false) return;
+    this.primed = true;
+    const u = new SpeechSynthesisUtterance(" ");
+    u.volume = 0;
+    y.speak(u);
+  },
+  read(name, text) {
+    if (Net.remote || !S.voice || S.say.msg === false || !window.speechSynthesis) return;
+    const t = text
+      .replace(/https?:\S+/g, "")
+      .replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, "")
+      .trim();
+    this.mail.push({ P: [[`From ${name.replace(/_/g, " ")}.`, "en-GB"], ...(/[\p{L}\d]/u.test(t) ? [[t, tongue(t)]] : [])], n: 0 });
+    if (this.mail.length > 4) this.mail.shift(); // ingen vill höra en lång kö
+    this.post();
+  },
+  async post() {
+    if (this.posting) return;
+    this.posting = true;
+    while (this.mail.length) {
+      const m = this.mail.shift();
+      // vänta tills speakern har ropat klart
+      for (let i = 0; i < 40; i++) {
+        await this.chain;
+        if (!this.ctx || this.until <= this.ctx.currentTime) break;
+        await nap(300);
+      }
+      await nap(250);
+      if (!S.voice || S.say.msg === false) break;
+      if (!(await this.tell(m.P)) && ++m.n < 3) this.mail.unshift(m);
+    }
+    this.mail = [];
+    this.posting = false;
+  },
+  async tell(P) {
+    const y = window.speechSynthesis,
+      job = (this.job = { cut: false });
+    if (this.ctx) this.duck(this.ctx.currentTime, 0.28);
+    for (const [t, lang] of P) {
+      if (job.cut) break;
+      await new Promise((ok) => {
+        const u = (job.u = new SpeechSynthesisUtterance(t));
+        u.lang = lang;
+        const v = this.pick(lang);
+        if (v) u.voice = v;
+        job.end = u.onend = u.onerror = () => ok();
+        setTimeout(ok, 5000 + t.length * 130); // vissa mobiler säger aldrig till när de är klara
+        y.speak(u);
+      });
+    }
+    this.job = null;
+    if (this.ctx) {
+      this.duck(this.ctx.currentTime, 1);
+      if (this.ctx.state !== "running") this.ctx.resume().catch(() => {});
+    }
+    return !job.cut;
+  },
+  cut() {
+    const j = this.job;
+    if (!j) return;
+    j.cut = true;
+    window.speechSynthesis?.cancel();
+    j.end?.();
+  },
+  pick(lang) {
+    const L = window.speechSynthesis.getVoices().filter((v) => v.lang.replace("_", "-").toLowerCase().startsWith(lang.toLowerCase()));
+    return L.find((v) => /natural|enhanced|premium|google/i.test(v.name)) || L[0];
+  },
   hush() {
     this.turn++;
     this.until = 0;
@@ -147,6 +223,7 @@ const Sound = {
       v.s.stop(this.ctx.currentTime + 0.1);
     }
     this.voices.clear();
+    this.cut();
     window.speechSynthesis?.cancel();
   },
   // Sänk musiken medan speakern pratar
@@ -210,6 +287,13 @@ const Sound = {
     m.stop(fade + 0.1);
   },
 };
+
+// Vilket språk är meddelandet på? Svenska om inget tyder på engelska.
+const tongue = (t) =>
+  !/[åäö]|\b(och|att|jag|du|det|inte|hej|bra|nu|vi|med|som|ska|kan|va|tja|nej|ja|kom|igen|heja|snyggt|grattis)\b/i.test(t) &&
+  /\b(the|you|your|nice|good|game|shot|is|are|what|hi|hello|yes|no|well|played|wow|one|lol|my|this|that|great|luck)\b/i.test(t)
+    ? "en-GB"
+    : "sv-SE";
 
 // ---------- Vad speakern ropar ----------
 const nameKey = (n) => "name_" + n.trim().toLowerCase().split(/\s+/)[0];

@@ -168,6 +168,9 @@ $("raja").onclick = () =>
   });
 
 // ---------- Vänner ----------
+// Vänner som har skrivit något jag inte har läst
+const olasta = () => [...Chatt.nya.keys()].filter((id) => Moln.friends.get(id)?.name).length;
+const pratknapp = (id) => (Chatt.ok ? `<i data-chatt class="chi${Chatt.nya.has(id) ? " ny" : ""}"><svg><use href="#i-ch"/></svg></i>` : "");
 const friendInfo = (f) =>
   (liveOf(f) && liveText(liveOf(f))) ||
   [f.gone ? "" : f.on ? "Online" : f.play ? "Spelar en match" : "Offline", snitt(f)].filter(Boolean).join(", ") ||
@@ -186,7 +189,12 @@ function drawVbox(id) {
     ? `<h3>Vill bli din vän</h3>${A.map(([id, p]) => `<div class="rad2">${flightTile(p)}<span><b>${esc(p.name)}</b><small>${snitt(p) || "Inga matcher än"}</small></span><button class="ja" data-ja="${id}">Ja</button><button data-nej="${id}">Nej</button></div>`).join("")}`
     : "";
   $("vlist").innerHTML = F.length
-    ? `<h3>Dina vänner <small>${F.length}</small></h3><div class="games">${F.map(([id, f]) => `<button data-id="${id}" class="${f.on ? "pa" : ""}">${flightTile(f, f.on ? "on1" : f.play ? "on2" : "")}<span><b>${esc(f.name)}</b><small>${esc(friendInfo(f))}</small></span>${liveOf(f) ? "<i data-titta>Kolla</i>" : f.on ? "<i>Utmana</i>" : ""}</button>`).join("")}</div>`
+    ? `<h3>Dina vänner <small>${F.length}</small></h3><div class="games">${F.map(
+        ([id, f]) =>
+          `<button data-id="${id}" class="${f.on ? "pa" : ""}">${flightTile(f, f.on ? "on1" : f.play ? "on2" : "")}<span><b>${esc(f.name)}</b><small>${
+            Chatt.nya.has(id) ? `<em>${esc(Chatt.nya.get(id).x)}</em>` : esc(friendInfo(f))
+          }</small></span>${liveOf(f) ? "<i data-titta>Kolla</i>" : f.on && !Chatt.ok ? "<i>Utmana</i>" : ""}${f.gone ? "" : pratknapp(id)}</button>`,
+      ).join("")}</div>`
     : `<p class="none">Inga vänner än. Skriv ett användarnamn, eller dela din länk så hittar de dig direkt.</p>`;
   if (S.van && !$("vname").value) {
     $("vname").value = S.van;
@@ -230,6 +238,7 @@ $("vlist").onclick = (e) => {
     f = Moln.friends.get(id);
   if (!f) return;
   if (e.target.closest("[data-titta]")) return Titta.open(id);
+  if (e.target.closest("[data-chatt]")) return Chatt.open(id);
   vem = { id, name: f.name };
   $("fr").className = "f" + cleanInt(f.f, 0, 5);
   drawFriend();
@@ -243,6 +252,7 @@ function drawFriend() {
   const live = liveOf(f);
   $("frgo").disabled = !f.on && !live;
   $("frdu").hidden = !Topp.ok || !!f.gone;
+  $("frch").hidden = !Chatt.ok || !!f.gone;
   $("frgo").textContent = live
     ? "Kolla på matchen"
     : f.on
@@ -256,6 +266,10 @@ $("frgo").onclick = () => {
   $("fr").close();
   if (liveOf(Moln.friends.get(vem.id))) return Titta.open(vem.id);
   spela(() => Moln.host(w));
+};
+$("frch").onclick = () => {
+  $("fr").close();
+  Chatt.open(vem.id);
 };
 $("frdu").onclick = () => {
   $("fr").close();
@@ -420,6 +434,8 @@ $("wvan").onclick = (e) => e.target.closest("button") && askFar(e.target.closest
 const molnSub = () => {
   if (Moln.state !== "inne") return "";
   if (Moln.asks.size) return `${[...Moln.asks.values()][0].name} vill bli vän`;
+  const N = [...Chatt.nya].find(([id]) => Moln.friends.get(id)?.name);
+  if (N) return `${Moln.friends.get(N[0]).name}: ${N[1].x}`;
   const D = Duell.mine();
   if (D.length) return `Duell: ${D[0].name} väntar`;
   const L = [...Moln.friends.values()].filter(liveOf);
@@ -432,7 +448,7 @@ function drawMolnRader() {
   if (!Moln.on) return;
   $("onvan").querySelector("small").textContent =
     molnSub() || (Moln.friends.size ? "Ingen är online just nu" : "Se vem som är online och utmana");
-  $("onvan").classList.toggle("ny", Moln.asks.size > 0);
+  $("onvan").classList.toggle("ny", Moln.asks.size + olasta() > 0);
   const D = Moln.state === "inne" ? Duell.mine() : [],
     L = Moln.state === "inne" ? [...Moln.friends].filter(([, f]) => liveOf(f)) : [];
   $("ontopp").hidden = Moln.state === "inne" && !Topp.ok; // databasens regler är inte uppdaterade än
@@ -463,6 +479,7 @@ function molnDraw() {
   else if (view === "oppna") drawOppna();
   else if (view === "topp") drawTopp();
   else if (view === "titta") drawTitta();
+  else if (view === "chatt") drawChatt();
   else if (view === "online") drawOnline();
   else if (view === "more") drawMore();
   else if (view === "room") setup();

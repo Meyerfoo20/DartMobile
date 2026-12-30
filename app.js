@@ -29,6 +29,7 @@ try {
   Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}"));
 } catch {}
 if (S.v !== 2) Object.assign(S, { v: 2, voice: S.voice !== false, say: { dart: false, left: true, route: false } });
+S.say.msg ??= true; // läs upp meddelanden
 if (S.pins !== 1) Object.assign(S, { pins: 1, input: "dart" }); // siffrorna pil för pil är nytt förval
 if (S.match?.v !== 2) S.match = null;
 // en pausad onlinematch från när man bara kunde vara två
@@ -596,6 +597,8 @@ function render() {
   drive();
   if (M.net) Net.pass();
   Titta.send(M);
+  Chatt.tick();
+  drawRum();
 }
 // Dra ut siffrorna så att de fyller spelarens yta
 function sizes() {
@@ -968,7 +971,7 @@ $("edit").addEventListener("close", () => {
   else if (c) armAuto(c);
 });
 for (const b of document.querySelectorAll("[data-close]")) b.onclick = () => b.closest("dialog").close();
-for (const i of ["edit", "sume", "hist", "sp", "menu", "player", "cams", "pair"])
+for (const i of ["edit", "sume", "hist", "sp", "menu", "player", "cams", "pair", "mchat"])
   $(i).addEventListener("click", (e) => {
     if (e.target === $(i)) $(i).close();
   });
@@ -984,7 +987,7 @@ $("next").onclick = () => next(false, !!(stream && calc(S.match).lock));
 async function soundUI() {
   $("voice").checked = !!S.voice;
   $("says").inert = !S.voice;
-  for (const k of ["dart", "left", "route"]) $("say" + k).checked = !!S.say[k];
+  for (const k of ["dart", "left", "route", "msg"]) $("say" + k).checked = !!S.say[k];
   $("sayroute").disabled = !S.say.left;
   $("crowd").checked = S.crowd;
   $("music").checked = S.music;
@@ -1011,7 +1014,7 @@ $("voice").onchange = (e) => {
   if (S.voice) Sound.say(["gameon"], "Game on!");
   else Sound.hush();
 };
-for (const k of ["dart", "left", "route"])
+for (const k of ["dart", "left", "route", "msg"])
   $("say" + k).onchange = (e) => {
     S.say[k] = e.target.checked;
     save();
@@ -1259,7 +1262,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-30 h",
+const VERSION = "2026-12-30 i",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {

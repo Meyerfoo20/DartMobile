@@ -320,6 +320,7 @@ const Net = {
   reset() {
     this.run = (this.run || 0) + 1;
     clearTimeout(this.retry);
+    if ($("play").hidden) Chatt.rum = []; // nya mobiler, ny chatt
     this.stop?.();
     if (this.remote) this.giveBack();
     this.local = false;
@@ -642,7 +643,8 @@ const Net = {
     else if (m.t === "bild" && m.b?.byteLength < 3e5) {
       this.picture(m);
       if (!this.me) for (const l of this.links) if (l !== L && l.live && !l.conn.relay) this.send({ t: "bild", k: m.k, b: m.b }, l);
-    } else if (m.t === "adjo") {
+    } else if (m.t === "chatt") Chatt.hear(L, m.m);
+    else if (m.t === "adjo") {
       if (this.remote) return this.part(`${L.name} har avslutat.`);
       if (this.me && !started()) return this.out(`${L.name || "Den som skapade matchen"} stängde matchen.`);
       L.left = true;
