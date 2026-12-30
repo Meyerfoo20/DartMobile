@@ -8,7 +8,7 @@ let onhold = false; // vinst, tjock eller 180 som väntar på svar
 // Pilen är ny: håll reda på den tills den lästs igen
 function watchDart(d, r) {
   if (checks.size > 30) checks.clear();
-  const c = { no: r.no, conf: r.conf, gap: r.gap, wait: true };
+  const c = { no: r.no, conf: r.conf, gap: r.gap, wait: true, near: r.alt };
   checks.set(d.k, c);
   setTimeout(() => {
     c.wait = false;

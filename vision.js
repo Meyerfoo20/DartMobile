@@ -3225,6 +3225,7 @@ class Tracker {
       if (o && Math.hypot(...o) < 0.75) this.leans.push(o);
       if (this.leans.length > 40) this.leans.shift();
     }
+    if (Q.length === 1) this.sharpen(Q[0], this.pair.ref, f, w, h);
     const out = Q.map((q) => this.hit(q, cr.area / s2));
     this.jobs.push({ ...job, at: this.frames, hits: out });
     this.queue = out.slice(1);
@@ -3265,7 +3266,9 @@ class Tracker {
       known = this.leans;
     this.darts = J.darts;
     if (mix) this.leans = []; // utan det som lärts in om pilarna, så att ett inlärt fel inte upprepas
-    const Q = this.split(dr, cr, w, h, occ).map((q) => this.place(q));
+    const L = this.split(dr, cr, w, h, occ);
+    if (L.length === 1) this.sharpen(L[0], J.ref, f, w, h);
+    const Q = L.map((q) => this.place(q));
     this.leans = known;
     this.darts = n;
     return J.hits.map((a) => {
@@ -3492,6 +3495,36 @@ class Tracker {
     this.darts++;
     return { type: "dart", no: ++this.no, ...this.place(q), area };
   }
+  // Låt nätet i spets.js peka ut spetsen. Mätningen ovan säger var det ska titta. Tror det inte att där finns någon
+  // pil letar det en bit längre bort från vingen. Hittas ingen spets då heller gäller mätningen, men osäkert.
+  sharpen(q, ref, cur, w, h) {
+    if (typeof Spets === "undefined" || !Spets.ok) return;
+    try {
+      let r = Spets.read(this.G, q, ref, cur, w, h);
+      if (r && r.no > 0.4) {
+        const l = Math.hypot(q.x - q.fx, q.y - q.fy) || 1,
+          k = (45 * this.G.s) / l,
+          o = Spets.read(this.G, { x: q.x + (q.x - q.fx) * k, y: q.y + (q.y - q.fy) * k }, ref, cur, w, h);
+        if (o && o.p > r.p) r = o;
+      }
+      const field = (o) => scoreAt(...this.G.fine(o.x, o.y)),
+        old = field(q),
+        now = r && field(r),
+        agree = r && old.m === now.m && (!now.m || old.n === now.n),
+        known = this.G.tilt > 35 && this.G.tilt < 60; // så snett stod mobilen i kasten som nätet lärt sig av
+      if (!known && !(r?.p > 0.8)) {
+        // ovan vinkel och ett tveksamt nät: mätningen gäller. Säger de olika får spelaren avgöra.
+        if (r?.p > 0.4 && !agree) Object.assign(q, { ask: true, alt: [now] });
+        return;
+      }
+      if (!r || r.p < 0.2) return void (q.conf = Math.min(q.conf, 0.4));
+      // fråga när nätet tvekar, och lite tidigare om mätningen hamnade i ett annat fält
+      Object.assign(q, { x: r.x, y: r.y, conf: r.p, ai: true, ask: r.p < (agree ? 0.65 : 0.8), alt: [r.alt, agree ? null : old].filter(Boolean) });
+    } catch (e) {
+      Spets.ok = false; // hellre den vanliga mätningen än ingen alls
+      console.warn(e);
+    }
+  }
   // Var på tavlan sitter spetsen?
   place(q) {
     let [bx, by] = this.G.fine(q.x, q.y);
@@ -3502,7 +3535,7 @@ class Tracker {
       ax = (b2[0] - bx) / m / RMM,
       ay = (b2[1] - by) / m / RMM,
       lit = !!q.sh?.used, // spetsen hittades med hjälp av skuggan: egen justering
-      ad = this.adj?.[lit ? 1 : 0] || 0,
+      ad = q.ai ? 0 : this.adj?.[lit ? 1 : 0] || 0, // nätet behöver ingen justering
       raw = [bx, by];
     bx += ax * ad;
     by += ay * ad;
@@ -3513,7 +3546,9 @@ class Tracker {
       x: bx,
       y: by,
       conf: Math.hypot(bx, by) > 1.35 ? Math.min(q.conf, 0.4) : q.conf,
-      edge: gap < 1.7,
+      edge: q.ask || (!q.ai && gap < 1.7), // nätet vet själv när det står och väger mellan två fält
+      ai: !!q.ai,
+      alt: q.alt,
       gap, // mm till närmaste tråd, räknat som om mobilen stod rakt framför
       ax,
       ay,

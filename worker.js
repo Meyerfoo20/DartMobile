@@ -1,5 +1,6 @@
 // Bakgrundstråd: räknar på kamerabilderna så att skärmen aldrig hackar
-importScripts("vision.js" + location.search, "engine.js" + location.search); // samma ?v= som resten av sidan
+importScripts("vision.js" + location.search, "engine.js" + location.search, "spets.js" + location.search); // samma ?v= som resten av sidan
+Spets.load("spets.bin" + location.search).catch(() => {}); // går det inte gäller den vanliga mätningen
 const E = new Engine();
 let cv, cx;
 onmessage = ({ data: { id, m, bmp, buf, w, h } }) => {

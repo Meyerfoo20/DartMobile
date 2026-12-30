@@ -609,8 +609,8 @@ function drawHist() {
 // Förslag: det kameran läste först, sedan de närmaste fälten
 const options = (d) => {
   if (!d?.c) return [];
-  const z = checks.get(d.k)?.alt, // det kameran såg när den läste pilen igen
-    o = [d, ...(z ? [z] : []), ...alternatives(d.c[0], d.c[1])];
+  const z = checks.get(d.k), // det kameran såg när den läste pilen igen, och det näst troligaste första gången
+    o = [d, ...(z?.alt ? [z.alt] : []), ...(z?.near || []), ...alternatives(d.c[0], d.c[1])];
   return o.filter((a, i) => o.findIndex((b) => same(a, b)) === i).slice(0, 5);
 };
 const photos = new Map();
@@ -751,7 +751,7 @@ function remember(t) {
   Samla.round(t);
   const L = (S.tips ||= []);
   for (const d of t.d) {
-    if (!d.raw || !d.r) continue;
+    if (!d.raw || !d.r || d.ai) continue; // nätets spetsar ska inte flyttas
     const q = { k: d.k, p: d.raw, l: d.lit ? 1 : 0, n: d.n, m: d.m, c: d.r[0] === d.n && d.r[1] === d.m ? 0 : 1 };
     if (d.at) q.t = +(((d.at[0] - d.raw[0]) * d.raw[2] + (d.at[1] - d.raw[1]) * d.raw[3]) * RMM * RMM).toFixed(1);
     const i = L.findIndex((o) => o.k === d.k);
@@ -1242,7 +1242,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-30 a",
+const VERSION = "2026-12-30 b",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -1334,6 +1334,7 @@ const Vision = {
         this.worker?.terminate();
         this.worker = null;
         this.local ||= new Engine();
+        Spets.load("spets.bin" + TAG).catch(() => {});
         for (const j of this.jobs.values()) j(null);
         this.jobs.clear();
         ok();
@@ -2110,6 +2111,7 @@ function snap(k, r) {
       raw: r.raw.map(f),
       dir: [f(r.ax), f(r.ay)],
       lit: r.lit,
+      ai: r.ai,
       cam: [vid.videoWidth, vid.videoHeight, track?.getSettings?.().zoom || 1],
       crop: [crop.x0, crop.y0, crop.cw, crop.ch, crop.w, crop.h],
       k1: G0 && lens ? +lens.k1.toFixed(4) : 0,
@@ -2386,6 +2388,7 @@ async function react(r) {
       d.r = [D.n, D.m];
       d.raw = [r.raw[0], r.raw[1], r.ax, r.ay].map((v) => +v.toFixed(5));
       d.lit = r.lit;
+      if (r.ai) d.ai = 1;
       try {
         snap(d.k, r);
       } catch (e) {
