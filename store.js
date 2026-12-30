@@ -131,13 +131,89 @@ async function makeZip(files) {
 }
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 // Spara en fil: dela i mobilen om det går, annars ladda ner. Svarar false om man ångrar sig.
-async function saveFile(name, blob) {
+// En PDF med bilderna i par, före och efter, och uppgifterna som bifogad fil. Mobilens delning släpper fram PDF men inte ZIP.
+// Bilderna ligger orörda i filen (JPEG), så de går att plocka ut igen utan att bli sämre.
+async function makePdf(L, name, json) {
+  const enc = new TextEncoder(),
+    out = [],
+    at = [];
+  let size = 0;
+  const put = (x) => {
+    const b = typeof x === "string" ? Uint8Array.from(x, (c) => (c.charCodeAt(0) > 255 ? 63 : c.charCodeAt(0))) : x;
+    out.push(b);
+    size += b.length;
+  };
+  const obj = (n, head, data) => {
+    at[n] = size;
+    put(`${n} 0 obj\n${head}\n`);
+    if (data) {
+      put("stream\n");
+      put(data);
+      put("\nendstream\n");
+    }
+    put("endobj\n");
+  };
+  // bildens mått och färger står i JPEG-filens huvud
+  const dim = (b) => {
+    for (let i = 2; i < b.length - 9;) {
+      if (b[i] !== 255) return null;
+      const m = b[i + 1];
+      if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m))
+        return { h: b[i + 5] * 256 + b[i + 6], w: b[i + 7] * 256 + b[i + 8], c: b[i + 9] };
+      i += 2 + b[i + 2] * 256 + b[i + 3];
+    }
+    return null;
+  };
+  const say = (t, x, y, s = 11) => `BT /F ${s} Tf ${x} ${y} Td (${t.replace(/[\\()]/g, "\\$&")}) Tj ET\n`,
+    kids = [],
+    file = enc.encode(json);
+  let id = 6;
+  put("%PDF-1.4\n%\xe5\xe4\xf6\xff\n");
+  for (let i = 0; i < L.length; i += 3) {
+    let draw = "",
+      imgs = "";
+    for (const [j, q] of L.slice(i, i + 3).entries()) {
+      const y = 556 - j * 262;
+      draw += say(q.text, 40, y + 234);
+      for (const [k, v] of [q.fore, q.efter].entries()) {
+        const b = v && new Uint8Array(await v.arrayBuffer()),
+          d = b && dim(b);
+        if (!d) continue;
+        const f = Math.min(252 / d.w, 226 / d.h),
+          n = id++;
+        obj(
+          n,
+          `<</Type/XObject/Subtype/Image/Width ${d.w}/Height ${d.h}/ColorSpace/${d.c === 1 ? "DeviceGray" : "DeviceRGB"}/BitsPerComponent 8/Filter/DCTDecode/Length ${b.length}>>`,
+          b,
+        );
+        imgs += `/I${n} ${n} 0 R`;
+        draw += `q ${(d.w * f).toFixed(1)} 0 0 ${(d.h * f).toFixed(1)} ${40 + k * 263} ${y} cm /I${n} Do Q\n`;
+      }
+    }
+    const c = id++,
+      page = id++;
+    obj(c, `<</Length ${draw.length}>>`, draw);
+    obj(page, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents ${c} 0 R/Resources<</Font<</F 3 0 R>>/XObject<<${imgs}>>>>>>`);
+    kids.push(page + " 0 R");
+  }
+  obj(1, `<</Type/Catalog/Pages 2 0 R/Names<</EmbeddedFiles<</Names[(${name}) 5 0 R]>>>>>>`);
+  obj(2, `<</Type/Pages/Count ${kids.length}/Kids[${kids.join(" ")}]>>`);
+  obj(3, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>");
+  obj(4, `<</Type/EmbeddedFile/Length ${file.length}>>`, file);
+  obj(5, `<</Type/Filespec/F(${name})/UF(${name})/EF<</F 4 0 R>>>>`);
+  const x = size;
+  put(`xref\n0 ${id}\n0000000000 65535 f \n`);
+  for (let n = 1; n < id; n++) put(String(at[n]).padStart(10, "0") + " 00000 n \n");
+  put(`trailer\n<</Size ${id}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF\n`);
+  return new Blob(out, { type: "application/pdf" });
+}
+async function saveFile(name, blob, plain) {
   const file = new File([blob], name, { type: blob.type });
   const inClaude = await Promise.race([window.claude?.use?.("downloads") ?? null, new Promise((ok) => setTimeout(ok, 1500, null))]).catch(
     () => null,
   );
   if (inClaude) return inClaude.save({ filename: name, data: blob });
-  if (matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [file] })) {
+  if (!plain && matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
       return true;

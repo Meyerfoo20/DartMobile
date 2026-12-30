@@ -1084,11 +1084,12 @@ $("stats").onclick = async (e) => {
       Stats.open(Stats.who);
     }
   }
-  // två tryck: först packas bilderna, sedan delas de. Mobilen släpper bara fram delningen direkt efter ett tryck.
+  // bilderna packas till en fil och delas i samma tryck. Hinner mobilen glömma trycket blir det en knapp till.
   if (d.act === "pack") {
     b.disabled = true;
     b.textContent = "Packar bilderna …";
     await Samla.build(!Samla.fresh).catch((e) => Vision.fault(e));
+    if (navigator.userActivation?.isActive && (await Samla.send(true).catch(() => false))) await Samla.tally();
     Stats.draw();
   }
   if (d.act === "send") {
@@ -1241,7 +1242,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-29 m",
+const VERSION = "2026-12-30 a",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {

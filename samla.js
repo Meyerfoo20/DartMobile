@@ -6,6 +6,7 @@ const Samla = {
   batch: 17e6, // så stort får ett paket bli, annars tar inte mejlen emot det
   line: Promise.resolve(), // en ändring i taget, så att en rättning aldrig skrivs över av en äldre uppgift
   pack: null,
+  note: "",
   queue(f) {
     return (this.line = this.line.then(f).catch((e) => Vision.fault(e)));
   },
@@ -81,33 +82,53 @@ const Samla = {
     if (!L.length) return null;
     const F = [],
       info = [];
-    L.forEach((f, i) => {
-      const n = `pil-${String(i + 1).padStart(4, "0")}`,
+    for (const f of L) {
+      const n = `pil-${String(F.length + 1).padStart(4, "0")}`,
         { cur, ref, ...rest } = fromData(f);
-      if (cur) F.push([`${n}-efter.jpg`, cur]);
-      if (ref) F.push([`${n}-fore.jpg`, ref]);
+      F.push({ text: `${F.length + 1}. Läste ${rest.read}, blev ${rest.right}`, fore: ref, efter: cur });
       info.push({ bild: n, ...rest });
-    });
-    F.push([
-      "pilar.json",
-      JSON.stringify({
-        version: VERSION,
-        mobil: navigator.userAgent,
-        missade: S.missade || 0,
-        justering: S.adj,
-        vinkel: S.adjT,
-        kamera: S.camlog || [],
-        senaste: S.tips || [],
-        pilar: info,
-      }),
-    ]);
-    const blob = await makeZip(F),
-      day = new Date().toISOString().slice(0, 10);
-    return (this.pack = { blob, n: L.length, last, late, name: `treble-pilar-${day}-${L.length}.zip` });
+    }
+    const day = new Date().toISOString().slice(0, 10),
+      blob = await makePdf(
+        F,
+        "pilar.json",
+        JSON.stringify({
+          version: VERSION,
+          mobil: navigator.userAgent,
+          missade: S.missade || 0,
+          justering: S.adj,
+          vinkel: S.adjT,
+          kamera: S.camlog || [],
+          senaste: S.tips || [],
+          pilar: info,
+        }),
+      );
+    this.note = "";
+    return (this.pack = { blob, n: L.length, last, late, name: `treble-pilar-${day}-${L.length}.pdf` });
   },
-  async send() {
+  // Öppnar mobilens delning, där man väljer vart filen ska. Utan delning sparas den. false = det blev inget.
+  async out(p, first) {
+    const file = new File([p.blob], p.name, { type: "application/pdf" });
+    if (window.claude || !navigator.canShare?.({ files: [file] })) {
+      if (first) return false;
+      await saveFile(p.name, p.blob);
+      this.note = `Filen ${p.name} ligger i Hämtade filer.`;
+      return true;
+    }
+    try {
+      await navigator.share({ files: [file], title: `Treble: ${p.n} ${p.n === 1 ? "pil" : "pilar"}` });
+      return true;
+    } catch (e) {
+      if (e.name === "AbortError" || first) return false;
+      await saveFile(p.name, p.blob, true);
+      this.note = `Filen ${p.name} ligger i Hämtade filer.`;
+      return true;
+    }
+  },
+  // first: direkt efter packningen, i samma tryck. Tog den för lång tid vill mobilen ha ett tryck till.
+  async send(first) {
     const p = this.pack;
-    if (!p || (await saveFile(p.name, p.blob)) === false) return false; // avbröt delningen
+    if (!p || !(await this.out(p, first))) return false; // avbröt delningen
     S.delat = Math.max(S.delat || 0, p.last);
     S.igen = (S.igen || []).filter((k) => !p.late.includes(k));
     this.pack = null;
@@ -135,11 +156,11 @@ const Samla = {
     return `<p class="cam">${word(this.all)} med bild på mobilen. Dela dem, så kan appen lära sig hitta spetsen bättre. Rätta alla fel, annars lär den sig fel sak.</p>
       <div class="two">${
         p
-          ? `<button class="go" data-act="send">Skicka ${word(p.n)} (${Math.max(1, Math.round(p.blob.size / 1e6))} MB)</button>`
+          ? `<button class="go" data-act="send">Dela ${word(p.n)} (${Math.max(1, Math.round(p.blob.size / 1e6))} MB)</button>`
           : `<button class="go" data-act="pack">${n ? `Dela ${n === this.all ? "" : "nya: "}${word(n)}` : "Dela alla igen"}</button>`
       }<button data-act="wipe">Rensa</button></div>
       <label class="sw">Spara bilder på pilarna<input type="checkbox" data-act="samla"${S.samla === false ? "" : " checked"}></label>${
-        IOS ? '<p class="cam">Välj Mail eller Spara i Filer när du delar. Kopiera skickar bara filens adress.</p>' : ""
+        this.note ? `<p class="cam">${esc(this.note)}</p>` : ""
       }`;
   },
 };
