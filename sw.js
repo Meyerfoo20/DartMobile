@@ -11,9 +11,11 @@ self.addEventListener("push", (e) => {
     u = String(d.u || "");
   e.waitUntil(
     (async () => {
+      // samma notis skickad två gånger visas en gång
+      if (d.i && (await self.registration.getNotifications({ tag: k + u })).some((n) => n.data?.i === d.i)) return;
       // appen är redan framme och visar det själv. iPhone kräver att varje notis visas.
       const L = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      if (L.some((c) => c.visibilityState === "visible") && !/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)) return;
+      if (k !== "test" && L.some((c) => c.visibilityState === "visible") && !/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)) return;
       await self.registration.showNotification(String(d.t || "Treble").slice(0, 80), {
         body: String(d.b || "Något har hänt i Treble.").slice(0, 200),
         icon: "icon-192.png",
@@ -21,7 +23,7 @@ self.addEventListener("push", (e) => {
         tag: k + u, // en ny notis från samma person ersätter den gamla
         renotify: true,
         lang: "sv",
-        data: { k, u },
+        data: { k, u, i: d.i },
       });
     })(),
   );

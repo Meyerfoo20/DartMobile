@@ -219,6 +219,7 @@ const Moln = {
     this.friends.delete(id);
   },
   quiet() {
+    this.node = null;
     Chatt.reset();
     for (const f of this.subs) f();
     for (const f of this.per.values()) f();
@@ -242,6 +243,8 @@ const Moln = {
     const play = $("setup").hidden && !$("play").hidden,
       want = !document.hidden && !play;
     clearTimeout(this.later);
+    // Vännerna ska se direkt att man har lagt undan mobilen, annars får man inga notiser
+    if (this.node && !this.off && !play) (want ? FB.set(this.node, FB.serverTimestamp()) : FB.remove(this.node)).catch(() => {});
     if (want) {
       if (this.off) FB.goOnline(this.db);
       else if (this.played) this.sync(); // var aldrig nedkopplad, så matchen måste skickas härifrån
@@ -255,6 +258,7 @@ const Moln = {
         if (play && this.up) await Promise.race([this.put(`status/${this.uid}/play`, FB.serverTimestamp()), nap(3000)]).catch(() => {});
         FB.goOffline(this.db);
         this.off = true;
+        this.node = null;
       },
       play ? 3000 : 30000,
     );
@@ -264,7 +268,8 @@ const Moln = {
       r = FB.push(this.at(`status/${u}/on`));
     try {
       await FB.onDisconnect(r).remove();
-      await FB.set(r, FB.serverTimestamp());
+      this.node = r;
+      if (!document.hidden) await FB.set(r, FB.serverTimestamp());
       await this.del(`status/${u}/play`);
       // en match som inte lämnades på vanligt sätt
       if ($("play").hidden) {

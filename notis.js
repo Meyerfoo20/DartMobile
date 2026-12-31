@@ -41,11 +41,21 @@ const Notis = {
     await Moln.put(this.path(), { e, p: keys.p256dh, a: keys.auth, t: FB.serverTimestamp() });
     S.push = Moln.uid;
     save();
+    // En gång per mobil: en testnotis till en själv, så att man ser att det fungerar
+    if (S.ptest === e.slice(-20)) return;
+    const r2 = await this.post({ to: Moln.uid, sort: "test" });
+    if (r2?.n) {
+      S.ptest = e.slice(-20);
+      save();
+    } else console.warn("testnotis", JSON.stringify(r2));
+    this.last = r2;
   },
   // Måste komma från ett tryck
   async enable() {
     if ((await Notification.requestPermission()) !== "granted") throw new Error("notisnej");
+    delete S.ptest;
     await this.save();
+    if (!this.last?.n) throw new Error("notistest");
   },
   async disable() {
     const p = this.path();
@@ -55,19 +65,29 @@ const Notis = {
     const r = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
     await (await r?.pushManager?.getSubscription?.())?.unsubscribe?.().catch(() => {});
   },
-  // Säg till en vän. Är hen redan i appen behövs ingen notis.
+  // Säg till en vän. Är hen inne i appen visar mobilen ingen notis. Lämnar hen precis då skickas den en gång till.
   async send(to, sort, text) {
-    if (!this.on || !this.ok || Moln.friends.get(to)?.on) return 0;
+    if (!this.on || !this.ok) return 0;
+    const inne = () => !!Moln.friends.get(to)?.on,
+      q = { to, sort, text, i: Date.now(), inne: inne() },
+      r = await this.post(q);
+    if (q.inne) {
+      await nap(4000);
+      if (!inne()) return (await this.post({ ...q, inne: false }))?.n || 0;
+    }
+    return r?.n || 0;
+  },
+  async post(q) {
     try {
       const r = await fetch(NOTIS.server, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + (await Moln.user.getIdToken()) },
-        body: JSON.stringify({ to, sort, text }),
+        body: JSON.stringify(q),
         keepalive: true,
       });
-      return r.ok ? (await r.json()).n : 0;
+      return r.ok ? await r.json() : { n: 0, fel: [r.status] };
     } catch {
-      return 0;
+      return null;
     }
   },
   // Går vännen att nå fast appen är stängd?
@@ -136,6 +156,7 @@ $("vnnej").onclick = () => {
   save();
   drawNotis();
 };
+molnFel.notistest = "Notiser är på, men testnotisen kom inte iväg. Stäng av dem och slå på dem igen.";
 molnFel.notisnej = "Mobilen sa nej till notiser. Du kan ändra det i mobilens inställningar.";
 navigator.serviceWorker?.addEventListener?.("message", (e) => e.data?.treble && Notis.go(String(e.data.treble), String(e.data.u || "")));
 {
