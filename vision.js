@@ -3511,7 +3511,7 @@ class Tracker {
         old = field(q),
         now = r && field(r),
         agree = r && old.m === now.m && (!now.m || old.n === now.n),
-        known = this.G.tilt > 35 && this.G.tilt < 60; // så snett stod mobilen i kasten som nätet lärt sig av
+        known = this.G.tilt > 8 && this.G.tilt < 60; // så snett stod mobilen i kasten som nätet lärt sig av
       if (!known && !(r?.p > 0.8)) {
         // ovan vinkel och ett tveksamt nät: mätningen gäller. Säger de olika får spelaren avgöra.
         if (r?.p > 0.4 && !agree) Object.assign(q, { ask: true, alt: [now] });
