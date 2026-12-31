@@ -12,6 +12,6 @@ const FIREBASE = {
 // Notiser när appen är stängd. server: adressen till notisservern. Tom döljer notiserna.
 // nyckel är den öppna halvan. Den hemliga ligger bara hos servern.
 const NOTIS = {
-  server: "",
-  nyckel: "BGkPmuobrq2f5E43XSyIm1GJyaRN_am2Sk9b-VPa7gevPlEfQMO-AzHxkAEVQVJT_nVEjs1Fng188ToXlWe5fQc",
+  server: "https://treble-notiser.meyerfoo20-brewcoff.workers.dev/",
+  nyckel: "BJyYWK1TdsdTQExfbWrwOVVUL_-OIXiH5eHxjLaFZO7NkffHxDNUqOl6I_kUY8UPmDISF_41C9fgQq7BcJZFFLg",
 };
