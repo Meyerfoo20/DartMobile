@@ -8,3 +8,10 @@ const FIREBASE = {
   projectId: "treble-7ba8f",
   appId: "1:212996301859:web:160bd6889f95ccf2267d96",
 };
+
+// Notiser när appen är stängd. server: adressen till notisservern. Tom döljer notiserna.
+// nyckel är den öppna halvan. Den hemliga ligger bara hos servern.
+const NOTIS = {
+  server: "",
+  nyckel: "BGkPmuobrq2f5E43XSyIm1GJyaRN_am2Sk9b-VPa7gevPlEfQMO-AzHxkAEVQVJT_nVEjs1Fng188ToXlWe5fQc",
+};

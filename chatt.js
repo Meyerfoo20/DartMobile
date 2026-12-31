@@ -86,10 +86,15 @@ const Chatt = {
   send(x) {
     const { id } = this,
       t = FB.serverTimestamp();
-    return FB.update(FB.ref(Moln.db), {
+    const sent = FB.update(FB.ref(Moln.db), {
       [`chat/${Duell.pair(id)}/${this.key()}`]: { f: Moln.uid, x, t },
       [`inbox/${id}/${Moln.uid}`]: { x, t },
     });
+    sent.then(
+      () => Notis.send(id, "chatt", x),
+      () => {},
+    );
+    return sent;
   },
   // Allt vi har skrivit till varandra, när vänskapen tar slut
   drop: (id) =>

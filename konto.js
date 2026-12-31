@@ -117,6 +117,7 @@ const Moln = {
     if (first) {
       this.adopt(p.name);
       this.listen();
+      Notis.start();
     }
     save();
     this.draw();
@@ -290,6 +291,7 @@ const Moln = {
     await FB.sendPasswordResetEmail(this.auth, m.trim());
   },
   async logout() {
+    if (S.push) await Notis.disable().catch(() => {});
     await this.tidy();
     await FB.signOut(this.auth);
   },
@@ -353,7 +355,7 @@ const Moln = {
       ...sent.map((f) => this.del(`requests/${f}/${u}`)),
       ...[...this.asks.keys()].map((f) => this.deny(f)),
       ...Object.keys(this.blocks).map((f) => this.del(`sent/${f}/${u}`)),
-      ...["sent", "blocks", "matches", "status", "lobby", "joins", "live", "week", "matchchat"].map((p) => this.del(`${p}/${u}`)),
+      ...["sent", "blocks", "matches", "status", "lobby", "joins", "live", "week", "matchchat", "push"].map((p) => this.del(`${p}/${u}`)),
     ]);
     for (const f of this.subs) f();
     this.subs = [];
@@ -361,6 +363,7 @@ const Moln = {
     if (k) await this.del("names/" + k);
     delete S.prof;
     delete S.molnAt;
+    delete S.push;
     await FB.deleteUser(user);
   },
 
@@ -385,12 +388,16 @@ const Moln = {
   async askId(id) {
     // har den andra blockerat mig säger reglerna nej. Det ska inte synas.
     await this.put(`sent/${this.uid}/${id}`, FB.serverTimestamp());
-    await this.put(`requests/${id}/${this.uid}`, FB.serverTimestamp()).catch(() => {});
+    await this.put(`requests/${id}/${this.uid}`, FB.serverTimestamp()).then(
+      () => Notis.send(id, "fragar"),
+      () => {},
+    );
   },
   async accept(id) {
     const u = this.uid,
       t = FB.serverTimestamp();
     await FB.update(FB.ref(this.db), { [`friends/${u}/${id}`]: t, [`friends/${id}/${u}`]: t, [`requests/${u}/${id}`]: null });
+    Notis.send(id, "ja");
     this.unsent(id);
   },
   deny(id) {
@@ -495,6 +502,7 @@ const Moln = {
       if (this.waits.includes(w)) this.fail(w);
       return;
     }
+    if (fresh && w.id) Notis.send(w.id, "match");
     if (!this.waits.includes(w)) return this.del(p);
     if (!fresh || w.off) return;
     w.off = open
@@ -676,6 +684,9 @@ const Moln = {
       };
     if (a != null && isFinite(a)) p.avg = Math.min(180, Math.round(a * 10) / 10);
     if (Object.entries(p).some(([k, v]) => this.me[k] !== v)) await FB.update(this.at("users/" + u), p);
+    // märkena som vännerna ser. Egen skrivning, för databasens regler kanske inte känner till dem än.
+    const m = Marken.mask();
+    if (m && this.me.m !== m && !this.noMark) await FB.update(this.at("users/" + u), { m }).catch(() => (this.noMark = true));
     await Topp.post([...here.values()]).catch(() => {});
     await Duell.flush().catch(() => {});
     if (fresh) loadPast();

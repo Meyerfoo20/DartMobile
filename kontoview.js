@@ -101,8 +101,10 @@ function drawKonto() {
     me.n ? `${me.n} ${me.n === 1 ? "match sparad" : "matcher sparade"}` : "Inga matcher sparade än"
   }</small>${flight(cleanInt(me.f, 0, 5))}`;
   $("ksiff").innerHTML = siffror(me.name);
+  $("kmark").innerHTML = Marken.strip();
   $("kdold").textContent = `Vänner kan kolla på mina matcher: ${S.dold ? "Nej" : "Ja"}`;
   drawVbox("kvanner");
+  drawNotis();
   $("kblock").innerHTML = B.length
     ? `<h3>Blockerade</h3>${B.map(([id, n]) => `<div class="rad2"><b>${esc(n)}</b><button data-un="${id}">Ta bort</button></div>`).join("")}`
     : "";
@@ -178,6 +180,7 @@ const friendInfo = (f) =>
 function drawVanner() {
   if (Moln.state !== "inne") return goMoln("vanner");
   drawVbox("v-vanner");
+  drawNotis();
 }
 // Vännerna visas på två ställen: under Online och på kontot. Rutan flyttas dit man är.
 function drawVbox(id) {
@@ -249,13 +252,19 @@ function drawFriend() {
   if (!f) return $("fr").open && $("fr").close();
   $("frn").textContent = f.name;
   $("frt").textContent = friendInfo(f) + (f.n ? `, ${f.n} matcher` : "") + ".";
+  const mk = Marken.of(f.m);
+  $("frm").hidden = !mk.length;
+  $("frm").innerHTML = mk.length ? `<small>${mk.length} av ${MARKEN.length} märken</small>${mk.map((m) => Marken.art(m)).join("")}` : "";
   const live = liveOf(f);
-  $("frgo").disabled = !f.on && !live;
+  Notis.reach(vem.id);
+  const call = f.on || (f.push && !f.play && !f.gone); // med notiser når utmaningen fram fast appen är stängd
+  $("frgo").disabled = !call && !live;
+  if (call && !f.on && !live) $("frt").textContent += " Får en notis när du utmanar.";
   $("frdu").hidden = !Topp.ok || !!f.gone;
   $("frch").hidden = !Chatt.ok || !!f.gone;
   $("frgo").textContent = live
     ? "Kolla på matchen"
-    : f.on
+    : call
       ? `Utmana ${f.name}`
       : f.play
         ? "Spelar just nu"
@@ -468,6 +477,7 @@ $("onopp").onclick = () => goMoln("oppna");
 $("ontopp").onclick = () => goMoln("topp");
 $("onlive").onclick = (e) => e.target.closest("button") && Titta.open(e.target.closest("button").dataset.id);
 $("morekonto").onclick = () => openKonto("more");
+$("kmark").onclick = () => Marken.open("konto");
 $("ksiff").onclick = () => Stats.open(jag());
 // Något ändrades i molnet: rita om det som syns
 function molnDraw() {

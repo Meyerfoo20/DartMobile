@@ -112,7 +112,9 @@ const Duell = {
   },
   start(id, g) {
     const [a, b] = [Moln.uid, id].sort();
-    return Moln.put("duels/" + this.pair(id), { a, b, by: Moln.uid, g, t: FB.serverTimestamp() });
+    return Moln.put("duels/" + this.pair(id), { a, b, by: Moln.uid, g, t: FB.serverTimestamp() }).then(
+      () => void Notis.send(id, "duell", gname(g)),
+    );
   },
   drop: (id) => Moln.del("duels/" + Duell.pair(id)),
   // Till uppställningen för övningen. Matchen märks, så att resultatet hamnar i duellen.
@@ -146,7 +148,10 @@ const Duell = {
       if (x.u !== Moln.uid) continue;
       const p = "duels/" + this.pair(x.id),
         q = await Moln.get(p).catch(() => null);
-      if (q?.t === x.t && q.r?.[Moln.uid] == null) await Moln.put(`${p}/r/${Moln.uid}`, x.v);
+      if (q?.t === x.t && q.r?.[Moln.uid] == null) {
+        await Moln.put(`${p}/r/${Moln.uid}`, x.v);
+        Notis.send(x.id, "kastat");
+      }
       S.duell = S.duell.filter((y) => y !== x);
       save();
     }

@@ -28,6 +28,11 @@ function tavelbild(size, r = 1.4, cv = document.createElement("canvas")) {
   x.clip();
   film(x, crop.x0 + x0 * q, crop.y0 + y0 * q, (x1 - x0) * q, (y1 - y0) * q, x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k);
   x.restore();
+  // var på bilden ett ställe på tavlan hamnade
+  tavelbild.at = (u, v) => {
+    const p = crop.G.toImage(u, v);
+    return [(size - (x1 - x0) * k) / 2 + (p[0] - x0) * k, (size - (y1 - y0) * k) / 2 + (p[1] - y0) * k];
+  };
   return cv;
 }
 const jpeg = (cv, q) => new Promise((ok) => cv.toBlob(ok, "image/jpeg", q));

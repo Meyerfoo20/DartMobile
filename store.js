@@ -12,13 +12,13 @@ function fromData(v) {
 }
 
 const Store = {
-  mem: { matches: new Map(), fails: new Map(), songs: new Map(), darts: new Map() },
+  mem: { matches: new Map(), fails: new Map(), songs: new Map(), darts: new Map(), repris: new Map() },
   open() {
     return (this.db ||= new Promise((ok) => {
       try {
-        const q = indexedDB.open("pilraknaren", 2);
+        const q = indexedDB.open("pilraknaren", 3);
         q.onupgradeneeded = () => {
-          for (const s of ["matches", "fails", "songs", "darts"])
+          for (const s of ["matches", "fails", "songs", "darts", "repris"])
             if (!q.result.objectStoreNames.contains(s)) q.result.createObjectStore(s, { keyPath: "id" });
         };
         q.onsuccess = () => {

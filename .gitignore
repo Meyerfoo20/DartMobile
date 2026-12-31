@@ -1,2 +1,3 @@
 firebase/
 *.rules.json
+server/

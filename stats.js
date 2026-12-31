@@ -47,7 +47,8 @@ const Stats = {
   draw() {
     const B = $("stb");
     if (!this.who) {
-      B.innerHTML = `<p class="none">Inga matcher än. Spela ett leg, så samlas snitt, utgångar och träffbild här.</p>${this.camera()}`;
+      B.innerHTML = `<p class="none">Inga matcher än. Spela ett leg, så samlas snitt, utgångar och träffbild här.</p>${Marken.strip()}<div id="streps"></div>${this.camera()}`;
+      this.reps();
       return;
     }
     const L = this.mine(),
@@ -85,7 +86,13 @@ const Stats = {
     B.innerHTML = `<div class="chips">${chips}</div><div class="seg">${spans}</div>
       ${a.darts ? `<div class="hero pool"><b>${nr(A)}</b><span>i snitt på tre pilar<br><small>${a.darts} pilar i ${played} ${played === 1 ? "match" : "matcher"}</small></span>${pool(A / 100)}</div>` : ""}
       <div class="cards">${cards.map(([t, v, s]) => `<div><small>${t}</small><b>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`).join("")}</div>
-      ${this.trend(L)}${this.modes(L)}${this.rounds(a)}${this.doubles(a)}${this.heat(a)}${this.list(L)}${this.camera()}`;
+      ${key(this.who) === key(jag()) ? Marken.strip() : ""}<div id="streps"></div>${this.trend(L)}${this.modes(L)}${this.rounds(a)}${this.doubles(a)}${this.heat(a)}${this.list(L)}${this.camera()}`;
+    this.reps();
+  },
+  // Repriserna ligger som filer och hämtas efteråt
+  async reps() {
+    const h = await Repris.html().catch(() => "");
+    if ($("streps")) $("streps").innerHTML = h;
   },
   // Snitt per match, äldst till vänster
   trend(L) {

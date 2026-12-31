@@ -127,8 +127,10 @@ function after(d) {
 }
 function tellRound(c) {
   const mode = MODES[S.match.game];
-  if ((c.X || mode) && c.lock && c.sum === 180) boom();
-  else if ((c.X || mode) && c.lock) burst(c);
+  if ((c.X || mode) && c.lock && c.sum === 180) {
+    boom();
+    Repris.round(c);
+  } else if ((c.X || mode) && c.lock) burst(c);
   armAuto(c);
   if (c.lock) Caller.visit(c, c.X, mode);
 }
@@ -331,6 +333,12 @@ function winner(c) {
   fit($("wt"), $("wbox").clientWidth, Math.min(84, innerHeight * 0.1), 104, 66);
   tint($("winner"));
   keepScore();
+  if (Net.remote) $("wmk").innerHTML = "";
+  else {
+    markWin();
+    Repris.out(c);
+  }
+  delaKnapp();
   solo ? Caller.result(p.score, top && old) : Caller.win(M, w, o);
 }
 const nextStarter = (M, o) => (o.set ? starter(M, M.setNo + 1, 0) : starter(M, M.setNo, M.legNo + 1));
@@ -971,7 +979,7 @@ $("edit").addEventListener("close", () => {
   else if (c) armAuto(c);
 });
 for (const b of document.querySelectorAll("[data-close]")) b.onclick = () => b.closest("dialog").close();
-for (const i of ["edit", "sume", "hist", "sp", "menu", "player", "cams", "pair", "mchat"])
+for (const i of ["edit", "sume", "hist", "sp", "menu", "player", "cams", "pair", "mchat", "dela"])
   $(i).addEventListener("click", (e) => {
     if (e.target === $(i)) $(i).close();
   });
@@ -1075,6 +1083,12 @@ $("stats").onclick = async (e) => {
     Stats.who = d.who;
     Stats.draw();
   }
+  if (d.act === "marken") return Marken.open("stats");
+  if (d.rep) {
+    const r = await Store.get("repris", +d.rep);
+    if (r) Dela.open(null, r);
+    return;
+  }
   if (d.span != null) {
     Stats.span = +d.span;
     Stats.draw();
@@ -1083,6 +1097,8 @@ $("stats").onclick = async (e) => {
     const r = Stats.all.find((r) => r.id === +d.open);
     $("mt").textContent = `${day(r.date)}, ${gname(r.game)}`;
     $("mb").innerHTML = Stats.table(r);
+    $("mdela").hidden = !(r.won >= 0);
+    $("mdela").onclick = () => Dela.open(r);
     $("onematch").showModal();
   }
   if (d.del) {
@@ -1262,7 +1278,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-31 b",
+const VERSION = "2026-12-31 c",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
@@ -2402,6 +2418,7 @@ async function react(r) {
     shots.push(r.img);
     let q = r.conf < (G0?.s < 1.15 || Plats.now < 78 ? 0.65 : 0.5) || r.edge; // står mobilen mindre bra: fråga lite oftare
     const D = scoreAt(r.x, r.y),
+      film = Repris.can(),
       d = addDart(D, q);
     if (d) {
       d.c = [r.x, r.y, r.ax, r.ay];
@@ -2416,6 +2433,7 @@ async function react(r) {
       }
       closeup = { k: d.k, till: Date.now() + 4500 };
       watchDart(d, r);
+      Repris.hit(d, film);
       if (!d.q) {
         const w = matters();
         if (w) q = w.q = 1;

@@ -40,6 +40,7 @@ const PAGES = {
   topp: ["v-topp", () => drawTopp()],
   titta: ["v-titta", () => drawTitta()],
   chatt: ["v-chatt", () => drawChatt()],
+  marken: ["v-marken", () => drawMarken()],
 };
 const NAV = ["home", "train", "cup", "stats", "more"];
 function go(v) {
@@ -60,6 +61,7 @@ function back() {
   if (view === "home") return history.state && history.back();
   if (["vanner", "oppna", "topp"].includes(view)) return go("online");
   if (view === "titta" || view === "chatt") return go("vanner");
+  if (view === "marken") return Marken.from === "stats" ? Stats.open(Stats.who) : go(Marken.from);
   if (view === "konto") return go(Moln.next ? "online" : kontoFran);
   if (view === "room" || (view === "lobby" && Net.hosting())) {
     Net.leave();
@@ -78,7 +80,7 @@ function back() {
 // Varje del har en färg, samma som sin ruta på startsidan: spela röd, datorn blå, träna gul, turnering grön, online rosa. Resten är vitt.
 function hue() {
   if (view === "lobby" || view === "games") return Net.on ? 4 : S.tab === "train" ? 2 : S.team === "bot" ? 1 : 0;
-  return { train: 2, cup: 3, online: 4, room: 4, vanner: 4, oppna: 4, topp: 4, titta: 4, chatt: 4 }[view] ?? 5;
+  return { train: 2, cup: 3, online: 4, room: 4, vanner: 4, oppna: 4, topp: 4, titta: 4, chatt: 4, marken: 2 }[view] ?? 5;
 }
 // Rubriken på en sida: färgen, titeln och bilden från rutan på startsidan
 function dress(e) {
@@ -99,7 +101,7 @@ function dress(e) {
             : MORE_PIC;
   e.className = "ph f" + f;
   e.querySelector(".art")?.remove();
-  e.insertAdjacentHTML("beforeend", `<div class="art a${f}" aria-hidden="true">${pic}</div>`);
+  e.insertAdjacentHTML("beforeend", `<div class="art a${f}" aria-hidden="true">${view === "marken" ? Marken.art(MARKEN[3]) : pic}</div>`);
 }
 function setup() {
   // En påbörjad turneringsmatch väntar på turneringens sida. En match utan kast finns inte kvar.
@@ -467,6 +469,7 @@ function fitNames() {
 const loadPast = () =>
   Store.all("matches").then((all) => {
     past = all;
+    Marken.check();
     if (!$("setup").hidden) setup();
   });
 $("fresh").onclick = () => {
