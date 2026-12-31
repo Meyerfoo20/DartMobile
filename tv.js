@@ -132,6 +132,7 @@ const Tv = {
       this.last = 0;
       this.roll();
     });
+    c.on("data", (m) => m?.t === "chatt" && Reaktion.hear(c, m.m));
     const off = () => (this.V = this.V.filter((x) => x !== c));
     c.on("close", off);
     c.on("error", off);

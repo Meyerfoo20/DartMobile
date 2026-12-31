@@ -278,6 +278,32 @@ const Sound = {
       this.music = { g, stop: (s) => v.s.stop(c.currentTime + s) };
     }
   },
+  // En entrélåt som redan är klippt: tonas in snabbt och ut de sista två sekunderna
+  walk(b, len) {
+    this.stopTune(0.2);
+    const c = this.unlock();
+    if (!c) return;
+    const g = c.createGain(),
+      t = c.currentTime + 0.05;
+    g.connect(this.song);
+    this.song.gain.cancelScheduledValues(t);
+    this.song.gain.setValueAtTime(0.8, t);
+    const v = this.play(b, g, t),
+      G = v.g.gain;
+    G.setValueAtTime(0.0001, t);
+    G.linearRampToValueAtTime(1, t + 0.15);
+    G.setValueAtTime(1, t + Math.max(0.2, len - 2));
+    G.linearRampToValueAtTime(0, t + len);
+    const me = (this.music = { g, stop: (s) => v.s.stop(c.currentTime + s) });
+    v.s.onended = () => this.music === me && (this.music = null);
+    v.s.stop(t + len);
+  },
+  // Publikljud som någon som kollar har skickat
+  async crowdy(k) {
+    if (Net.remote || !S.crowd || !this.unlock()) return;
+    const b = await this.file(k);
+    if (b) this.play(b, this.crowd, 0, { klapp: 1.5, tuta: 0.5 }[k] || 0.8);
+  },
   stopTune(fade = 0.7) {
     this.tuneId = 0;
     const m = this.music;
@@ -310,6 +336,10 @@ const Caller = {
   },
   // "Second set. First leg. Neo, to throw first. Game on!"
   leg(M) {
+    // före matchen kan spelarna ha en egen entrélåt (entre.js)
+    if (!Entre.start(M, () => this.begin(M))) this.begin(M);
+  },
+  begin(M) {
     const p = starter(M),
       k = [];
     if (M.needS > 1 && !M.legNo) k.push("s" + (M.setNo + 1));

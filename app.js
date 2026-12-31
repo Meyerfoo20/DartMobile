@@ -159,7 +159,7 @@ function drive(wait) {
   botT = setTimeout(
     () => {
       if ($("play").hidden || !isBot()) return;
-      if (document.querySelector("dialog[open]")) return drive(400);
+      if (Entre.on || document.querySelector("dialog[open]")) return drive(400);
       if (c.lock) return next(true);
       botDart();
       after(turn().d.at(-1));
@@ -999,6 +999,7 @@ async function soundUI() {
   $("sayroute").disabled = !S.say.left;
   $("crowd").checked = S.crowd;
   $("music").checked = S.music;
+  $("reaon").checked = S.rea !== false;
   for (const b of [$("snd"), $("more")]) {
     b.querySelector("use").setAttribute("href", S.voice ? "#i-sp" : "#i-mu");
     b.setAttribute("aria-label", S.voice ? "Ljud, speaker på" : "Ljud, speaker av");
@@ -1032,6 +1033,10 @@ $("crowd").onchange = (e) => {
   S.crowd = e.target.checked;
   save();
   Sound.cheer("small");
+};
+$("reaon").onchange = (e) => {
+  S.rea = e.target.checked;
+  save();
 };
 $("music").onchange = (e) => {
   S.music = e.target.checked;
@@ -1278,7 +1283,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2026-12-31 e",
+const VERSION = "2026-12-31 f",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {

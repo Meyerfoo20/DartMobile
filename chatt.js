@@ -110,6 +110,12 @@ const Chatt = {
   },
   // Ny i matchens chatt. quiet: fanns redan när man kom
   add(m, quiet) {
+    // en reaktion visas direkt och hamnar inte i chatten
+    const r = Reaktion.take(m, quiet);
+    if (r !== null) {
+      if (r) this.t = Date.now();
+      return r;
+    }
     if (this.rum.some((q) => q.k === m.k)) return false;
     this.rum = [...this.rum, m].slice(-60);
     if (!m.jag && !quiet) {
@@ -283,6 +289,7 @@ function drawRum() {
   const L = Chatt.rum;
   if (view === "titta") {
     $("tvf").hidden = !Chatt.rumOk || !!Titta.end || !Titta.M;
+    $("tvrea").hidden = $("tvf").hidden;
     $("tvl").hidden = $("tvf").hidden || !L.length;
     return fyll($("tvl"), bubblor(L, true));
   }

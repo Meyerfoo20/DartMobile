@@ -489,6 +489,7 @@ let who = 0;
 function openPlayer(i) {
   who = i;
   drawPlayer();
+  drawEntre();
   $("pname").value = S.names[i];
   $("player").showModal();
 }
@@ -555,7 +556,10 @@ $("lvl").onclick = (e) => {
   setup();
   drawPlayer();
 };
-$("pname").oninput = (e) => rename(e.target.value);
+$("pname").oninput = (e) => {
+  rename(e.target.value);
+  drawEntre(); // låten hör till namnet
+};
 $("pname").onfocus = (e) => /^Spelare \d$/.test(e.target.value) && e.target.select();
 $("pname").onkeydown = (e) => {
   if (e.key !== "Enter") return;
@@ -568,6 +572,7 @@ $("known").onclick = (e) => {
   $("pname").value = n;
   rename(n);
   drawPlayer();
+  drawEntre();
 };
 $("flights").onclick = (e) => {
   const b = e.target.closest("button");
