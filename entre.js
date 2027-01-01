@@ -247,7 +247,21 @@ const Entre = {
   },
   // Introt för en spelare i matchen. null: datorn har inget.
   async intro(M, q) {
-    if (M.bots?.[q]) return null;
+    if (M.bots?.[q])
+      // i karriären ropas motståndaren upp, och inför en arenas mästare alltid
+      return M.kar
+        ? {
+            q,
+            n: M.names[q],
+            f: fl(q),
+            b: null,
+            vald: !!M.kar.boss,
+            len: 9,
+            name: "",
+            an: M.kar.boss ? 1 : q % 3,
+            rop: [Caller.name(M, q)],
+          }
+        : null;
     const n = M.names[q],
       k = key(n),
       far = isFar(M, q),
@@ -281,7 +295,7 @@ const Entre = {
   // ---------- Före matchen ----------
   // Ska någon ropas upp? Då väntar matchen, och done kallas när det är klart.
   start(M, done) {
-    const egna = this.any || this.far.size || this.vem.size || M.names.some((n) => S.an?.[key(n)] != null);
+    const egna = this.any || this.far.size || this.vem.size || M.names.some((n) => S.an?.[key(n)] != null) || M.kar?.boss;
     if (!(egna || M.net) || !S.music || Net.remote || M.setNo || M.legNo || M.names.length < 2 || started() || !Sound.unlock())
       return false;
     this.run(M).then((ok) => ok && done());
@@ -326,6 +340,7 @@ const Entre = {
       len = Math.min(it.len, it.b?.duration || it.len);
     e.className = "f" + it.f;
     $("enn").textContent = it.n;
+    $("enk").textContent = S.match?.kar && !$("play").hidden ? ARENOR[MOTST[S.match.kar.i].a].n : "Nu kommer";
     $("ens").textContent = it.name.replace(/\.[a-z0-9]{2,4}$/i, "");
     $("enx").textContent = next ? `Sedan ${next.n}` : "";
     e.hidden = false;

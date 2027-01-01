@@ -57,7 +57,10 @@ const Titta = {
       // vems tur det är, om rundan nyss har börjat, vid vilken mobil var och en står och var tavlorna går att se live
       now = { nu: turns.at(-1).p, ny: +!turns.at(-1).d.length, st: net?.st, tv: Array.from(Tv.ids, (x) => x || "") };
     return {
-      h: JSON.stringify({ g: M.game, n: M.names.map((n) => n.slice(0, 16)), s: c.P.map((q, i) => short(M, c, i)) }).slice(0, 400),
+      h: JSON.stringify({ g: M.game, n: sidor(M, c).map(({ n }) => n.slice(0, 35)), s: sidor(M, c).map(({ i }) => short(M, c, i)) }).slice(
+        0,
+        400,
+      ),
       m: JSON.stringify({ ...rest, fl: M.names.map((_, i) => fl(i)), T: pack(turns), ...now }),
     };
   },
@@ -163,7 +166,7 @@ function drawTitta() {
   $("tvs").textContent = over
     ? solo
       ? `Klart. ${mode?.unit ? `${p.score ?? p.pts} ${mode.unit}` : ""}`.trim()
-      : `${M.names[c.win]} ${o.match ? "vann matchen" : o.set ? "tog setet" : "tog leget"}.`
+      : `${lagNamn(M, c.win)} ${o.match ? "vann matchen" : o.set ? "tog setet" : "tog leget"}.`
     : Titta.end
       ? `${f.name} har pausat eller lämnat matchen.`
       : `Live: ${M.names[M.turns.at(-1).p]} ${M.wait || !t.d.length ? "ska kasta" : "kastar"}`;
@@ -175,7 +178,8 @@ function drawTitta() {
     .filter(Boolean)
     .join(", ");
   // spelarna, med samma vatten som i matchen
-  const id = M.id + ":" + M.names.length,
+  const sid = sidor(M, c),
+    id = M.id + ":" + sid.length,
     B = $("tvp"),
     now = over ? c.win : M.turns.at(-1).p;
   B.hidden = !rows;
@@ -183,13 +187,12 @@ function drawTitta() {
   if (rows) {
     if (Titta.key !== id) {
       Titta.key = id;
-      B.className = "n" + M.names.length;
-      B.innerHTML = M.names.map(() => `<section>${pool(1)}<h3></h3><span class="mk"></span><b></b><small></small></section>`).join("");
+      B.className = "n" + sid.length;
+      B.innerHTML = sid.map(() => `<section>${pool(1)}<h3></h3><span class="mk"></span><b></b><small></small></section>`).join("");
     }
-    M.names.forEach((n, i) => {
-      const e = B.children[i],
-        q = c.P[i];
-      e.className = `pool f${cleanInt(M.fl[i], 0, 5)}${i === now ? " nu" : ""}`;
+    sid.forEach(({ n, i, q }) => {
+      const e = B.children[i];
+      e.className = `pool f${cleanInt(M.fl[i], 0, 5)}${samma(M, i, now) ? " nu" : ""}`;
       e.querySelector("h3").textContent = n;
       e.querySelector(".mk").innerHTML = mode?.lives ? dots(q.lives, mode.lives, "liv") : marks(M, i);
       e.querySelector("small").textContent = mode ? q.sub : q.dn ? `Snitt ${nr((q.sc / q.dn) * 3)}` : "Inga pilar än";

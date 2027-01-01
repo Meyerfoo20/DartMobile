@@ -43,6 +43,7 @@ const PAGES = {
   marken: ["v-marken", () => drawMarken()],
   tranare: ["v-tranare", () => drawTranare()],
   liga: ["v-liga", () => drawLiga()],
+  karriar: ["v-karriar", () => drawKarriar()],
 };
 const NAV = ["home", "train", "cup", "stats", "more"];
 function go(v) {
@@ -83,6 +84,7 @@ function back() {
 }
 // Varje del har en färg, samma som sin ruta på startsidan: spela röd, datorn blå, träna gul, turnering grön, online rosa. Resten är vitt.
 function hue() {
+  if (view === "karriar") return ARENOR[MOTST[Karriar.val ?? 0].a].f;
   if (view === "lobby" || view === "games") return Net.on ? 4 : S.tab === "train" ? 2 : S.team === "bot" ? 1 : 0;
   return (
     { train: 2, cup: 3, online: 4, room: 4, vanner: 4, oppna: 4, topp: 4, titta: 4, chatt: 4, liga: 4, marken: 2, tranare: 2 }[view] ?? 5
@@ -92,19 +94,21 @@ function hue() {
 function dress(e) {
   const f = hue(),
     pic =
-      f < 5
-        ? f
-          ? gamePic(
-              { vanner: "vanner", titta: "vanner", chatt: "vanner", oppna: "oppna", topp: "topp", liga: "topp" }[view] ||
-                ["", "bot", "train", "cup", "net"][f],
-              1,
-            )
-          : flight(0)
-        : view === "stats"
-          ? STAT_PIC
-          : view === "konto"
-            ? gamePic("konto", 1)
-            : MORE_PIC;
+      view === "karriar"
+        ? gamePic("karriar", 1)
+        : f < 5
+          ? f
+            ? gamePic(
+                { vanner: "vanner", titta: "vanner", chatt: "vanner", oppna: "oppna", topp: "topp", liga: "topp" }[view] ||
+                  ["", "bot", "train", "cup", "net"][f],
+                1,
+              )
+            : flight(0)
+          : view === "stats"
+            ? STAT_PIC
+            : view === "konto"
+              ? gamePic("konto", 1)
+              : MORE_PIC;
   e.className = "ph f" + f;
   e.querySelector(".art")?.remove();
   e.insertAdjacentHTML("beforeend", `<div class="art a${f}" aria-hidden="true">${view === "marken" ? Marken.art(MARKEN[3]) : pic}</div>`);
@@ -127,7 +131,7 @@ function setup() {
   $("setup").className = "at-" + view + (code ? " at-room" : "");
   $("nav").hidden = !NAV.includes(view);
   for (const b of $("nav").children) b.setAttribute("aria-current", b.dataset.go === view ? "page" : "false");
-  $("startbar").hidden = !["lobby", "paused", "room"].includes(view);
+  $("startbar").hidden = !["lobby", "paused", "room", "karriar"].includes(view);
   $("codebox").hidden = view !== "room" && !code;
   if (code) drawCode();
   $("addbot").hidden = view === "room" && !Net.remote;
@@ -219,7 +223,7 @@ function drawHome() {
           "on",
           "f5 pool",
           "Fortsätt",
-          `${gname(M.game)}: ${esc(listed(M.names.map((n, i) => `${n} ${c.X ? c.P[i].rem : (MODES[M.game]?.live?.(c.P[i]) ?? c.P[i].pts)}`)))}`,
+          `${gname(M.game)}: ${esc(listed(sidor(M, c).map(({ n, i }) => `${n} ${c.X ? c.P[i].rem : (MODES[M.game]?.live?.(c.P[i]) ?? c.P[i].pts)}`)))}`,
           `<div class="art">${gamePic(M.game, 1)}</div>` + pool(left),
         )
       : "") +
@@ -243,7 +247,8 @@ function drawHome() {
       "Turnering",
       x ? `${C.now ? "Pausad" : "Nästa"}: ${esc(C.P[x.a].n)} mot ${esc(C.P[x.b].n)}` : "3 till 8 spelare",
       `<div class="art">${gamePic("cup", 1)}</div>`,
-    );
+    ) +
+    tile("karriar", "f5 bred", "Karriär", esc(Karriar.sub()), `<div class="art">${gamePic("karriar", 1)}</div>`);
   sjo();
 }
 // Rutor på samma rad delar våg: varje ruta börjar där grannen till vänster slutar. Nästa rad ligger lite före, så att de inte gungar i takt.
@@ -273,7 +278,7 @@ $("tiles").onclick = (e) => {
 };
 function openTile(id) {
   if (id === "on") {
-    if (!S.match.net) useTeam(S.match.team || "match");
+    if (!S.match.net && !S.match.kar) useTeam(S.match.team || "match");
     go("paused");
   }
   if (id === "play" || id === "bot") {
@@ -281,7 +286,8 @@ function openTile(id) {
     useTeam(id === "bot" ? "bot" : "match");
     go("lobby");
   }
-  if (id === "train" || id === "cup") go(id);
+  if (["train", "cup"].includes(id)) go(id);
+  if (id === "karriar") Karriar.till(null);
   if (id === "net") go("online");
 }
 // Uppställningen med kompisar och den mot datorn ligger kvar var för sig
@@ -341,7 +347,8 @@ function drawLobby(M) {
   const train = !M && S.tab === "train",
     g = M ? M.game : curGame(),
     best = train && results(past, names()[trainee()], g, g === "focus" ? S.focus : 0),
-    few = !M && lineup().length < (MODES[g]?.min || 1);
+    two = !M && !train && S.lag && S.team !== "bot" && lagSpel(g) ? 4 - lineup().length : 0, // så många saknas till två lag
+    few = two > 0 || (!M && lineup().length < (MODES[g]?.min || 1));
   $("gpic").innerHTML = gamePic(g, 1);
   $("gamet").textContent = gname(g);
   $("gsub").textContent = M
@@ -358,7 +365,12 @@ function drawLobby(M) {
   $("lrules").innerHTML = M ? "" : rules(g, train);
   drawTeam(M);
   $("need").hidden = !few;
-  $("need").textContent = few ? `${gname(g)} kräver minst två. Lägg till en spelare eller en dator.` : "";
+  $("need").textContent =
+    two > 0
+      ? `2 mot 2 kräver fyra spelare. Lägg till ${["", "en", "två", "tre"][two]} till.`
+      : few
+        ? `${gname(g)} kräver minst två. Lägg till en spelare eller en dator.`
+        : "";
   $("nocam").innerHTML = manual(g);
   $("camw").textContent = M ? "Fortsätt med kamera" : "Starta med kamera";
   $("cam").disabled = $("nocam").disabled = few;
@@ -397,7 +409,19 @@ function rules(g, train, room) {
       ? ""
       : `<div class="pills">${MODES[g] ? pill("modeL", "leg", S.modeL, 10) : pill("needL", "leg", S.needL, 10) + pill("needS", "set", S.needS, 6)}</div>
       <p>${T > 1 ? `Först till ${T} set vinner. Ett set är först till ${L} leg.` : L > 1 ? `Först till ${L} leg vinner.` : "Ett leg avgör."}</p>`;
-  return lvl + out + foc + len;
+  // 2 mot 2. Online går det när alla fyra platserna är tagna.
+  const N = room ? (Net.set?.names.length === 4 ? Net.set : null) : { lag: 1, names: names() },
+    lag =
+      !train && S.team !== "bot" && lagSpel(g) && N && (S.lag || N.names.length > 1)
+        ? `<div class="seg" data-k="lag">${segs(
+            [
+              ["Var för sig", 0],
+              ["2 mot 2", 1],
+            ],
+            S.lag ? 1 : 0,
+          )}</div>${S.lag && N.names.length === 4 ? `<p>${esc(lagNamn(N, 0))} mot ${esc(lagNamn(N, 1))}. Laget delar poäng och turas om att kasta.${room ? "" : ` <button data-byt>Byt lag</button>`}</p>` : ""}`
+        : "";
+  return lvl + lag + out + foc + len;
 }
 const pill = (k, w, v, max) =>
   `<div class="pill"><button data-k="${k}" data-d="-1" aria-label="Färre ${w}" ${v < 2 ? "disabled" : ""}>−</button><span><b>${v}</b> ${w}</span><button data-k="${k}" data-d="1" aria-label="Fler ${w}" ${v > max ? "disabled" : ""}>+</button></div>`;
@@ -407,7 +431,14 @@ $("lrules").onclick = (e) => {
   if (e.target.closest("#first")) {
     Net.first = +d.v;
     setup();
-  } else if (d.n) change(() => (S.focus = +d.n));
+  } else if (d.byt != null)
+    change(() => {
+      // de tre andra flyttar ett steg, så på tre tryck har alla varit i samma lag
+      S.me = null;
+      for (const L of [S.names, S.bots, S.fl]) L.splice(1, 3, L[2], L[3], L[1]);
+    });
+  else if (e.target.closest("[data-k=lag]")) change(() => (S.lag = +d.v));
+  else if (d.n) change(() => (S.focus = +d.n));
   else if (d.d) change(() => (S[d.k] += +d.d));
   else if (e.target.closest("#lvlin")) change(() => (S.bots[S.bots.findIndex((b) => b)] = S.botLv = +d.v));
   else change(() => (S.out = d.v));
@@ -417,6 +448,7 @@ function drawTeam(M) {
   const c = M && calc(M),
     train = !M && S.tab === "train",
     list = M ? M.names : lineup().map((i) => names()[i]),
+    i2 = (k) => (!train && S.lag && S.team !== "bot" && list.length === 4 && lagSpel(curGame()) ? k % 2 : k), // laget har samma färg
     mode = M && MODES[M.game],
     humans = S.names.map((_, i) => i).filter((i) => !S.bots[i] && (!unnamed(names()[i]) || i === trainee()));
   $("whoh").hidden = train;
@@ -430,7 +462,7 @@ function drawTeam(M) {
   $("players").innerHTML = list
     .map((n, i) => {
       const k = M ? (M.lu?.[i] ?? i) : lineup()[i],
-        f = M ? fl(i) : S.fl[k],
+        f = M ? fl(i) : S.fl[i2(k)],
         bot = M ? isBot(M, i) : S.bots[k],
         st =
           !bot && past.length
@@ -563,7 +595,7 @@ function rename(n) {
 }
 $("players").onclick = (e) => {
   const b = e.target.closest("button");
-  if (b && !(view === "paused" && S.match.net)) openPlayer(+b.dataset.i);
+  if (b && !(view === "paused" && (S.match.net || S.match.kar))) openPlayer(+b.dataset.i);
 };
 $("whot").onclick = (e) => e.target.dataset.v && change(() => (S.me = +e.target.dataset.v));
 $("lvl").onclick = (e) => {

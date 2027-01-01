@@ -441,6 +441,16 @@ const Net = {
         R.acc.push(p.acc || "");
       }),
     );
+    if (S.lag && R.names.length === 4 && lagSpel(g)) {
+      // de som står vid samma tavla är ett lag, annars varannan
+      R.lag = 1;
+      const a = R.st.findIndex((s, i) => R.st.indexOf(s) < i),
+        A = a < 0 ? [0, 2] : [R.st.indexOf(R.st[a]), a],
+        B = [0, 1, 2, 3].filter((i) => !A.includes(i)),
+        O = [A[0], B[0], A[1], B[1]];
+      if (O.indexOf(0) % 2) O.push(O.shift()); // den som skapade matchen är först
+      for (const k of ["names", "fl", "st", "acc"]) R[k] = O.map((i) => R[k][i]);
+    }
     R.start = Math.min(this.first || 0, R.names.length - 1);
     return R;
   },
@@ -787,6 +797,7 @@ function cleanSet(R) {
     fl: N.map((_, i) => cleanInt(R.fl[i], 0, 5)),
     st: N.map((_, i) => cleanInt(R.st?.[i], 0, SEATS - 1)),
     acc: N.map((_, i) => cleanAcc(R.acc?.[i])),
+    lag: R.lag && N.length === 4 ? 1 : 0,
   };
 }
 // Hela matchen från den andra, när den har gått vidare till nästa leg eller en returmatch

@@ -69,7 +69,7 @@ function water(e, part) {
 
 // ---------- Rundan smäller in över spelarens fält ----------
 function burst(c) {
-  const box = $("panels").children[c.p];
+  const box = $("panels").children[S.match?.lag ? c.p % 2 : c.p];
   if (calm.matches || $("play").hidden || $("panels").hidden || !box || c.win >= 0 || !Number.isFinite(c.sum)) return;
   const r = box.getBoundingClientRect(),
     d = document.createElement("div");
@@ -82,7 +82,7 @@ function burst(c) {
   $("play").append(d);
   setTimeout(() => d.remove(), 950);
   if (c.bust)
-    $("panels").children[c.p].animate(
+    $("panels").children[S.match?.lag ? c.p % 2 : c.p].animate(
       [0, -9, 8, -6, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })),
       { duration: 380, easing: "linear" },
     );

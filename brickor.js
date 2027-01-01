@@ -77,6 +77,10 @@ const BRICKA = {
     brLine("M20 17H12.500v3a8.500 8.500 0 0 0 8.500 8.500M44 17h7.500v3a8.500 8.500 0 0 1-8.500 8.500", BR.n, 4) +
       `<path d="M19 11.500H45V26a13 13 0 0 1-26 0ZM29 37h6v8h-6Z" fill="${BR.n}"/><rect x="19" y="44" width="26" height="8.500" rx="3" fill="${BR.n}"/><path d="M32 15.500l2.300 4.700 5.200.7-3.800 3.600.9 5.100L32 27.100l-4.600 2.500.9-5.100-3.800-3.600 5.200-.7Z" fill="${BR.y}"/>`,
   ],
+  karriar: [
+    BR.r,
+    `<path d="M14 8H50L41 30H23Z" fill="${BR.b}"/><path d="M26 8H38L36 30H28Z" fill="${BR.w}"/><ellipse cx="32" cy="41" rx="15" ry="15" fill="${BR.y}"/><path d="M32 31.500l2.900 6 6.600.8-4.900 4.500 1.300 6.500-5.900-3.200-5.900 3.200 1.300-6.500-4.900-4.500 6.600-.8Z" fill="${BR.n}"/>`,
+  ],
   room: [
     BR.g,
     `<g transform="rotate(-9 25 33)"><rect x="13" y="12" width="23" height="40" rx="6" fill="${BR.w}"/>${brDot(24.5, 30, 6.5, BR.r)}</g><g transform="rotate(9 42 38)"><rect x="32" y="22" width="19" height="32" rx="5" fill="${BR.y}"/>${brLine("M38 34h7M38 41h7", BR.n, 3.4)}</g>`,

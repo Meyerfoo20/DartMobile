@@ -38,7 +38,7 @@ const Topp = {
     if (a.darts) Object.assign(q, { d: a.darts, s: Math.min(180, Math.round(avg(a) * 10) / 10) });
     if (a.b[5]) q.m = a.b[5];
     if (a.hiOut) q.o = a.hiOut;
-    const v = L.filter((r) => r.won >= 0 && r.won === seat(r, n) && r.names.length > 1 && !r.bots?.some((b) => b)).length;
+    const v = L.filter((r) => samma(r, r.won, seat(r, n)) && r.names.length > 1 && !r.bots?.some((b) => b)).length;
     if (v) q.v = v;
     if (E.length) q.e = (this.low(g) ? Math.min : Math.max)(...E);
     return q;

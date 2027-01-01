@@ -146,7 +146,8 @@ const Scen = {
     const ord = q.n.split(" "),
       prova = (L) => {
         const n = Math.max(...L.map((l) => l.length)),
-          font = (z) => `900 ${n > 8 ? "ultra-condensed" : n > 5 ? "extra-condensed" : n > 3 ? "condensed" : "normal"} ${z}px Anybody, Impact, sans-serif`;
+          font = (z) =>
+            `900 ${n > 8 ? "ultra-condensed" : n > 5 ? "extra-condensed" : n > 3 ? "condensed" : "normal"} ${z}px Anybody, Impact, sans-serif`;
         x.font = font(100);
         const w = Math.max(...L.map((l) => x.measureText(l).width)) || 1,
           z = Math.min((maxW / w) * 100, maxH / (L.length * 0.84));
@@ -186,7 +187,10 @@ const Scen = {
       linje(0, -24, 3, "#cfd7ff");
       linje(-22, -46, 10, "#fff");
       linje(-50, -72, 4, "#cfd7ff");
-      for (const [m, f] of [[-1, farg], [1, farg2]]) {
+      for (const [m, f] of [
+        [-1, farg],
+        [1, farg2],
+      ]) {
         x.fillStyle = f;
         x.strokeStyle = NATT;
         x.lineWidth = kant;
@@ -208,11 +212,9 @@ const Scen = {
       upp = mjuk((t - 0.25) / 1.1),
       niva = B * (1.1 - 0.42 * upp) - v * U * 0.05,
       // gult, rosa och vitt blir grumliga mot mörkblått, så de får egna vatten
-      [v1, v2, ring] = { 2: ["#ff9d00", "#1f3dff", "#ff9d00"], 4: ["#e0468f", "#8f1457", "#e0468f"], 5: ["#9fb0ff", "#1f3dff", "#9fb0ff"] }[q.f] || [
-        mixa(q.c, NATT, 0.3),
-        mixa(q.c, NATT, 0.55),
-        NATT,
-      ],
+      [v1, v2, ring] = { 2: ["#ff9d00", "#1f3dff", "#ff9d00"], 4: ["#e0468f", "#8f1457", "#e0468f"], 5: ["#9fb0ff", "#1f3dff", "#9fb0ff"] }[
+        q.f
+      ] || [mixa(q.c, NATT, 0.3), mixa(q.c, NATT, 0.55), NATT],
       hav = [v1, v2, "#1b2a72", NATT],
       yta = (a, j) => Math.sin((a / (W * (0.95 - j * 0.1))) * 6.283 + t * (1.1 + j * 0.35) * (j % 2 ? -1 : 1) + j * 1.7),
       hojd = U * (0.035 + 0.05 * v);

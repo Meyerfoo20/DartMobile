@@ -162,6 +162,12 @@ class Film {
     }
     this.end = t;
     this.dur = t + 2600;
+    this.still = t - 50;
+    this.namn = r.kind === "ut" ? "treble-utgang" : "treble-180";
+    this.ljud = [
+      { t: t + 150, k: "crowd-big", g: 0.5 },
+      { t: t + 150, s: "c" + r.sum, g: 1 },
+    ];
   }
   async load() {
     this.im = await Promise.all(this.r.cut.map(([a, b]) => createImageBitmap(this.r.data.slice(a, b, "image/jpeg"))));

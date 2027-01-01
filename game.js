@@ -17,8 +17,22 @@ const val = (d) => d.n * d.m,
           : (d.m === 3 ? "T" : d.m === 2 ? "D" : "") + d.n;
 const same = (a, b) => a && b && a.n === b.n && a.m === b.m && (a.v || 0) === (b.v || 0) && a.a === b.a;
 const CN = [20, 19, 18, 17, 16, 15, 25];
+// Lag, 2 mot 2: M.lag är 1. Spelarna kastar varannan gång för varje lag, så plats 0 och 2 hör ihop och plats 1 och 3.
+// Laget delar poäng, leg och set. Snitt och pilar räknas för var och en.
+const samma = (M, a, b) => a >= 0 && b >= 0 && (M.lag ? a % 2 === b % 2 : a === b),
+  lagSpel = (g) => !MODES[g], // 301, 501, 701 och cricket
+  lagNamn = (M, i) => (M.lag ? `${M.names[i % 2]} och ${M.names[(i % 2) + 2]}` : M.names[i]);
+// En rad per lag, eller per spelare när ingen spelar i lag: {i, n, q: ställningen, now: kastar, rad: är raden deras?}
+const sidor = (M, c) =>
+  (M.lag ? [0, 1] : M.names.map((_, i) => i)).map((i) => ({
+    i,
+    n: lagNamn(M, i),
+    q: M.lag ? { ...c.P[i], sc: c.P[i].sc + c.P[i + 2].sc, dn: c.P[i].dn + c.P[i + 2].dn } : c.P[i],
+    now: samma(M, i, c.p),
+    rad: (r) => samma(M, r.p, i),
+  }));
 
-function newMatch({ game, out, names, needL, needS, start = 0, bots, focus, fl, cup, lu, team, net }) {
+function newMatch({ game, out, names, needL, needS, start = 0, bots, focus, fl, cup, lu, team, net, lag }) {
   const zero = names.map(() => 0);
   return {
     v: 2,
@@ -40,6 +54,7 @@ function newMatch({ game, out, names, needL, needS, start = 0, bots, focus, fl, 
     turns: [{ p: start, d: [] }],
     ...(bots?.some((b) => b) ? { bots: [...bots] } : {}), // datorns nivå per spelare, 0 = människa
     ...(focus ? { focus } : {}),
+    ...(lag && names.length === 4 && lagSpel(game) ? { lag: 1 } : {}),
     ...(fl ? { fl: [...fl] } : {}),
     ...(lu ? { lu: [...lu] } : {}), // spelarnas platser på startsidan
     ...(team ? { team } : {}), // uppställningen matchen startades från
@@ -57,6 +72,10 @@ function calc(M, turns = M.turns) {
     st = +M.game,
     dbl = M.out === "double";
   const P = M.names.map(() => ({ rem: st, pts: 0, mk: Object.fromEntries(CN.map((n) => [n, 0])), sc: 0, dn: 0 }));
+  if (M.lag)
+    for (const i of [2, 3])
+      for (const k of ["rem", "pts", "mk"])
+        Object.defineProperty(P[i], k, { enumerable: true, get: () => P[i - 2][k], set: (v) => (P[i - 2][k] = v) });
   const rows = [];
   let win = -1,
     info = null;
@@ -110,11 +129,10 @@ function calc(M, turns = M.turns) {
 
 // Vad händer om spelare w vinner det här leget?
 function outcome(M, w) {
-  const legs = [...M.legs],
-    sets = [...M.sets];
-  legs[w]++;
-  const set = legs[w] >= M.needL;
-  if (set) sets[w]++;
+  const plus = (L) => L.map((v, i) => v + (samma(M, i, w) ? 1 : 0)),
+    legs = plus(M.legs),
+    set = legs[w] >= M.needL,
+    sets = set ? plus(M.sets) : [...M.sets];
   return { legs, sets, set, match: sets[w] >= M.needS };
 }
 const pack = (turns) =>
@@ -173,6 +191,7 @@ function record(M) {
     legs,
     ...(M.bots ? { bots: M.bots } : {}),
     ...(M.focus ? { focus: M.focus } : {}),
+    ...(M.lag ? { lag: 1 } : {}),
     ...(score ? { score } : {}),
   };
 }
@@ -336,9 +355,9 @@ function addLeg(a, R, leg, i) {
   if (!visits) return;
   if (leg.w >= 0 && !(MODES[R.game] && (isTraining(R.game) || R.names.length < 2))) {
     a.legs++;
-    if (leg.w === i) {
+    if (samma(R, leg.w, i)) {
       a.won++;
-      if (X) a.best[R.game] = Math.min(a.best[R.game] || 999, darts);
+      if (X && !R.lag) a.best[R.game] = Math.min(a.best[R.game] || 999, darts);
     }
   }
 }

@@ -47,9 +47,10 @@ function resultat(R) {
     X = isX01(R.game),
     w = R.won,
     solo = R.names.length === 1,
-    legs = R.names.map((_, i) => R.legs.filter((l) => l.w === i).length),
+    legs = R.names.map((_, i) => R.legs.filter((l) => samma(R, l.w, i)).length),
     count = R.needS > 1 ? R.sets : R.needL > 1 ? legs : null,
-    order = [w, ...R.names.keys()].filter((v, i, A) => v >= 0 && A.indexOf(v) === i),
+    // vinnaren först, i lag vinnarlaget
+    order = [w, ...(R.lag ? [(w + 2) % 4, (w + 1) % 4, (w + 3) % 4] : R.names.keys())].filter((v, i, A) => v >= 0 && A.indexOf(v) === i),
     last = R.legs.at(-1);
   let big, sub;
   if (solo) {
@@ -57,10 +58,10 @@ function resultat(R) {
     big = String(v);
     sub = t;
   } else if (count) {
-    big = order.map((i) => count[i]).join("–");
+    big = (R.lag ? [order[0], order[2]] : order).map((i) => count[i]).join("–");
     sub = `${R.needS > 1 ? "i set" : "i leg"}, ${gname(R.game)}`;
   } else if (X) {
-    const n = last.t.filter((t) => t[0] === w).reduce((s, t) => s + t[1].reduce((q, d) => q + (d[4] || 1), 0), 0);
+    const n = last.t.filter((t) => samma(R, t[0], w)).reduce((s, t) => s + t[1].reduce((q, d) => q + (d[4] || 1), 0), 0);
     big = String(n);
     sub = `pilar i ${gname(R.game)}`;
   } else {
@@ -79,7 +80,7 @@ function resultat(R) {
       : solo || !R.score
         ? []
         : [["Poäng", R.score.map((v) => v ?? "–")]];
-  return { R, solo, order, big, sub, rows, name: R.names[Math.max(0, w)] };
+  return { R, solo, order, big, sub, rows, name: lagNamn(R, Math.max(0, w)) };
 }
 async function resultBild(R, flights) {
   await typsnitt();
@@ -124,7 +125,7 @@ async function resultBild(R, flights) {
   x.textAlign = "left";
   text(x, q.name, 76, 500, 150, W - 150);
   x.font = `600 52px "Familjen Grotesk", sans-serif`;
-  const rest = q.order.slice(1).map((i) => R.names[i]);
+  const rest = R.lag ? [lagNamn(R, q.order[2])] : q.order.slice(1).map((i) => R.names[i]);
   let line = q.solo ? gname(R.game) : `vann mot ${rest.join(", ")}`;
   while (x.measureText(line).width > W - 160 && line.length > 8) line = line.slice(0, -2).trimEnd() + "…";
   x.fillText(line, 80, 584);
@@ -170,10 +171,12 @@ async function resultBild(R, flights) {
 
 const Dela = {
   // R: matchen, rep: reprisen. Finns båda går det att välja.
-  async open(R, rep) {
+  // Höjdpunkterna går att göra av alla matcher som har några bra rundor.
+  async open(R, rep, tab) {
     stopAuto();
     Sound.unlock();
-    Object.assign(this, { R, rep, tab: rep ? "rep" : "bild", file: null });
+    const hoj = !!R && Hojd.finns(R);
+    Object.assign(this, { R, rep, hoj, tab: tab === "hoj" && hoj ? tab : rep ? "rep" : "bild", file: null });
     $("dela").showModal();
     this.show();
   },
@@ -182,34 +185,31 @@ const Dela = {
       id = (this.job = {});
     this.stop();
     this.file = null;
-    $("dseg").hidden = !(R && rep);
-    $("dseg").innerHTML = segs(
-      [
-        ["Reprisen", "rep"],
-        ["Resultatet", "bild"],
-      ],
-      tab,
-    );
+    const T = [this.hoj && ["Filmen", "hoj"], rep && ["Reprisen", "rep"], R && ["Resultatet", "bild"]].filter(Boolean);
+    $("dseg").hidden = T.length < 2;
+    $("dseg").innerHTML = segs(T, tab);
     $("drad").hidden = tab !== "rep";
     $("dgo").disabled = true;
-    $("dgo").textContent = tab === "rep" ? "Gör videon …" : "Gör bilden …";
+    $("dgo").textContent = tab !== "bild" ? "Gör videon …" : "Gör bilden …";
+    $("dinfo").className = "";
     $("dinfo").textContent = "";
     const cv = $("dcv"),
-      x = cv.getContext("2d");
+      x = cv.getContext("2d"),
+      F = R && S.match?.id === R.id ? R.names.map((_, i) => fl(i)) : null;
     try {
       if (tab === "bild") {
-        const b = await resultBild(R, S.match?.id === R.id ? R.names.map((_, i) => fl(i)) : null);
+        const b = await resultBild(R, F);
         if (this.job !== id) return;
         cv.width = b.width;
         cv.height = b.height;
         x.drawImage(b, 0, 0);
         const png = await new Promise((ok) => b.toBlob(ok, "image/png"));
         this.ready(id, ["treble-resultat.png", png], "Dela bilden");
-      } else await this.film(id, cv, x);
+      } else await this.film(id, cv, x, tab === "hoj" ? new HojdFilm(R, F) : new Film(rep));
     } catch (e) {
       if (this.job !== id) return;
       console.warn(e);
-      $("dinfo").textContent = tab === "rep" ? "Reprisen gick inte att visa." : "Bilden gick inte att göra.";
+      $("dinfo").textContent = tab !== "bild" ? "Filmen gick inte att visa." : "Bilden gick inte att göra.";
       $("dgo").textContent = "Dela";
     }
   },
@@ -220,8 +220,7 @@ const Dela = {
     $("dgo").textContent = t;
   },
   // Filmen spelas upp i rutan. Första varvet spelas den in samtidigt.
-  async film(id, cv, x) {
-    const F = new Film(this.rep);
+  async film(id, cv, x, F) {
     await F.load();
     if (this.job !== id) return;
     cv.width = 720;
@@ -238,20 +237,20 @@ const Dela = {
             ].find((m) => MediaRecorder.isTypeSupported(m))
           : "",
       snart = (p) => Promise.race([Promise.resolve(p).catch(() => null), nap(2500)]), // hellre en tyst film än ingen
-      [say, roar] = await Promise.all([snart(Sound.clip("c" + this.rep.sum)), snart(Sound.file("crowd-big"))]);
+      ljud = await Promise.all(F.ljud.map(async (q) => ({ ...q, b: await snart(q.s ? Sound.clip(q.s) : Sound.file(q.k)) })));
     if (this.job !== id) return;
     let t0 = performance.now(),
       rec = null,
       parts = [],
-      cheer = false;
+      nasta = 0; // nästa ljud på tur
     const c = Sound.ctx,
       out = c?.state === "running" && c.createMediaStreamDestination?.();
     this.S = [];
     // kan mobilen inte göra video blir det en bild av slutet
     const still = () => {
       const k = Object.assign(document.createElement("canvas"), { width: 720, height: 1280 });
-      F.draw(k.getContext("2d"), F.end - 50);
-      k.toBlob((b) => this.ready(id, ["treble-180.png", b], "Dela bilden"), "image/png");
+      F.draw(k.getContext("2d"), F.still);
+      k.toBlob((b) => this.ready(id, [F.namn + ".png", b], "Dela bilden"), "image/png");
     };
     if (mime) {
       const s = cv.captureStream(30);
@@ -272,25 +271,19 @@ const Dela = {
         if (this.job !== id || !this.whole) return;
         if (parts.reduce((n, b) => n + b.size, 0) < 20000) return still();
         const v = mime.split(";")[0];
-        this.ready(
-          id,
-          [`treble-${this.rep.kind === "ut" ? "utgang" : "180"}.${v.endsWith("mp4") ? "mp4" : "webm"}`, new Blob(parts, { type: v })],
-          "Dela videon",
-        );
+        this.ready(id, [`${F.namn}.${v.endsWith("mp4") ? "mp4" : "webm"}`, new Blob(parts, { type: v })], "Dela videon");
       };
       this.whole = false;
       this.rec = rec;
       rec.start();
     }
-    const ljud = (first) => {
-      cheer = true;
-      for (const [b, g] of [
-        [roar, 0.5],
-        [say, 1],
-      ]) {
+    // ljuden spelas när filmen når dem: i videon och, om ljudet är på, i mobilen
+    const spela = (t, first) => {
+      for (; nasta < ljud.length && ljud[nasta].t <= t; nasta++) {
+        const { b, g, musik } = ljud[nasta];
         if (!b || !c) continue;
         if (first && out) this.S.push(Sound.play(b, out, 0, g).s);
-        if (first && S.voice) this.S.push(Sound.play(b, Sound.voice, 0, g * 0.7).s);
+        if (musik ? S.music : first && S.voice) this.S.push(Sound.play(b, musik ? Sound.song : Sound.voice, 0, g * 0.7).s);
       }
     };
     let lap = 0;
@@ -299,7 +292,7 @@ const Dela = {
       this.raf = requestAnimationFrame(step);
       const t = performance.now() - t0;
       F.draw(x, Math.min(t, F.dur));
-      if (!cheer && t > F.end + 150) ljud(!lap);
+      spela(t, !lap);
       if (rec && !lap) $("dgo").textContent = `Gör videon … ${Math.min(99, Math.round((t / F.dur) * 100))} %`;
       if (t < F.dur) return;
       if (!lap) {
@@ -309,7 +302,11 @@ const Dela = {
         } else still();
       }
       lap++;
-      cheer = false;
+      nasta = 0;
+      for (const q of this.S.splice(0))
+        try {
+          q.stop();
+        } catch {}
       t0 = performance.now();
     };
     step();
@@ -356,7 +353,7 @@ $("dela").addEventListener("close", () => {
 });
 // Lämnar man appen mitt i inspelningen blir filmen hackig: börja om när man är tillbaka
 document.addEventListener("visibilitychange", () => {
-  if ($("dela").open && Dela.tab === "rep" && !Dela.file && !document.hidden) Dela.show();
+  if ($("dela").open && Dela.tab !== "bild" && !Dela.file && !document.hidden) Dela.show();
 });
 // Knappen när matchen är slut, eller när leget gav en repris
 function delaKnapp() {
@@ -365,6 +362,8 @@ function delaKnapp() {
     rep = Repris.last?.m === M?.id ? Repris.last : null,
     over = c?.win >= 0 && outcome(M, c.win).match;
   $("wdela").hidden = Net.remote || !(over || rep);
-  $("wdela").textContent = rep ? "Se och dela reprisen" : "Dela resultatet";
-  $("wdela").onclick = () => Dela.open(over ? record(M) : null, rep);
+  const R = over ? record(M) : null,
+    hoj = R && Hojd.finns(R);
+  $("wdela").textContent = hoj ? "Se höjdpunkterna" : rep ? "Se och dela reprisen" : "Dela resultatet";
+  $("wdela").onclick = () => Dela.open(R, rep, hoj && "hoj");
 }

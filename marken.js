@@ -33,7 +33,12 @@ const MARKEN = [
     step: 1,
   },
   { id: "liga", s: "1:a", n: "Ligamästare", h: "Vinn en liga med dina vänner", v: () => S.lvann?.length || 0, of: 1, f: 2 },
+  { id: "krog", s: "Pub", n: "Krogens kung", h: "Slå Roger på Stamkrogen i karriären", v: () => karMax(), of: 3, f: 0 },
+  { id: "sm", s: "SM", n: "Svensk mästare", h: "Vinn Svenska mästerskapet i karriären", v: () => karMax(), of: 12, f: 2 },
+  { id: "vm", s: "VM", n: "Världsmästare", h: "Vinn VM-finalen i karriären", v: () => karMax(), of: 18, f: 0 },
 ];
+// Så många matcher i karriären som spelaren har vunnit, på den svårighet där det gått bäst
+const karMax = () => Math.max(0, ...(S.kar?.[key(jag())]?.s || []).map((s) => s.filter(Boolean).length));
 const Marken = {
   from: "konto",
   // Allt som märkena behöver, för spelaren n
@@ -58,7 +63,7 @@ const Marken = {
       }
       if (r.won >= 0) q.n++;
       if (r.won >= 0 && r.names.length > 1) {
-        const w = r.won === i;
+        const w = samma(r, r.won, i);
         row = w ? row + 1 : 0;
         q.row = Math.max(q.row, row);
         if (w) {

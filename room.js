@@ -278,6 +278,7 @@ function cleanLobby(m) {
     needS: cleanInt(m.needS, 1, 7),
     names: N,
     fl: N.map((_, i) => cleanInt(m.fl?.[i], 0, 5)),
+    lag: m.lag && N.length === 4 ? 1 : 0,
   };
 }
 function cleanRoom(R) {

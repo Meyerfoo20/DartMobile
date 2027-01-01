@@ -39,7 +39,7 @@ const Stats = {
       r.legs.forEach((l) => addLeg(a, r, l, i));
       if (r.won >= 0 && !(MODES[r.game] && r.names.length < 2)) {
         a.m++;
-        if (r.won === i) a.mw++;
+        if (samma(r, r.won, i)) a.mw++;
       }
     }
     return a;
@@ -165,9 +165,10 @@ const Stats = {
     if (!L.length) return `<p class="none">Inga matcher under den här tiden.</p>`;
     return `<h3>Matcher</h3><div class="ml">${L.slice(0, 60)
       .map((r) => {
-        const legs = r.names.map((_, i) => r.legs.filter((l) => l.w === i).length),
-          res = (r.needS > 1 ? r.sets : r.score && r.needL < 2 ? r.score.map((v) => v ?? "–") : legs).join("–");
-        return `<div><button data-open="${r.id}"><b>${res}</b><span>${r.names.map(esc).join(" – ")}<small>${day(r.date)}, ${gname(r.game)}${r.won >= 0 ? "" : ", inte klar"}</small></span></button><button data-del="${r.id}" aria-label="Radera matchen ${day(r.date)}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+        const L = r.lag ? [0, 1] : r.names.map((_, i) => i),
+          legs = L.map((i) => r.legs.filter((l) => samma(r, l.w, i)).length),
+          res = (r.needS > 1 ? L.map((i) => r.sets[i]) : r.score && r.needL < 2 ? r.score.map((v) => v ?? "–") : legs).join("–");
+        return `<div><button data-open="${r.id}"><b>${res}</b><span>${L.map((i) => esc(lagNamn(r, i))).join(" – ")}<small>${day(r.date)}, ${gname(r.game)}${r.won >= 0 ? "" : ", inte klar"}</small></span></button><button data-del="${r.id}" aria-label="Radera matchen ${day(r.date)}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
       })
       .join("")}</div>`;
   },

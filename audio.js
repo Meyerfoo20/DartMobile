@@ -238,7 +238,7 @@ const Sound = {
     if (Net.remote) return;
     if (!S.crowd || !this.unlock()) return;
     const b = await this.file("crowd-" + kind);
-    if (b) this.play(b, this.crowd, 0, kind === "big" ? 1 : 0.75);
+    if (b) this.play(b, this.crowd, 0, (kind === "big" ? 1 : 0.75) * Karriar.publik());
   },
   // Musik när ett leg, set eller en match är klar. Egen låt går före den inbyggda.
   async tune(kind, queue = true) {
@@ -326,7 +326,7 @@ const nameKey = (n) => "name_" + n.trim().toLowerCase().split(/\s+/)[0];
 const Caller = {
   // Namnet om det finns inspelat, annars "Player one"
   name(M, i) {
-    return M.bots?.[i] || /^spelare \d$/i.test(M.names[i]) ? "p" + (i + 1) : nameKey(M.names[i]);
+    return (M.bots?.[i] && !M.kar) || /^spelare \d$/i.test(M.names[i]) ? "p" + (i + 1) : nameKey(M.names[i]);
   },
   dart: (d) => (!d.m ? "miss" : d.n === 25 ? (d.m === 2 ? "bull" : "bull25") : (d.m === 3 ? "t" : d.m === 2 ? "d" : "n") + d.n),
   score(sum, bust) {
@@ -378,9 +378,10 @@ const Caller = {
   win(M, w, o) {
     const n = this.name(M, w),
       many = M.names.length > 1,
-      who = many && n;
+      who = many && n,
+      mate = M.lag && o.match && this.name(M, (w + 2) % 4); // i lag ropas båda när matchen är vunnen
     Sound.cheer(M.bots?.[w] ? "aww" : o.set || o.match ? "big" : "small");
-    if (o.match) Sound.say([M.needS > 1 ? "setmatch" : "match", who], "Game shot, and the match!");
+    if (o.match) Sound.say([M.needS > 1 ? "setmatch" : "match", who, mate], "Game shot, and the match!");
     else if (o.set) Sound.say(["gs" + (M.setNo + 1), who], "Game shot, and the set!");
     else Sound.say(["gl" + (M.legNo + 1), who], "Game shot, and the leg!");
     Sound.tune(o.match ? "match" : o.set ? "set" : "leg");

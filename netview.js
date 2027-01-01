@@ -94,14 +94,14 @@ function drawRoom() {
         ? `<div class="seg" id="first" role="group" aria-label="Kastar först">${R.names.map(row).join("")}</div><p>${esc(R.names[R.start])} kastar först.</p>`
         : "")
     : R
-      ? `<p>${far ? esc(far.name) : "Den andra"} bestämmer: ${[isX01(g) && outText(R.out).toLowerCase(), R.needS > 1 ? `först till ${R.needS} set med ${R.needL} leg` : R.needL > 1 ? `först till ${R.needL} leg` : "ett leg", esc(R.names[R.start]) + " kastar först"].filter(Boolean).join(", ")}.</p>`
+      ? `<p>${far ? esc(far.name) : "Den andra"} bestämmer: ${[isX01(g) && outText(R.out).toLowerCase(), R.needS > 1 ? `först till ${R.needS} set med ${R.needL} leg` : R.needL > 1 ? `först till ${R.needL} leg` : "ett leg", R.lag && esc(`${lagNamn(R, 0)} mot ${lagNamn(R, 1)}`), esc(R.names[R.start]) + " kastar först"].filter(Boolean).join(", ")}.</p>`
       : "";
   // spelarna, i samma ordning på alla mobiler
   const mine = Net.seats(),
     idx = S.names.flatMap((_, i) => (S.bots[i] ? [] : [i])),
     my = host ? 0 : Net.you,
     P = R
-      ? R.names.map((n, j) => ({ n, f: R.fl[j], s: R.st[j] }))
+      ? R.names.map((n, j) => ({ n, f: R.fl[R.lag ? j % 2 : j], s: R.st[j] }))
       : host
         ? [...mine.map((p) => ({ n: p.name, f: p.f, s: 0 })), null]
         : [null, ...mine.map((p) => ({ n: p.name, f: p.f, s: my }))],

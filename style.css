@@ -9263,3 +9263,374 @@ body:has(#play:not([hidden])) #nytt span {
   min-height: 56px;
   margin: 0;
 }
+
+/* 2 mot 2: den som står på tur lyser i lagets ruta */
+.pn h2 .vila {
+  opacity: 0.62;
+}
+#lrules [data-byt] {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  min-height: 44px;
+  margin: 0 0 0 6px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+/* ---------- Karriären ---------- */
+#tiles#tiles .tile.bred {
+  grid-column: 1 / -1;
+  min-height: 78px;
+  justify-content: center;
+  gap: 2px;
+  padding-block: 10px;
+}
+@media (orientation: portrait) and (max-width: 899px) {
+  #tiles#tiles {
+    grid-template-rows: minmax(130px, 1.3fr) minmax(104px, 1fr) minmax(104px, 1fr) minmax(78px, 0.75fr);
+  }
+  #tiles#tiles.kvick {
+    grid-template-rows: minmax(86px, 1fr) auto minmax(94px, 1fr) minmax(94px, 1fr) minmax(78px, 0.8fr);
+  }
+  #tiles#tiles.on {
+    grid-template-rows: minmax(84px, 0.85fr) minmax(86px, 1fr) minmax(94px, 1fr) minmax(94px, 1fr) minmax(78px, 0.8fr);
+  }
+}
+#tiles#tiles .tile.bred .art {
+  top: 50%;
+  right: 14px;
+  width: 62px;
+  transform: translateY(-50%);
+}
+#tiles#tiles .tile.bred > small {
+  max-width: calc(100% - 90px);
+}
+#v-karriar {
+  padding-inline: 0;
+}
+#v-karriar > * {
+  margin-inline: 0;
+}
+#kaa {
+  position: relative;
+  overflow: hidden;
+}
+#kaa .arena {
+  display: block;
+  width: 100%;
+  height: clamp(190px, 52vw, 300px);
+}
+#kaa .arena .hopp {
+  color: inherit;
+  animation: kahopp 1.5s ease-in-out infinite;
+}
+#kaa .arena .sving {
+  animation: kasving 6s ease-in-out infinite alternate;
+}
+@keyframes kahopp {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes kasving {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+#kaa > div {
+  padding: 14px var(--k) 4px;
+}
+#kaa h3 {
+  margin: 0;
+  font: 900 27px/1.05 var(--num);
+  font-stretch: var(--bred);
+  color: #fff;
+}
+#kaa p {
+  margin: 5px 0 0;
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--dim);
+}
+#kapa {
+  width: calc(100% - 2 * var(--k));
+  margin: 14px var(--k) 0 !important;
+  min-height: 56px;
+}
+#kap {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  margin: 14px var(--k) 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #1b2a72;
+}
+#kap .fig {
+  width: 104px;
+  align-self: end;
+  margin-bottom: -16px;
+  border-radius: 0;
+}
+#kap > div > small {
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffcb00;
+}
+#kap h3 {
+  margin: 2px 0 4px;
+  font: 900 30px/1 var(--num);
+  font-stretch: var(--bred);
+  color: #fff;
+}
+#kap p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
+  color: #fff;
+}
+#kap p.kafakta {
+  margin-top: 6px;
+  color: var(--dim);
+}
+#kap .stj {
+  margin-top: 8px;
+}
+.fig {
+  display: block;
+  overflow: hidden;
+}
+.stj {
+  display: inline-flex;
+  gap: 2px;
+}
+.stj svg {
+  width: 17px;
+  height: 17px;
+  fill: #3a4a9c;
+}
+.stj svg.on {
+  fill: #ffcb00;
+}
+.stj.stor svg {
+  width: 46px;
+  height: 46px;
+  fill: rgb(0 0 0 / 0.25);
+}
+.stj.stor svg.on {
+  fill: #fff;
+}
+.stj.stor svg.on {
+  animation: kastj 0.45s cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+.stj.stor svg:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.stj.stor svg:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes kastj {
+  from {
+    transform: scale(0) rotate(-40deg);
+  }
+}
+.kwin {
+  display: flex;
+  align-items: center;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  margin: 12px 0 4px;
+}
+.kwin small {
+  flex: 1 1 130px;
+  font-size: 16px;
+  line-height: 1.3;
+  color: inherit;
+}
+#wmk2:empty {
+  display: none;
+}
+#kav {
+  padding: 6px var(--k) 0;
+}
+#kav section {
+  padding: 18px 0 0;
+}
+#kav h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin: 0 0 10px;
+  font: 800 20px/1.1 var(--num);
+  font-stretch: var(--bred);
+  color: #fff;
+}
+#kav h3 small {
+  font:
+    600 16px/1.2 "Familjen Grotesk",
+    sans-serif;
+  color: var(--dim);
+}
+#kav section > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+#kav button {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 3px;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 10px 4px 11px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--c);
+  color: var(--i);
+  text-align: center;
+}
+#kav button .fig {
+  width: 66px;
+  height: 62px;
+  margin-bottom: 4px;
+}
+#kav button b {
+  font: 800 18px/1.1 var(--num);
+  font-stretch: 88%;
+}
+#kav button small {
+  font-size: 15px;
+  font-weight: 600;
+  color: inherit;
+}
+#kav .stj svg {
+  fill: rgb(15 27 87 / 0.35);
+}
+#kav .stj svg.on {
+  fill: var(--i);
+}
+#kav button:disabled {
+  opacity: 1;
+  background: #1b2a72;
+  color: #b9c3f5;
+}
+#kav button:disabled .fig {
+  filter: brightness(0) opacity(0.4);
+}
+#kav [aria-pressed="true"] {
+  box-shadow:
+    0 0 0 3px var(--natt),
+    0 0 0 6px #fff;
+}
+#kad {
+  margin: 0 var(--k);
+}
+#kadt {
+  padding: 10px var(--k) 20px !important;
+  margin: 0 !important;
+}
+@media (min-width: 700px) {
+  #kaa .arena {
+    width: min(100% - 2 * var(--k), 604px);
+    height: 325px;
+    margin: 16px auto 0;
+    border-radius: 12px;
+  }
+  #kap,
+  #kav,
+  #kad,
+  #kadt,
+  #kaa > div,
+  #v-karriar .kh,
+  #kapa {
+    width: min(100% - 2 * var(--k), 604px);
+    margin-inline: auto !important;
+    padding-inline: 0;
+  }
+  #kap {
+    padding-inline: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #kaa .arena .hopp,
+  #kaa .arena .sving,
+  .stj.stor svg.on {
+    animation: none;
+  }
+}
+#winner .acts #wdela:not([hidden]) {
+  grid-column: 1 / -1;
+}
+/* låga skärmar: alla rutor på startsidan ska synas utan att rulla */
+@media (max-height: 740px) and (orientation: portrait) {
+  #tiles#tiles {
+    grid-template-rows: minmax(104px, 1.3fr) minmax(84px, 1fr) minmax(84px, 1fr) minmax(64px, 0.75fr);
+  }
+  #tiles#tiles.kvick {
+    grid-template-rows: minmax(80px, 1fr) auto minmax(74px, 1fr) minmax(74px, 1fr) minmax(62px, 0.8fr);
+  }
+  #tiles#tiles.on {
+    grid-template-rows: minmax(74px, 0.85fr) minmax(80px, 1fr) minmax(74px, 1fr) minmax(74px, 1fr) minmax(62px, 0.8fr);
+  }
+  #tiles#tiles .tile.bred {
+    min-height: 62px;
+    padding-block: 8px;
+  }
+  #tiles#tiles .tile.bred .art {
+    width: 46px;
+  }
+  #tiles#tiles .tile > small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  #tiles#tiles .tile:is([data-id="play"], [data-id="on"], .bred) > small {
+    max-width: calc(100% - 96px);
+  }
+  #tiles#tiles .tile.half {
+    padding-bottom: 9px;
+    gap: 2px;
+  }
+  .snabb {
+    padding-bottom: 14px !important;
+  }
+}
+@container (max-height: 100px) {
+  #tiles#tiles .tile.half .art {
+    display: none;
+  }
+}
+@media (max-height: 740px) and (orientation: portrait) {
+  #tiles#tiles .tile > small {
+    flex: none;
+    line-height: 1.25;
+  }
+  #tiles#tiles .tile:is([data-id="play"], [data-id="on"]) {
+    padding-bottom: 14px;
+    gap: 3px;
+  }
+  #tiles#tiles.kvick .tile[data-id="play"] {
+    padding-bottom: 4px;
+  }
+  #tiles#tiles .tile.bred {
+    padding-block: 5px;
+    gap: 1px;
+  }
+  #tiles#tiles .tile.bred > b,
+  #tiles#tiles .tile[data-id="on"] > b {
+    font-size: 29px !important;
+  }
+  #tiles#tiles.kvick .tile[data-id="play"] > b {
+    font-size: 34px !important;
+  }
+}
