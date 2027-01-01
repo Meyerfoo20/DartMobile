@@ -13,6 +13,7 @@ const hashOf = (s) => {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);
 };
+const INNE = 150000; // hörs appen inte av på så länge räknas man som borta
 const Moln = {
   on: !!FIREBASE?.klar && !window.claude,
   state: "ute", // ute, laddar, namn (inloggad men utan användarnamn) eller inne
@@ -189,8 +190,9 @@ const Moln = {
         this.at("status/" + id),
         (s) => {
           const v = s.val() || {};
-          f.on = Object.keys(v.on || {}).length > 0;
-          f.play = !f.on && v.play > 0 && this.now() - v.play < 3 * 36e5;
+          f.seen = Math.max(0, ...Object.values(v.on || {}));
+          f.began = +v.play || 0;
+          this.fresh(f);
           this.draw();
         },
         () => {},
@@ -212,6 +214,22 @@ const Moln = {
         ),
       );
     this.per.set(id, () => [a, b, ...more].forEach((off) => off()));
+  },
+  // Inne är den vars app har hört av sig nyss. Mobilen hinner inte alltid säga till när den stänger appen,
+  // så en gammal rad betyder ingenting. Svarar om något ändrades.
+  fresh(f) {
+    const was = `${f.on}${f.play}`,
+      now = this.now();
+    f.on = now - (f.seen || 0) < INNE;
+    f.play = !f.on && now - (f.began || 0) < 3 * 36e5 && !(f.lt && now - f.lt > 30 * 6e4);
+    return was !== `${f.on}${f.play}`;
+  },
+  beat() {
+    if (!this.uid || this.state !== "inne") return;
+    if (this.node && this.up && !this.off && !document.hidden) FB.set(this.node, FB.serverTimestamp()).catch(() => {});
+    let d = false;
+    for (const f of this.friends.values()) d = this.fresh(f) || d;
+    if (d) this.draw();
   },
   unfollow(id) {
     this.per.get(id)?.();
@@ -268,9 +286,13 @@ const Moln = {
       r = FB.push(this.at(`status/${u}/on`));
     try {
       await FB.onDisconnect(r).remove();
+      const old = this.node;
       this.node = r;
+      if (old) FB.remove(old).catch(() => {});
       if (!document.hidden) await FB.set(r, FB.serverTimestamp());
       await this.del(`status/${u}/play`);
+      // städa bort egna rader som blev kvar när mobilen stängde appen
+      for (const [k, t] of Object.entries((await this.get(`status/${u}/on`)) || {})) if (this.now() - t > 10 * 6e4) await this.del(`status/${u}/on/${k}`);
       // en match som inte lämnades på vanligt sätt
       if ($("play").hidden) {
         await this.del("live/" + u);
@@ -725,3 +747,4 @@ function okRecord(s) {
 }
 document.addEventListener("visibilitychange", () => Moln.on && Moln.mode());
 addEventListener("online", () => Moln.on && Moln.db && !Moln.off && FB.goOnline(Moln.db));
+setInterval(() => Moln.beat(), 45000);
