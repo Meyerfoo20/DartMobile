@@ -345,6 +345,34 @@ const MODES = {
     },
     bot: (g) => g,
   },
+  // väljs av tränaren (tranare.js), med dubbeln i M.focus
+  dub: {
+    n: "Dubbelträning",
+    short: "Tio rundor mot en enda dubbel",
+    kind: "train",
+    about: "Tio rundor mot en enda dubbel. Varje träff ger ett poäng.",
+    unit: "träffar",
+    calc(M, T) {
+      const n = M.focus || 20;
+      return byRounds(M, T, {
+        rounds: () => 10,
+        dart(p, d, r, T) {
+          if (d.n !== n || d.m !== 2) return;
+          T.hits++;
+          T.sum++;
+          p.pts++;
+        },
+        sub: roundOf(10),
+        row: (p, T) => `${T.hits} ${T.hits === 1 ? "träff" : "träffar"}, totalt ${p.pts}`,
+        aims: (p, r, k) => ({ goals: thrice(at(n, 2), k) }),
+      });
+    },
+    sum: "träffar",
+    say: () => null,
+    live: (q) => `${q.pts} träffar`,
+    result: (q) => [q.pts, q.pts === 1 ? "träff" : "träffar på 30 pilar"],
+    bot: (g) => g,
+  },
 };
 const CLASSIC = {
   301: { n: "301", short: "Kort match", about: "Först från 301 ner till noll." },

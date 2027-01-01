@@ -126,7 +126,7 @@ const Stats = {
     return `<h3>Träning och fler spel</h3><table class="cmp wide"><tr><th></th><th>Bäst</th><th>Senast</th><th>Gånger</th></tr>${rows
       .map(
         ([r, q]) =>
-          `<tr><th>${gname(r.game)}${r.focus ? " på " + (r.focus === 25 ? "bull" : r.focus) : ""}<small>${gameOf(r.game).unit || "poäng"}</small></th><td>${q.best}</td><td>${q.last}</td><td>${q.n}</td></tr>`,
+          `<tr><th>${gname(r.game)}${r.focus ? " på " + (r.game === "dub" ? "D" : "") + (r.focus === 25 ? "bull" : r.focus) : ""}<small>${gameOf(r.game).unit || "poäng"}</small></th><td>${q.best}</td><td>${q.last}</td><td>${q.n}</td></tr>`,
       )
       .join("")}</table>`;
   },

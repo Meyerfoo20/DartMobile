@@ -53,6 +53,10 @@ const BRICKA = {
     `<path d="M10 52V42H22V32H34V22H46V52Z" fill="${BR.n}" stroke="${BR.n}" stroke-width="3" stroke-linejoin="round"/>${brLine("M40 21V9", BR.n, 3.5)}<path d="M41 8L55 13 41 18Z" fill="${BR.r}"/>`,
   ],
   focus: [BR.r, brTarget(BR.r)],
+  dub: [
+    BR.b,
+    `<circle cx="32" cy="32" r="20.500" fill="none" stroke="${BR.w}" stroke-width="7"/><path d="M26.300 12.300A20.500 20.500 0 0 1 37.700 12.300" fill="none" stroke="${BR.y}" stroke-width="9"/>${brDot(32, 32, 7, BR.r)}`,
+  ],
   // startsidan
   bot: [
     BR.y,

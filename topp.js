@@ -219,6 +219,7 @@ function drawTopp() {
     .join(" ");
   const D = Duell.all();
   $("tduell").innerHTML =
+    ligaKort() +
     `<h3>Dueller</h3>` +
     (Moln.friends.size
       ? (D.length
@@ -252,7 +253,12 @@ $("tlead").onclick = (e) => {
 };
 $("tduell").onclick = (e) => {
   const b = e.target.closest("button"),
-    { spela: s, ny } = b?.dataset || {};
+    { spela: s, ny, liga } = b?.dataset || {};
+  if (liga) {
+    Liga.cur = liga;
+    return go("liga");
+  }
+  if (b?.id === "lny") return openNyLiga();
   if (s) Duell.play(Duell.of(s));
   else if (ny) openDuel(ny);
   else if (b?.id === "tny") openDuel();

@@ -8694,3 +8694,398 @@ body:has(#play:not([hidden])) #nytt span {
     height: 24px;
   }
 }
+
+/* tränaren */
+.passkort {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: calc(100% - 2 * var(--k));
+  margin: 16px var(--k) 6px;
+  padding: 14px 16px 14px 14px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: #ffcb00;
+  color: var(--natt);
+  text-align: left;
+}
+.passkort .gp {
+  flex: none;
+  width: 58px;
+  height: 58px;
+}
+.passkort b {
+  display: block;
+  font: 800 24px/1.1 var(--num);
+  font-stretch: var(--bred);
+}
+.passkort small {
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 600;
+  color: inherit;
+}
+#trt {
+  margin: 0;
+  padding: 18px var(--k) 12px;
+  font: 800 24px/1.2 var(--num);
+  font-stretch: var(--bred);
+}
+#trl {
+  display: grid;
+  gap: 10px;
+  padding: 0 var(--k);
+}
+#trl button {
+  --tom: var(--gray);
+  --c: #00824a;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 0;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--tom);
+  color: #fff;
+  text-align: left;
+  overflow: hidden;
+}
+#trl button.kastad {
+  --c: #3f52b8;
+}
+#trl button.nu {
+  box-shadow: inset 0 0 0 3px #ffcb00;
+}
+#trl .gp {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+#trl span {
+  position: relative;
+  min-width: 0;
+}
+#trl b {
+  display: block;
+  font: 800 24px/1.1 var(--num);
+  font-stretch: var(--bred);
+}
+#trl small {
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 1.35;
+  color: #e6ebff;
+}
+#trl em {
+  display: block;
+  margin-top: 7px;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 16px;
+  color: #ffcb00;
+}
+#trl .klar em,
+#trl .kastad em {
+  color: #fff;
+}
+#trgo {
+  width: calc(100% - 2 * var(--k));
+  margin: 16px var(--k) 0;
+}
+#trv {
+  padding: 0 var(--k);
+}
+#trv > div {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+#trv i {
+  display: grid;
+  place-content: center;
+  height: 46px;
+  border-radius: 10px;
+  background: var(--gray);
+  color: #cfd7ff;
+  font: 800 17px/1 var(--num);
+}
+#trv i.on {
+  background: #00824a;
+  color: #fff;
+}
+#trv i.nu {
+  box-shadow: inset 0 0 0 3px #ffcb00;
+}
+
+/* liga */
+#tduell .du:has(.lik) {
+  padding: 0;
+}
+.lik {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 0;
+  padding: 12px var(--k);
+  background: none;
+  border-radius: 0;
+  color: #fff;
+  text-align: left;
+}
+.lik .gp {
+  flex: none;
+  width: 50px;
+  height: 50px;
+}
+.lik span {
+  min-width: 0;
+}
+.lik b {
+  display: block;
+  font: 800 20px/1.15 var(--num);
+  font-stretch: var(--bred);
+}
+.lik small {
+  display: block;
+  margin-top: 3px;
+  font-size: 16px;
+  color: var(--dim);
+}
+#lny {
+  margin-top: 12px;
+}
+#lib {
+  padding: 0 var(--k) calc(30px + env(safe-area-inset-bottom));
+}
+#lib .lead {
+  margin: 18px 0 0;
+  font-size: 18px;
+  line-height: 1.35;
+}
+.tab {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tab td,
+.tab th {
+  padding: 11px 4px;
+  text-align: right;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid #3b4a9e;
+}
+.tab tr:first-child th {
+  padding-block: 4px 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--dim);
+}
+.tab abbr {
+  text-decoration: none;
+}
+.tab td:first-child {
+  width: 42px;
+  padding-left: 0;
+  text-align: left;
+}
+.tab td i {
+  display: grid;
+  place-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--c);
+  color: var(--i);
+  font: 900 17px/1 var(--num);
+}
+.tab tr + tr th {
+  text-align: left;
+  font: 800 18px/1.2 var(--num);
+  font-stretch: var(--bred);
+  overflow-wrap: anywhere;
+}
+.tab td b {
+  font: 900 21px/1 var(--num);
+}
+.tab .jag {
+  background: var(--gray);
+  box-shadow: 0 0 0 100vmax var(--gray);
+  clip-path: inset(0 -100vmax);
+}
+.tab .streck td,
+.tab .streck th {
+  border-bottom: 3px solid #ffcb00;
+}
+.lm {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 0;
+  border-bottom: 1px solid #3b4a9e;
+}
+.lm > span {
+  flex: 1;
+  min-width: 0;
+}
+.lm small {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 14px;
+  color: var(--dim);
+}
+.lm span b,
+.lm i b {
+  display: block;
+  font: 800 19px/1.35 var(--num);
+  font-stretch: var(--bred);
+  font-style: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lm .ute {
+  font-weight: 600;
+  color: #b9c4f5;
+}
+.lm i b {
+  text-align: right;
+}
+.lm em {
+  font-style: normal;
+  font-size: 15px;
+  color: var(--dim);
+}
+.lm .go {
+  width: auto;
+  min-height: 50px;
+  margin: 0;
+  padding: 0 22px;
+}
+.lm .ic {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  background: none;
+  color: #b9c4f5;
+}
+.lm .ic.sure {
+  width: auto;
+  padding: 0 12px;
+  background: #e4002b;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 10px;
+}
+.lm .ic svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.mast {
+  display: grid;
+  justify-items: center;
+  margin: 18px 0 4px;
+  padding: 22px 16px;
+  border-radius: 18px;
+  background: var(--c);
+  color: var(--i);
+  text-align: center;
+}
+.mast .gp {
+  width: 96px;
+  height: 96px;
+}
+.mast b {
+  margin-top: 8px;
+  font: 900 40px/1 var(--num);
+  overflow-wrap: anywhere;
+}
+.mast small {
+  margin-top: 6px;
+  font-size: 19px;
+  font-weight: 600;
+  color: inherit;
+}
+#lut {
+  margin-top: 20px;
+}
+#lnv {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#lnv button {
+  width: auto;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--gray);
+  color: #fff;
+  font-weight: 700;
+}
+#lnv button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--natt);
+}
+#nyliga .seg {
+  margin-bottom: 10px;
+}
+#lni {
+  min-height: 44px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+#lson small {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  font-weight: 500;
+}
+#winner .acts #wtr {
+  grid-column: 1 / -1;
+  min-height: 60px;
+  background: #fff;
+  color: var(--natt);
+  opacity: 1;
+}
+#winner .acts #wtr[hidden] {
+  display: none;
+}
+#winner .acts #wtr:not([hidden]) + #again {
+  background: var(--natt);
+  color: #fff;
+  min-height: 50px;
+}
+#tduell .du .lik.lik {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 12px var(--k);
+  border-radius: 0;
+  background: none;
+}
+#tduell #lny {
+  display: block;
+  width: calc(100% - 2 * var(--k));
+  min-height: 60px;
+  margin: 14px var(--k) 0;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--natt);
+  font-weight: 700;
+  font-size: 18px;
+  text-align: center;
+}

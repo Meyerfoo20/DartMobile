@@ -298,8 +298,11 @@ function winner(c) {
     .map((_, i) => `<i style="left:${(i * 37) % 96}%;animation-delay:${((i * 5) % 12) * 0.13}s">${flight(fl(w))}</i>`)
     .join("");
   if (solo) Duell.finish(M, p.score);
+  const pass = solo && !Net.remote ? trWin(M, p) : ((($("wtr").hidden = true), $("again").classList.add("go")), "");
+  const liga = o.match && !Net.remote ? Liga.finish(M, record(M)) : "";
   $("ws").textContent = solo
-    ? (dl ? `Resultatet är med i duellen mot ${dl}. ` : "") +
+    ? pass +
+      (dl ? `Resultatet är med i duellen mot ${dl}. ` : "") +
       (mode.note ? mode.note(p, c) + " " : "") +
       (Net.remote
         ? ""
@@ -308,7 +311,8 @@ function winner(c) {
           : top
             ? `Nytt rekord! Ditt förra bästa var ${old.best}.`
             : `Ditt bästa är ${old.best}.`)
-    : (c.X
+    : liga +
+      (c.X
         ? `${p.dn} pilar, ut på ${c.sum}. `
         : mode
           ? (mode.end?.(p, c) || mode.note?.(p, c) || `${p.pts} poäng.`) + " "
@@ -380,7 +384,9 @@ function goOn() {
   keepScore();
   $("winner").close();
   clean();
+  const tr = M.tr;
   if (o.match) S.match = newMatch({ ...M, start: (M.start + 1) % M.names.length, net: M.net && { ...M.net, g: M.net.g + 1 } });
+  if (tr != null) S.match.tr = tr; // samma övning i passet en gång till
   save();
   render();
   Sound.stopTune(1.2);
@@ -1171,11 +1177,13 @@ function begin() {
       needL,
       needS,
       bots: L.map((i) => S.bots[i]),
-      focus: game === "focus" ? S.focus : 0,
+      focus: game === "focus" ? S.focus : game === "dub" ? S.dub : 0,
       lu: L,
       team: S.team,
     });
     Duell.mark(S.match);
+    Tranare.mark(S.match);
+    Liga.mark(S.match);
   }
   hist = [];
   // fortsätter matchen efter en omladdning får den andra mobilen komma tillbaka med samma kod
@@ -1283,7 +1291,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2027-01-01 a",
+const VERSION = "2027-01-01 b",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {

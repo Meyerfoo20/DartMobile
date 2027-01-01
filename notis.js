@@ -110,7 +110,7 @@ const Notis = {
     if (q.k === "chatt" && !Moln.friends.get(q.u)?.name) return void setTimeout(() => this.land(), 400);
     this.todo = null;
     if (q.k === "chatt") Chatt.open(q.u);
-    else if (q.k === "duell") go("topp");
+    else if (q.k === "duell" || q.k === "liga") go("topp");
     else if (q.k === "van") go("vanner");
     // en utmaning visas av sig själv (askInvite)
   },

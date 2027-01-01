@@ -214,6 +214,7 @@ const Net = {
     L.seen = Date.now();
     L.sent = this.sent = "";
     L.farAt = null;
+    L.songs = null;
     clearTimeout(L.out);
     if (!conn.wired) {
       conn.wired = true;
@@ -336,6 +337,8 @@ const Net = {
     this.first = this.me = this.you = 0;
     this.code = this.sent = this.note = "";
     for (const l of old) this.cut(l);
+    Entre.far.clear();
+    Entre.inc.clear();
     this.peer?.destroy();
     this.peer = null;
   },
@@ -459,6 +462,7 @@ const Net = {
     M.id = M.date = R.id;
     this.links.forEach((l, j) => (l.i = this.me ? 0 : j + 1));
     this.built = JSON.stringify(this.set);
+    if (!this.me) Liga.mark(M);
     return M;
   },
   // Någon kom, gick eller ändrade något medan jag redan står och väntar på att matchen ska börja
@@ -631,6 +635,7 @@ const Net = {
           if (l !== L && l.live && !l.conn.relay) this.send({ t: "bild", k: m.k, b: m.b, ...(m.dold ? { dold: 1 } : {}) }, l);
     } else if (m.t === "chatt") Chatt.hear(L, m.m);
     else if (m.t === "tv") Tv.hear(L, m);
+    else if (m.t === "entre") Entre.hear(L, m);
     else if (m.t === "adjo") {
       if (this.remote) return this.part(`${L.name} har avslutat.`);
       if (this.me && !started()) return this.out(`${L.name || "Den som skapade matchen"} stängde matchen.`);

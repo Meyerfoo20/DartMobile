@@ -1,8 +1,45 @@
 // ===== Entrélåt =====
 // Varje spelare kan välja en egen låt. Före matchen ropas spelarna upp en i taget, och låten spelas i 25 sekunder.
 // Den som ska börja kasta kommer sist. Vattnet på skärmen sjunker medan låten spelas.
-// Låten klipps till på mobilen när den väljs och lämnar den aldrig. Den hör till namnet, så den följer med i alla matcher.
-const ENTRE_SEK = 25;
+// Låten klipps till på mobilen när den väljs. Den hör till namnet, så den följer med i alla matcher.
+// Spelar man online får de andra mobilerna i rummet klippet, så att alla hör den samtidigt. Det sparas inte hos dem.
+const ENTRE_SEK = 25,
+  PACK = 22050; // så många prov i sekunden när klippet skickas
+// Packa ljud till en fjärdedel: 4 bitar per prov (IMA ADPCM). Räcker gott till en mobils högtalare, och alla webbläsare klarar det.
+const IMA = [...Array(89)].reduce((L) => [...L, Math.min(32767, Math.floor(L.at(-1) * 1.1) + 1)], [7]).slice(0, 89),
+  IMD = [-1, -1, -1, -1, 2, 4, 6, 8];
+function imaStep(st, q) {
+  const s = IMA[st.i];
+  let d = s >> 3;
+  if (q & 4) d += s;
+  if (q & 2) d += s >> 1;
+  if (q & 1) d += s >> 2;
+  st.p = Math.max(-32768, Math.min(32767, st.p + (q & 8 ? -d : d)));
+  st.i = Math.max(0, Math.min(88, st.i + IMD[q & 7]));
+  return st.p;
+}
+function imaPack(x) {
+  const out = new Uint8Array(Math.ceil(x.length / 2)),
+    st = { p: 0, i: 0 };
+  for (let j = 0; j < x.length; j++) {
+    let d = Math.round(x[j] * 32767) - st.p,
+      q = d < 0 ? 8 : 0,
+      s = IMA[st.i];
+    d = Math.abs(d);
+    if (d >= s) ((q |= 4), (d -= s));
+    if (d >= s >> 1) ((q |= 2), (d -= s >> 1));
+    if (d >= s >> 2) q |= 1;
+    imaStep(st, q);
+    out[j >> 1] |= j & 1 ? q << 4 : q;
+  }
+  return out;
+}
+function imaOpen(b) {
+  const x = new Float32Array(b.length * 2),
+    st = { p: 0, i: 0 };
+  for (let j = 0; j < x.length; j++) x[j] = imaStep(st, j & 1 ? b[j >> 1] >> 4 : b[j >> 1] & 15) / 32768;
+  return x;
+}
 const Entre = {
   any: false, // finns det någon låt alls?
   on: false,
@@ -81,24 +118,142 @@ const Entre = {
     this.any = true;
   },
 
+  // ---------- Online: alla i rummet hör varandras låtar ----------
+  far: new Map(), // namnet -> {id, name, b, L}: klipp från de andra mobilerna. L: kopplingen det kom från
+  inc: new Map(), // klipp som är på väg in
+  mine: new Map(), // mina klipp, packade
+  async pack(n) {
+    const s = await Store.get("songs", this.id(n));
+    if (!s?.clip) return null;
+    const id = `${s.at}.${s.clip.size}.${s.name}`.slice(0, 60),
+      old = this.mine.get(key(n));
+    if (old?.id === id) return old;
+    const v = new DataView(await s.clip.arrayBuffer()),
+      rate = v.getUint32(24, true),
+      many = Math.floor((v.byteLength - 44) / 4),
+      x = new Float32Array(Math.floor((Math.min(many, rate * ENTRE_SEK) * PACK) / rate)),
+      step = rate / PACK;
+    for (let j = 0; j < x.length; j++) {
+      // medelvärde över provet, båda kanalerna
+      const a = Math.floor(j * step),
+        e = Math.min(many, Math.max(a + 1, Math.floor((j + 1) * step)));
+      let sum = 0;
+      for (let k = a; k < e; k++) sum += v.getInt16(44 + k * 4, true) + v.getInt16(46 + k * 4, true);
+      x[j] = sum / (e - a) / 65536;
+    }
+    const q = { id, name: s.name, b: imaPack(x) };
+    this.mine.set(key(n), q);
+    return q;
+  },
+  // Skicka det som saknas till varje mobil i rummet, i små bitar så att kasten inte får vänta
+  async share() {
+    if (this.busy || !Net.on || !Net.live || Net.remote || started()) return;
+    this.busy = true;
+    try {
+      const own = this.any ? (Net.me || !Net.local ? Net.seats().map((p) => p.name) : []) : [],
+        L = [];
+      for (const n of own) {
+        const q = await this.pack(n);
+        if (q) L.push([key(n), q, null]);
+      }
+      if (!Net.me) for (const [n, q] of this.far) L.push([n, q, q.L]); // navet skickar vidare
+      for (const l of Net.links) {
+        if (!l.live || l.conn?.relay || Net.local) continue;
+        l.songs ||= {};
+        for (const [n, q, from] of L) {
+          if (from === l || l.songs[n] === q.id) continue;
+          l.songs[n] = q.id;
+          const P = 24000,
+            of = Math.ceil(q.b.length / P);
+          for (let i = 0; i < of && l.live; i++) {
+            Net.send({ t: "entre", a: "bit", n, id: q.id, name: q.name, i, of, b: q.b.slice(i * P, (i + 1) * P).buffer }, l);
+            for (let w = 0; w < 100 && l.conn?.dataChannel?.bufferedAmount > 100000; w++) await nap(30);
+            await nap(8);
+          }
+        }
+      }
+    } catch (e) {
+      console.warn(e);
+    }
+    this.busy = false;
+  },
+  hear(L, m) {
+    if (m.a === "hopp") {
+      if (!Net.me) Tv.pass({ t: "entre", a: "hopp", n: cleanSong(m.n) }, L);
+      if (this.now === cleanSong(m.n)) this.skip?.();
+      return;
+    }
+    const n = cleanSong(m.n),
+      of = cleanInt(m.of, 1, 16),
+      i = cleanInt(m.i, 0, of - 1);
+    if (m.a !== "bit" || !n || !(m.b?.byteLength > 0 && m.b.byteLength <= 24000) || (this.inc.size > 8 && !this.inc.has(n))) return;
+    let q = this.inc.get(n);
+    if (!q || q.id !== m.id)
+      this.inc.set(
+        n,
+        (q = {
+          id: String(m.id).slice(0, 60),
+          name: String(m.name ?? "")
+            .replace(/[\u0000-\u001f]/g, "")
+            .slice(0, 80),
+          L,
+          B: [],
+          of,
+        }),
+      );
+    q.B[i] = new Uint8Array(m.b);
+    if (Object.keys(q.B).length < q.of) return;
+    this.inc.delete(n);
+    const b = new Uint8Array(q.B.reduce((s, x) => s + x.length, 0));
+    let at = 0;
+    for (const x of q.B) {
+      b.set(x, at);
+      at += x.length;
+    }
+    if (this.far.size > 8) this.far.clear();
+    this.far.set(n, { id: q.id, name: q.name, b, L });
+  },
+  // Låten för en spelare i matchen: [namnet, ljudet], eller null
+  async song(M, q) {
+    const n = M.names[q];
+    if (M.bots?.[q]) return null;
+    if (isFar(M, q)) {
+      // på väg in? Vänta en liten stund.
+      for (let w = 0; w < 25 && this.inc.has(key(n)) && !this.far.has(key(n)); w++) await nap(120);
+      const f = this.far.get(key(n));
+      if (f) {
+        const x = imaOpen(f.b),
+          b = Sound.ctx.createBuffer(1, x.length, PACK);
+        b.getChannelData(0).set(x);
+        return { name: f.name, b };
+      }
+    }
+    const s = await Store.get("songs", this.id(n)),
+      b = s?.clip && (await Sound.decode(await s.clip.arrayBuffer()));
+    return b ? { name: s.name, b } : null;
+  },
+
   // ---------- Före matchen ----------
   // Ska någon ropas upp? Då väntar matchen, och done kallas när det är klart.
   start(M, done) {
-    if (!this.any || !S.music || Net.remote || M.setNo || M.legNo || M.names.length < 2 || started() || !Sound.unlock()) return false;
+    if (!(this.any || M.net) || !S.music || Net.remote || M.setNo || M.legNo || M.names.length < 2 || started() || !Sound.unlock())
+      return false;
     this.run(M).then((ok) => ok && done());
     return true;
   },
   async run(M) {
     const job = (this.job = {}),
       p = starter(M),
-      L = [];
+      L = [],
+      alive = () => this.job === job && S.match === M && !$("play").hidden && !started();
+    // online börjar låtarna när alla har ställt upp sin mobil, så att de spelas samtidigt
+    while (M.net && alive() && (Net.slow().length || Net.away().length)) await nap(150);
     // den som börjar kastar direkt efter sin låt
     for (let i = 1; i <= M.names.length; i++) {
       const q = (p + i) % M.names.length,
-        s = !M.bots?.[q] && (await Store.get("songs", this.id(M.names[q])));
-      if (s?.clip) L.push({ q, s });
+        s = await this.song(M, q);
+      if (s) L.push({ q, s });
     }
-    const alive = () => this.job === job && S.match === M && !$("play").hidden && !started();
     if (!alive()) return false;
     this.on = L.length > 0;
     for (let i = 0; i < L.length && alive(); i++) await this.one(M, L[i], L[i + 1], alive);
@@ -112,8 +267,9 @@ const Entre = {
     return ok;
   },
   async one(M, { q, s }, next, alive) {
-    const b = await Sound.decode(await s.clip.arrayBuffer());
-    if (!b || !alive()) return;
+    const b = s.b;
+    if (!alive()) return;
+    this.now = key(M.names[q]);
     const e = $("entre"),
       len = Math.min(ENTRE_SEK, b.duration);
     e.className = "pool f" + fl(q);
@@ -149,13 +305,20 @@ const Entre = {
       this.tick = t;
     });
     clearInterval(this.tick);
+    this.now = "";
     if (next && alive()) {
       Sound.stopTune(0.5);
       await nap(450);
     }
   },
 };
-$("entre").onclick = () => Entre.skip?.();
+$("entre").onclick = () => {
+  // hoppar en över låten gör alla det
+  if (Entre.now && S.match?.net) Tv.pass({ t: "entre", a: "hopp", n: Entre.now });
+  Entre.skip?.();
+};
+const cleanSong = (n) => key(String(n ?? "").slice(0, 16));
+setInterval(() => Entre.share(), 1500);
 
 // ---------- Raden i spelarrutan ----------
 const pent = { b: null, n: "" }; // den avkodade låten, så länge rutan är öppen

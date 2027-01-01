@@ -22,6 +22,17 @@ const MARKEN = [
   { id: "hundra", s: "100", n: "Stamgäst", h: "Spela hundra matcher", v: (q) => q.n, of: 100, f: 5, step: 1 },
   { id: "cricket", s: "15+", n: "Cricketvinst", h: "Vinn en match i Cricket", v: (q) => q.cricket, of: 1, f: 2 },
   { id: "dagar", s: "7", n: "Hela veckan", h: "Spela sju dagar i rad", v: (q) => q.days, of: 7, f: 4, step: 1 },
+  {
+    id: "pass10",
+    s: "10",
+    n: "Tio pass",
+    h: "Gör tio träningspass",
+    v: () => (S.trh || []).filter((p) => p.n === key(jag())).length,
+    of: 10,
+    f: 1,
+    step: 1,
+  },
+  { id: "liga", s: "1:a", n: "Ligamästare", h: "Vinn en liga med dina vänner", v: () => S.lvann?.length || 0, of: 1, f: 2 },
 ];
 const Marken = {
   from: "konto",

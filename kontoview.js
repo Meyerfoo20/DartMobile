@@ -488,6 +488,7 @@ function molnDraw() {
   else if (view === "vanner") drawVanner();
   else if (view === "oppna") drawOppna();
   else if (view === "topp") drawTopp();
+  else if (view === "liga" && !document.querySelector("#lib .sure")) drawLiga();
   else if (view === "titta") drawTitta();
   else if (view === "chatt") drawChatt();
   else if (view === "online") drawOnline();

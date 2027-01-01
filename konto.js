@@ -137,6 +137,7 @@ const Moln = {
   listen() {
     const u = this.uid;
     Chatt.listen();
+    Liga.listen();
     this.watch(".info/serverTimeOffset", (v) => (this.skew = v || 0));
     this.watch(".info/connected", (v) => {
       this.up = !!v;
@@ -239,6 +240,7 @@ const Moln = {
   quiet() {
     this.node = null;
     Chatt.reset();
+    Liga.reset();
     for (const f of this.subs) f();
     for (const f of this.per.values()) f();
     this.subs = [];
@@ -292,7 +294,8 @@ const Moln = {
       if (!document.hidden) await FB.set(r, FB.serverTimestamp());
       await this.del(`status/${u}/play`);
       // städa bort egna rader som blev kvar när mobilen stängde appen
-      for (const [k, t] of Object.entries((await this.get(`status/${u}/on`)) || {})) if (this.now() - t > 10 * 6e4) await this.del(`status/${u}/on/${k}`);
+      for (const [k, t] of Object.entries((await this.get(`status/${u}/on`)) || {}))
+        if (this.now() - t > 10 * 6e4) await this.del(`status/${u}/on/${k}`);
       // en match som inte lämnades på vanligt sätt
       if ($("play").hidden) {
         await this.del("live/" + u);
@@ -379,10 +382,13 @@ const Moln = {
         this.del(`friends/${u}/${f}`),
         this.del(`invites/${f}/${u}`),
       ]),
+      ...[...Liga.all.keys()].map((l) => Liga.leave(l)),
       ...sent.map((f) => this.del(`requests/${f}/${u}`)),
       ...[...this.asks.keys()].map((f) => this.deny(f)),
       ...Object.keys(this.blocks).map((f) => this.del(`sent/${f}/${u}`)),
-      ...["sent", "blocks", "matches", "status", "lobby", "joins", "live", "week", "matchchat", "push"].map((p) => this.del(`${p}/${u}`)),
+      ...["sent", "blocks", "matches", "status", "lobby", "joins", "live", "week", "matchchat", "push", "ligor"].map((p) =>
+        this.del(`${p}/${u}`),
+      ),
     ]);
     for (const f of this.subs) f();
     this.subs = [];
@@ -716,6 +722,7 @@ const Moln = {
     if (m && this.me.m !== m && !this.noMark) await FB.update(this.at("users/" + u), { m }).catch(() => (this.noMark = true));
     await Topp.post([...here.values()]).catch(() => {});
     await Duell.flush().catch(() => {});
+    await Liga.flush().catch(() => {});
     if (fresh) loadPast();
     this.draw();
   },

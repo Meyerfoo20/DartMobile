@@ -41,6 +41,8 @@ const PAGES = {
   titta: ["v-titta", () => drawTitta()],
   chatt: ["v-chatt", () => drawChatt()],
   marken: ["v-marken", () => drawMarken()],
+  tranare: ["v-tranare", () => drawTranare()],
+  liga: ["v-liga", () => drawLiga()],
 };
 const NAV = ["home", "train", "cup", "stats", "more"];
 function go(v) {
@@ -60,6 +62,8 @@ function go(v) {
 function back() {
   if (view === "home") return history.state && history.back();
   if (["vanner", "oppna", "topp"].includes(view)) return go("online");
+  if (view === "liga") return go("topp");
+  if (view === "tranare") return go("train");
   if (view === "titta" || view === "chatt") return go("vanner");
   if (view === "marken") return Marken.from === "stats" ? Stats.open(Stats.who) : go(Marken.from);
   if (view === "konto") return go(Moln.next ? "online" : kontoFran);
@@ -80,7 +84,9 @@ function back() {
 // Varje del har en färg, samma som sin ruta på startsidan: spela röd, datorn blå, träna gul, turnering grön, online rosa. Resten är vitt.
 function hue() {
   if (view === "lobby" || view === "games") return Net.on ? 4 : S.tab === "train" ? 2 : S.team === "bot" ? 1 : 0;
-  return { train: 2, cup: 3, online: 4, room: 4, vanner: 4, oppna: 4, topp: 4, titta: 4, chatt: 4, marken: 2 }[view] ?? 5;
+  return (
+    { train: 2, cup: 3, online: 4, room: 4, vanner: 4, oppna: 4, topp: 4, titta: 4, chatt: 4, liga: 4, marken: 2, tranare: 2 }[view] ?? 5
+  );
 }
 // Rubriken på en sida: färgen, titeln och bilden från rutan på startsidan
 function dress(e) {
@@ -89,7 +95,7 @@ function dress(e) {
       f < 5
         ? f
           ? gamePic(
-              { vanner: "vanner", titta: "vanner", chatt: "vanner", oppna: "oppna", topp: "topp" }[view] ||
+              { vanner: "vanner", titta: "vanner", chatt: "vanner", oppna: "oppna", topp: "topp", liga: "topp" }[view] ||
                 ["", "bot", "train", "cup", "net"][f],
               1,
             )
@@ -111,7 +117,7 @@ function setup() {
   } else if (!started()) S.match = null;
   if (view !== "titta") Titta.close();
   if (view !== "chatt") Chatt.close();
-  if (view !== "lobby") Duell.next = null;
+  if (view !== "lobby") Duell.next = Tranare.next = null;
   if (!PAGES[view] || (view === "paused" && !S.match)) view = "home";
   if (view === "room" && !Net.on) view = "online";
   if (Net.remote) view = "room";
@@ -137,6 +143,14 @@ function setup() {
     $("gsub").textContent = `Duell mot ${Moln.friends.get(Duell.next.id)?.name}. Du har ett försök, och det räknas.`;
     $("game").hidden = true;
   }
+  const tx = view === "lobby" && Tranare.next != null && S.tr?.L[Tranare.next];
+  if (tx) {
+    $("gsub").textContent =
+      `Dagens pass, övning ${Tranare.next + 1} av 3. ${gameOf(tx.g).short}${tx.f ? `: ${mal(tx.g, tx.f)}` : ""}. Mål: ${trMal(tx)}.`;
+    $("game").hidden = true;
+    $("lrules").innerHTML = "";
+  }
+  if (["lobby", "room"].includes(view)) Liga.tell();
   const ph = $(PAGES[view][0]).querySelector(".ph");
   if (ph) dress(ph);
   fitNames();
@@ -222,7 +236,7 @@ function drawHome() {
       : "") +
     tile("bot", "f1 half", "Mot datorn", `Snitt ${lv}`, `<div class="art">${gamePic("bot", 1)}</div>`) +
     tile("net", "f4 half", "Online", esc(molnSub() || "Eller i samma rum"), `<div class="art">${gamePic("net", 1)}</div>`) +
-    tile("train", "f2 half", "Träna", "Fem övningar", `<div class="art">${gamePic("train", 1)}</div>`) +
+    tile("train", "f2 half", "Träna", Tranare.sub(), `<div class="art">${gamePic("train", 1)}</div>`) +
     tile(
       "cup",
       "f3 half",
@@ -297,17 +311,22 @@ function drawList() {
   const train = view === "train",
     now = train ? S.train : S.game;
   $("listh").innerHTML = `<h2 data-big>${train ? "Träna" : "Välj spel"}</h2>`;
-  $("gl").innerHTML = GROUPS[view]
-    .map(
-      ([t, L]) =>
-        `${t && `<h3>${t}</h3>`}<div class="games">${L.map((g) => {
-          const q = train && results(past, names()[trainee()], g, g === "focus" ? S.focus : 0);
-          return `<button data-g="${g}"${train ? "" : ` aria-pressed="${g === now}"`}>${gamePic(g)}<span><b>${gname(g)}</b><small>${gameOf(g).short}</small></span>${q ? `<i>${q.best}<small>bäst</small></i>` : ""}</button>`;
-        }).join("")}</div>`,
-    )
-    .join("");
+  $("gl").innerHTML =
+    (train
+      ? `<button class="passkort" data-pass>${gamePic("dub")}<span><b>Dagens pass</b><small>${Tranare.sub() === "Dagens pass väntar" ? "Tre övningar som väljs efter vad du missar mest" : Tranare.sub()}</small></span></button>`
+      : "") +
+    GROUPS[view]
+      .map(
+        ([t, L]) =>
+          `${t && `<h3>${t}</h3>`}<div class="games">${L.map((g) => {
+            const q = train && results(past, names()[trainee()], g, g === "focus" ? S.focus : 0);
+            return `<button data-g="${g}"${train ? "" : ` aria-pressed="${g === now}"`}>${gamePic(g)}<span><b>${gname(g)}</b><small>${gameOf(g).short}</small></span>${q ? `<i>${q.best}<small>bäst</small></i>` : ""}</button>`;
+          }).join("")}</div>`,
+      )
+      .join("");
 }
 $("gl").onclick = (e) => {
+  if (e.target.closest("[data-pass]")) return go("tranare");
   const g = e.target.closest("button")?.dataset.g;
   if (!g) return;
   S.tab = view === "train" ? "train" : "match";
