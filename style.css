@@ -8399,68 +8399,92 @@ body:has(#play:not([hidden])) #nytt span {
   position: fixed;
   inset: 0;
   z-index: 40;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  box-sizing: border-box;
-  padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
   overflow: hidden;
-  background: var(--tom);
-  color: var(--i);
-  text-align: left;
+  background: #0f1b57;
+  color: #fff;
+  text-align: center;
   cursor: pointer;
 }
 #entre[hidden] {
   display: none;
 }
-#entre > :not(.vatten) {
-  position: relative;
-  z-index: 1;
-  max-width: 760px;
+#entre #enc {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  margin-inline: auto;
+  height: 100%;
 }
 #entre small {
   font:
-    600 22px/1.3 "Familjen Grotesk",
+    600 20px/1.3 "Familjen Grotesk",
     sans-serif;
 }
+#entre > small {
+  position: absolute;
+  top: calc(18px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 18px;
+  border-radius: 99px;
+  background: #0f1b57;
+}
 #entre #enn {
-  display: block;
-  margin-block: 6px 14px;
-  font: 900 120px/0.86 var(--num);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
-  animation: slam 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+#enb {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 12px 20px calc(20px + env(safe-area-inset-bottom));
 }
 #entre #ens {
+  max-width: 100%;
   font:
-    600 21px/1.3 "Familjen Grotesk",
+    600 20px/1.3 "Familjen Grotesk",
     sans-serif;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+#entre #ens:empty {
+  display: none;
+}
 #entre #enh {
   width: auto;
   max-width: none;
-  align-self: center;
-  margin: 46px auto 0;
+  margin: 0;
   min-width: 220px;
-  min-height: 60px;
+  min-height: 58px;
   padding: 0 26px;
   border-radius: 12px;
-  background: var(--natt);
-  color: #fff;
+  background: #fff;
+  color: var(--natt);
   font:
     700 19px/1.2 "Familjen Grotesk",
     sans-serif;
 }
 #entre #enx {
-  min-height: 30px;
-  margin-top: 18px;
-  text-align: center;
+  min-height: 26px;
   font-size: 18px;
+}
+@media (max-height: 500px) {
+  #enb {
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+  }
+  #entre #ens:empty {
+    display: block;
+  }
+  #entre #enh {
+    min-height: 48px;
+  }
 }
 #pent[hidden] {
   display: none;
@@ -8657,7 +8681,6 @@ body:has(#play:not([hidden])) #nytt span {
   #rea > div {
     animation-name: reastill;
   }
-  #entre #enn,
   #tvrea button.tryck {
     animation: none;
   }
@@ -9186,4 +9209,57 @@ body:has(#play:not([hidden])) #nytt span {
   width: 100%;
   min-height: 56px;
   margin-top: 12px;
+}
+
+/* animationen till introt */
+#pent h4 {
+  margin: 18px 0 10px;
+  font:
+    600 17px/1.2 "Familjen Grotesk",
+    sans-serif;
+  color: #fff;
+}
+#pent h3 + h4,
+#latd #pent h4:first-of-type {
+  margin-top: 0;
+}
+#pena {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+#pena button {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #27357f;
+  color: #fff;
+}
+#pena canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+}
+#pena b {
+  display: block;
+  padding: 10px 2px 11px;
+  font:
+    600 16px/1.1 "Familjen Grotesk",
+    sans-serif;
+  text-align: center;
+}
+#pena [aria-pressed="true"] {
+  background: #fff;
+  color: var(--natt);
+  box-shadow: 0 0 0 3px #fff;
+}
+#pense {
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
 }

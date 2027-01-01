@@ -23,7 +23,7 @@
 <link rel="icon" href="icon-192.png?7" type="image/png">
 <link rel="preload" href="font/anybody.woff2?2" as="font" type="font/woff2" crossorigin>
 <!-- ?v= gör att webbläsaren hämtar nya filer i stället för sparade. Ändra på alla ställen, och i VERSION i app.js, när något uppdateras. -->
-<link rel="stylesheet" href="style.css?v=2027-01-01d">
+<link rel="stylesheet" href="style.css?v=2027-01-01e">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -50,7 +50,7 @@
 <symbol id="i-pe" viewBox="0 0 24 24"><path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z"/></symbol>
 </svg>
 
-<script src="intro.js?v=2027-01-01d"></script>
+<script src="intro.js?v=2027-01-01e"></script>
 <main id="setup">
   <header id="head"><button class="ic back" id="back" hidden aria-label="Tillbaka"><svg><use href="#i-ba"/></svg></button><button id="logo" aria-label="Loggan"><svg viewBox="0 0 200 200" aria-hidden="true"><g transform="translate(-2 20) scale(1.02)"><g class="gubbe"><g transform="translate(66 56) rotate(-30) scale(.5)"><g class="pil p1"><path d="M0 24V-62" stroke="#fff" stroke-width="7" stroke-linecap="round"/><rect fill="#fff" x="-7" y="-58" width="14" height="34" rx="4"/><path d="M0-62-28-84V-122L0-104Z" fill="#1f3dff"/><path d="M0-62 28-84V-122L0-104Z" fill="#fff"/></g></g><g transform="translate(100 46) rotate(0) scale(.5)"><g class="pil p2"><path d="M0 24V-62" stroke="#fff" stroke-width="7" stroke-linecap="round"/><rect fill="#fff" x="-7" y="-58" width="14" height="34" rx="4"/><path d="M0-62-28-84V-122L0-104Z" fill="#e4002b"/><path d="M0-62 28-84V-122L0-104Z" fill="#fff"/></g></g><g transform="translate(134 56) rotate(30) scale(.5)"><g class="pil p3"><path d="M0 24V-62" stroke="#fff" stroke-width="7" stroke-linecap="round"/><rect fill="#fff" x="-7" y="-58" width="14" height="34" rx="4"/><path d="M0-62-28-84V-122L0-104Z" fill="#00824a"/><path d="M0-62 28-84V-122L0-104Z" fill="#fff"/></g></g><circle cx="100" cy="112" r="64" fill="#00824a"/><path d="M90.0 48.8A64 64 0 0 1 110.0 48.8L107.8 62.6A50 50 0 0 0 92.2 62.6ZM129.1 55.0A64 64 0 0 1 145.3 66.7L135.4 76.6A50 50 0 0 0 122.7 67.4ZM157.0 82.9A64 64 0 0 1 163.2 102.0L149.4 104.2A50 50 0 0 0 144.6 89.3ZM163.2 122.0A64 64 0 0 1 157.0 141.1L144.6 134.7A50 50 0 0 0 149.4 119.8ZM145.3 157.3A64 64 0 0 1 129.1 169.0L122.7 156.6A50 50 0 0 0 135.4 147.4ZM110.0 175.2A64 64 0 0 1 90.0 175.2L92.2 161.4A50 50 0 0 0 107.8 161.4ZM70.9 169.0A64 64 0 0 1 54.7 157.3L64.6 147.4A50 50 0 0 0 77.3 156.6ZM43.0 141.1A64 64 0 0 1 36.8 122.0L50.6 119.8A50 50 0 0 0 55.4 134.7ZM36.8 102.0A64 64 0 0 1 43.0 82.9L55.4 89.3A50 50 0 0 0 50.6 104.2ZM54.7 66.7A64 64 0 0 1 70.9 55.0L77.3 67.4A50 50 0 0 0 64.6 76.6Z" fill="#e4002b"/><circle cx="100" cy="112" r="50" fill="#fff3d6"/><g class="ogon"><circle cx="80" cy="103" r="9.5"/><circle cx="120" cy="103" r="9.5"/><circle cx="83.5" cy="99.5" r="3.2" fill="#fff"/><circle cx="123.5" cy="99.5" r="3.2" fill="#fff"/></g><path class="glad" d="M70 106q10-14 20 0M110 106q10-14 20 0" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/><ellipse cx="66" cy="119" rx="8.5" ry="5.5" fill="#ff86bf"/><ellipse cx="134" cy="119" rx="8.5" ry="5.5" fill="#ff86bf"/><path d="M88 114q12 14 24 0" fill="none" stroke="#000" stroke-width="5.5" stroke-linecap="round"/></g></g><path class="v2" d="M-130 156q32.5 -10 65 0t65 0q32.5 -10 65 0t65 0q32.5 -10 65 0t65 0q32.5 -10 65 0t65 0V240H-130Z" fill="#1930c4"/><path class="v1" d="M-160 163q40 -10 80 0t80 0q40 -10 80 0t80 0q40 -10 80 0t80 0q40 -10 80 0t80 0V240H-160Z" fill="#1f3dff"/></svg></button><h1>Treble</h1><button class="ic" id="more" aria-label="Ljud"><svg><use href="#i-sp"/></svg></button></header>
   <p class="err" id="err" role="alert" hidden></p>
@@ -170,7 +170,7 @@
   <div id="boom" class="pool" aria-hidden="true" hidden><b>180</b></div>
 </section>
 
-<div id="entre" class="pool" hidden><small>Nu kommer</small><b id="enn"></b><span id="ens"></span><button id="enh">Hoppa över</button><small id="enx"></small></div>
+<div id="entre" hidden><canvas id="enc" aria-hidden="true"></canvas><small>Nu kommer</small><b id="enn"></b><div id="enb"><span id="ens"></span><button id="enh">Hoppa över</button><small id="enx"></small></div></div>
 <div id="rea" popover="manual" aria-hidden="true"></div>
 <button id="nytt" aria-live="polite" hidden></button>
 
@@ -180,7 +180,7 @@
   <div id="lvlf"><h3>Nivå</h3><div id="lvl" role="group" aria-label="Datorns nivå"></div></div>
   <h3>Flight</h3>
   <div id="flights" role="group" aria-label="Flight"></div>
-  <div id="pents"><div id="pent"><h3>Introlåt</h3><p id="pens"></p><label class="btn" id="penv">Välj låt<input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" id="penf"></label><label id="penb">Börja vid <b id="pent0"></b><input type="range" id="penr" min="0" step="1"></label><div class="par" id="penh"><button id="penl">Lyssna</button><button id="pend">Ta bort låten</button></div></div></div>
+  <div id="pents"><div id="pent"><h3>Intro</h3><h4>Låt</h4><p id="pens"></p><label class="btn" id="penv">Välj låt<input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" id="penf"></label><label id="penb">Börja vid <b id="pent0"></b><input type="range" id="penr" min="0" step="1"></label><div class="par" id="penh"><button id="penl">Lyssna</button><button id="pend">Ta bort låten</button></div><h4>Animation</h4><div id="pena" role="group" aria-label="Animation"></div><button id="pense">Se hela introt</button></div></div>
   <div class="row"><button id="pfirst">Kastar först</button><button id="pdrop">Ta bort spelaren</button></div>
   <button class="go" data-close>Klar</button></dialog>
 <dialog id="cup" class="f3"><header><h2>Turnering</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="cupb"></div></dialog>
@@ -266,11 +266,11 @@
   <h3>Musiken</h3>
   <div id="songs"></div>
   <p>Hörs inget? Höj mobilens medievolym. Egna låtar sparas bara på den här mobilen. Spelar du online hör de andra din introlåt, men den sparas inte hos dem. Introlåten väljer du under Mer.</p></dialog>
-<dialog id="latd"><header><h2>Introlåt</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
-  <p>Din egen låt när du ropas upp före matchen. Den spelas i 25 sekunder, och du kan välja var den ska börja.</p>
+<dialog id="latd"><header><h2>Ditt intro</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header>
+  <p>Så här ropas du upp före matchen. Låten spelas i 25 sekunder.</p>
   <p class="fel" id="latm" hidden>Musiken är avstängd, så låten hörs inte. Slå på den under Ljud och röst.</p>
   <label class="fld" id="latnf">Skriv ditt namn först<input id="latn" maxlength="16" autocomplete="off" enterkeyhint="done"></label>
-  <div id="latw"><h3>Vems låt?</h3><div class="chips" id="latp"></div></div>
+  <div id="latw"><h3>Vems intro?</h3><div class="chips" id="latp"></div></div>
   <div id="lats"></div>
   <button data-close>Klar</button></dialog>
 <dialog id="ask"><header><h2 id="askt"></h2><button class="ic" data-close aria-label="Avbryt"><svg><use href="#i-x"/></svg></button></header>
@@ -280,54 +280,55 @@
 <dialog id="onematch"><header><h2 id="mt"></h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div id="mb"></div><button class="go" id="mdela">Dela resultatet</button></dialog>
 <dialog id="dela"><header><h2>Dela</h2><button class="ic" data-close aria-label="Stäng"><svg><use href="#i-x"/></svg></button></header><div class="seg" id="dseg" role="group" aria-label="Vad du delar" hidden></div><canvas id="dcv" width="1080" height="1920" role="img" aria-label="Förhandsvisning"></canvas><p id="dinfo" role="status"></p><button class="go" id="dgo" disabled>Dela</button><button id="drad" hidden>Radera reprisen</button></dialog>
 
-<script src="nycklar.js?v=2027-01-01d"></script>
-<script src="vision.js?v=2027-01-01d"></script>
-<script src="engine.js?v=2027-01-01d"></script>
-<script src="spets.js?v=2027-01-01d"></script>
-<script src="game.js?v=2027-01-01d"></script>
-<script src="board.js?v=2027-01-01d"></script>
-<script src="brickor.js?v=2027-01-01d"></script>
-<script src="modes.js?v=2027-01-01d"></script>
-<script src="bot.js?v=2027-01-01d"></script>
-<script src="store.js?v=2027-01-01d"></script>
-<script src="stats.js?v=2027-01-01d"></script>
-<script src="dubblar.js?v=2027-01-01d"></script>
-<script src="audio.js?v=2027-01-01d"></script>
-<script src="nostr.js?v=2027-01-01d"></script>
-<script src="relay.js?v=2027-01-01d"></script>
-<script src="net.js?v=2027-01-01d"></script>
-<script src="cup.js?v=2027-01-01d"></script>
-<script src="koll.js?v=2027-01-01d"></script>
-<script src="plats.js?v=2027-01-01d"></script>
-<script src="app.js?v=2027-01-01d"></script>
-<script src="liv.js?v=2027-01-01d"></script>
-<script src="vakt.js?v=2027-01-01d"></script>
-<script src="skarpa.js?v=2027-01-01d"></script>
-<script src="samla.js?v=2027-01-01d"></script>
-<script src="guide.js?v=2027-01-01d"></script>
-<script src="pad.js?v=2027-01-01d"></script>
-<script src="cupview.js?v=2027-01-01d"></script>
-<script src="konto.js?v=2027-01-01d"></script>
-<script src="netview.js?v=2027-01-01d"></script>
-<script src="room.js?v=2027-01-01d"></script>
-<script src="kontoview.js?v=2027-01-01d"></script>
-<script src="titta.js?v=2027-01-01d"></script>
-<script src="chatt.js?v=2027-01-01d"></script>
-<script src="tv.js?v=2027-01-01d"></script>
-<script src="dela.js?v=2027-01-01d"></script>
-<script src="repris.js?v=2027-01-01d"></script>
-<script src="marken.js?v=2027-01-01d"></script>
-<script src="notis.js?v=2027-01-01d"></script>
-<script src="entre.js?v=2027-01-01d"></script>
-<script src="reaktion.js?v=2027-01-01d"></script>
-<script src="tranare.js?v=2027-01-01d"></script>
-<script src="topp.js?v=2027-01-01d"></script>
-<script src="liga.js?v=2027-01-01d"></script>
-<script src="lobby.js?v=2027-01-01d"></script>
+<script src="nycklar.js?v=2027-01-01e"></script>
+<script src="vision.js?v=2027-01-01e"></script>
+<script src="engine.js?v=2027-01-01e"></script>
+<script src="spets.js?v=2027-01-01e"></script>
+<script src="game.js?v=2027-01-01e"></script>
+<script src="board.js?v=2027-01-01e"></script>
+<script src="brickor.js?v=2027-01-01e"></script>
+<script src="modes.js?v=2027-01-01e"></script>
+<script src="bot.js?v=2027-01-01e"></script>
+<script src="store.js?v=2027-01-01e"></script>
+<script src="stats.js?v=2027-01-01e"></script>
+<script src="dubblar.js?v=2027-01-01e"></script>
+<script src="audio.js?v=2027-01-01e"></script>
+<script src="nostr.js?v=2027-01-01e"></script>
+<script src="relay.js?v=2027-01-01e"></script>
+<script src="net.js?v=2027-01-01e"></script>
+<script src="cup.js?v=2027-01-01e"></script>
+<script src="koll.js?v=2027-01-01e"></script>
+<script src="plats.js?v=2027-01-01e"></script>
+<script src="app.js?v=2027-01-01e"></script>
+<script src="liv.js?v=2027-01-01e"></script>
+<script src="vakt.js?v=2027-01-01e"></script>
+<script src="skarpa.js?v=2027-01-01e"></script>
+<script src="samla.js?v=2027-01-01e"></script>
+<script src="guide.js?v=2027-01-01e"></script>
+<script src="pad.js?v=2027-01-01e"></script>
+<script src="cupview.js?v=2027-01-01e"></script>
+<script src="konto.js?v=2027-01-01e"></script>
+<script src="netview.js?v=2027-01-01e"></script>
+<script src="room.js?v=2027-01-01e"></script>
+<script src="kontoview.js?v=2027-01-01e"></script>
+<script src="titta.js?v=2027-01-01e"></script>
+<script src="chatt.js?v=2027-01-01e"></script>
+<script src="tv.js?v=2027-01-01e"></script>
+<script src="dela.js?v=2027-01-01e"></script>
+<script src="repris.js?v=2027-01-01e"></script>
+<script src="marken.js?v=2027-01-01e"></script>
+<script src="notis.js?v=2027-01-01e"></script>
+<script src="scen.js?v=2027-01-01e"></script>
+<script src="entre.js?v=2027-01-01e"></script>
+<script src="reaktion.js?v=2027-01-01e"></script>
+<script src="tranare.js?v=2027-01-01e"></script>
+<script src="topp.js?v=2027-01-01e"></script>
+<script src="liga.js?v=2027-01-01e"></script>
+<script src="lobby.js?v=2027-01-01e"></script>
 <script>
 // Har webbläsaren ändå blandat gamla och nya filer? Hämta sidan igen, en gång.
 {
-  const v = "2027-01-01 d";
+  const v = "2027-01-01 e";
   if (typeof VERSION !== "string" || VERSION !== v || !$("setup").className)
     try {
       if (sessionStorage.getItem("hämtad") !== v) {

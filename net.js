@@ -214,7 +214,7 @@ const Net = {
     L.seen = Date.now();
     L.sent = this.sent = "";
     L.farAt = null;
-    L.songs = null;
+    L.songs = L.vem = null;
     clearTimeout(L.out);
     if (!conn.wired) {
       conn.wired = true;
@@ -339,6 +339,7 @@ const Net = {
     for (const l of old) this.cut(l);
     Entre.far.clear();
     Entre.inc.clear();
+    Entre.vem.clear();
     this.peer?.destroy();
     this.peer = null;
   },
