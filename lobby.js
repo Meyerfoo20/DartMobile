@@ -665,6 +665,7 @@ document.fonts?.ready.then(() => {
 });
 // ---------- Mer: ljud, guiden och helskärm ----------
 function drawMore() {
+  drawLat();
   $("mask2").querySelector("small").textContent = S.askDbl === false ? "Av" : "På";
   $("full2").hidden = !document.fullscreenEnabled;
   $("morekonto").hidden = !Moln.on;

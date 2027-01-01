@@ -1,4 +1,4 @@
-// ===== Entrélåt =====
+// ===== Introlåt =====
 // Varje spelare kan välja en egen låt. Före matchen ropas spelarna upp en i taget, och låten spelas i 25 sekunder.
 // Den som ska börja kasta kommer sist. Vattnet på skärmen sjunker medan låten spelas.
 // Låten klipps till på mobilen när den väljs. Den hör till namnet, så den följer med i alla matcher.
@@ -320,13 +320,18 @@ $("entre").onclick = () => {
 const cleanSong = (n) => key(String(n ?? "").slice(0, 16));
 setInterval(() => Entre.share(), 1500);
 
-// ---------- Raden i spelarrutan ----------
+// ---------- Välja låt: i spelarrutan och under Mer ----------
+// Samma rad används på båda ställena och flyttas dit den behövs
+let latNamn = ""; // vems låt rutan under Mer gäller
+const entreN = () => ($("latd").open ? latNamn : names()[who]);
 const pent = { b: null, n: "" }; // den avkodade låten, så länge rutan är öppen
 async function drawEntre(err) {
-  const n = names()[who],
-    s = S.bots[who] ? null : await Store.get("songs", Entre.id(n));
-  $("pent").hidden = !!S.bots[who];
-  $("pens").textContent = err || (s ? s.name : "Spelas när du ropas upp före matchen, i 25 sekunder");
+  const n = entreN(),
+    bot = !$("latd").open && !!S.bots[who],
+    s = bot ? null : await Store.get("songs", Entre.id(n));
+  $("pent").hidden = bot || !n;
+  $("pens").textContent =
+    err || (s ? s.name : $("latd").open ? "Ingen låt vald än" : "Spelas när du ropas upp före matchen, i 25 sekunder");
   $("pens").classList.toggle("fel", !!err);
   $("penv").hidden = !!s;
   $("penh").hidden = $("penb").hidden = !s;
@@ -340,9 +345,9 @@ async function drawEntre(err) {
 }
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.round(t) % 60).padStart(2, "0")}`;
 async function hearEntre() {
-  const s = await Store.get("songs", Entre.id(names()[who])),
+  const s = await Store.get("songs", Entre.id(entreN())),
     b = s?.clip && Sound.unlock() && (await Sound.decode(await s.clip.arrayBuffer()));
-  if (b && $("player").open) Sound.walk(b, Math.min(ENTRE_SEK, b.duration));
+  if (b && ($("player").open || $("latd").open)) Sound.walk(b, Math.min(ENTRE_SEK, b.duration));
 }
 async function busyEntre(f) {
   $("pent").inert = true;
@@ -362,7 +367,7 @@ async function busyEntre(f) {
 }
 $("penf").onchange = (e) => {
   const f = e.target.files?.[0],
-    n = names()[who];
+    n = entreN();
   e.target.value = "";
   if (!f) return;
   busyEntre(async () => {
@@ -375,7 +380,7 @@ $("penf").onchange = (e) => {
 $("penr").oninput = (e) => ($("pent0").textContent = mmss(+e.target.value));
 $("penr").onchange = (e) => {
   const at = +e.target.value,
-    n = names()[who];
+    n = entreN();
   Sound.stopTune(0.2);
   busyEntre(async () => {
     const s = await Store.get("songs", Entre.id(n));
@@ -390,12 +395,57 @@ $("penl").onclick = () => {
 };
 $("pend").onclick = async () => {
   Sound.stopTune(0.3);
-  await Store.del("songs", Entre.id(names()[who]));
+  await Store.del("songs", Entre.id(entreN()));
   await Entre.look();
   drawEntre();
 };
-$("player").addEventListener("close", () => {
+const shutEntre = () => {
   Object.assign(pent, { b: null, n: "" });
   if (Sound.music) Sound.stopTune(0.4);
+};
+$("player").addEventListener("close", shutEntre);
+
+// Den gula knappen överst under Mer
+async function drawLat() {
+  const n = jag(),
+    s = unnamed(n) ? null : await Store.get("songs", Entre.id(n));
+  $("morelat").querySelector("small").textContent = s ? s.name.replace(/\.[a-z0-9]{2,4}$/i, "") : "Spelas när du ropas upp före matchen";
+  $("morelat").querySelector("i").textContent = s ? "Lyssna eller byt" : "Välj låt";
+}
+function latVem(n) {
+  Sound.stopTune(0.2);
+  Object.assign(pent, { b: null, n: "" });
+  latNamn = n;
+  for (const b of $("latp").children) b.setAttribute("aria-pressed", key(b.dataset.n) === key(n));
+  return drawEntre();
+}
+$("morelat").onclick = async () => {
+  const me = jag(),
+    L = [me, ...names().filter((_, i) => !S.bots[i]), ...people().reverse()].filter((n) => !unnamed(n)),
+    U = [...new Map(L.reverse().map((n) => [key(n), n])).values()].reverse().slice(0, 8);
+  $("latnf").hidden = !unnamed(me);
+  $("latn").value = "";
+  $("latm").hidden = S.music;
+  $("latw").hidden = U.length < 2;
+  $("latp").innerHTML = U.map((n) => `<button data-n="${esc(n)}">${esc(n)}</button>`).join("");
+  $("lats").append($("pent"));
+  $("latd").showModal();
+  latVem(unnamed(me) ? "" : me);
+};
+$("latp").onclick = (e) => e.target.dataset.n && latVem(e.target.dataset.n);
+// Låten hör till namnet, så det måste finnas ett
+$("latn").oninput = (e) => {
+  const n = e.target.value.trim();
+  S.names[trainee()] = n;
+  save();
+  latVem(n);
+};
+$("latn").onkeydown = (e) => {
+  if (e.key === "Enter") e.target.blur();
+};
+$("latd").addEventListener("close", () => {
+  shutEntre();
+  $("pents").append($("pent"));
+  drawLat();
 });
 Entre.look();

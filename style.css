@@ -9089,3 +9089,101 @@ body:has(#play:not([hidden])) #nytt span {
   font-size: 18px;
   text-align: center;
 }
+
+/* introlåten: knappen överst under Mer, och rutan den öppnar */
+#morelat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 124px;
+  margin: 0;
+  padding: 18px var(--k);
+  border: 0;
+  border-radius: 0;
+  background: #ffcb00;
+  color: var(--natt);
+  text-align: left;
+}
+#morelat span {
+  min-width: 0;
+}
+#morelat b {
+  display: block;
+  font: 900 30px/1 var(--num);
+  font-stretch: 88%;
+}
+#morelat small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin-top: 7px;
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 500;
+  color: var(--natt);
+}
+#morelat i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 128px;
+  min-height: 56px;
+  padding: 8px 18px;
+  border-radius: 12px;
+  background: var(--natt);
+  color: #fff;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.15;
+  text-align: center;
+}
+#morelat:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -5px;
+}
+#v-more > #morelat {
+  width: 100%;
+  margin-inline: 0 !important;
+}
+#latd .fld input {
+  background: #27357f;
+  color: #fff;
+}
+#latd > p {
+  margin: 0 0 18px;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--dim);
+}
+#latd > p.fel {
+  color: #ffcb00;
+}
+#latd [hidden] {
+  display: none;
+}
+#latw {
+  margin-bottom: 20px;
+}
+#latd #pent h3 {
+  display: none;
+}
+#latd #pent p {
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+}
+#latd #penv {
+  min-height: 64px;
+  background: #ffcb00;
+  color: var(--natt);
+  font-size: 20px;
+}
+#latd > [data-close] {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 12px;
+}
