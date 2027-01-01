@@ -7,6 +7,14 @@ const padOn = (M = S.match) => {
   const t = M?.turns.at(-1);
   return !!M && isX01(M.game) && S.input !== "dart" && !hasCam() && !(t.d.length && !t.d[0].v && !isBot(M, t.p) && !isFar(M, t.p));
 };
+// Skriver den andra också summor? Då finns inga pilar att visa. Mobilen minns hur var och en gjorde sist.
+const sums = new Map();
+function farSums(M, t) {
+  const id = M.id + ":" + t.p,
+    d = (t.d.length ? t : M.turns.findLast((r) => r.p === t.p && r.d.length))?.d[0];
+  if (d) sums.set(id, !!d.v);
+  return !!sums.get(id);
+}
 const dblOut = (M = S.match) => M.out === "double";
 
 // ---------- Rita ----------

@@ -522,7 +522,9 @@ function render() {
         ? Own.way(!bot && M.names[c.p], p.rem, 3 - t.d.length, M.out === "double")
         : null,
     k = t.d.length;
-  const pad = padOn(),
+  // Kastar någon vid en annan mobil pil för pil syns tavlan och bilden därifrån, även för den som själv skriver summor
+  const watch = far && padOn() && !farSums(M, t),
+    pad = padOn() && !watch,
     hand = pad && !bot && !far; // jag skriver själv: vägen ut i stället för tre pilrutor
   $("play").classList.toggle("pad", pad);
   $("pad").hidden = !pad;
@@ -533,7 +535,11 @@ function render() {
   $("field").hidden = pad || pins;
   $("btm").hidden = pad;
   $("camb").hidden = !pins || Net.remote;
-  $("tosum").hidden = pad || !c.X || hasCam();
+  $("tosum").hidden = pad || watch || !c.X || hasCam();
+  $("miss").hidden = watch;
+  // den egna skrivna rundan går att ändra medan den andra kastar
+  render.watch = watch;
+  $("undo").querySelector("span").textContent = watch ? "Ändra" : "Ångra";
   if (pad) drawPad(c);
   $("darts").classList.toggle("line", hand);
   if (hand) $("darts").innerHTML = drawSay(c, go);
@@ -581,9 +587,11 @@ function render() {
   $("miss").disabled = !!c.lock || !!bot || far || waiting();
   $("undo").disabled = Net.remote
     ? !Net.h
-    : M.net
-      ? far || !t.d.length
-      : !hist.length && !M.turns.some((t) => t.d.length && !isBot(M, t.p));
+    : watch
+      ? lastMine() < 0
+      : M.net
+        ? far || !t.d.length
+        : !hist.length && !M.turns.some((t) => t.d.length && !isBot(M, t.p));
   if (!$("play").hidden) {
     sizes();
     if (!far) $("farpic").hidden = true;
@@ -994,7 +1002,7 @@ $("miss").onclick = () => {
   const d = addDart({ n: 0, m: 0 });
   if (d) after(d);
 };
-$("undo").onclick = undo;
+$("undo").onclick = () => (render.watch ? openSum(lastMine()) : undo());
 $("next").onclick = () => next(false, !!(stream && calc(S.match).lock));
 
 // ---------- Ljudinställningar ----------
@@ -1291,7 +1299,7 @@ $("nocam").onclick = () => {
 };
 
 // ---------- Kontakt med bakgrundstråden ----------
-const VERSION = "2027-01-01 c",
+const VERSION = "2027-01-01 d",
   EYE = "2026-12-27b"; // höjs när avläsningen ändras, då börjar inlärningen av spetsarna om
 // Mobilens lutningssensor: vet vad som är uppåt i rummet, även när mobilen står på sidan eller skärmen är låst
 const Tilt = {
